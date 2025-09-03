@@ -1,0 +1,5 @@
+
+# Ignore arquivos .DS_Store em todos os níveis do projeto
+.DS_Store
+/vendor/
+envvars.sh

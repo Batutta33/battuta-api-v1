@@ -1,0 +1,20 @@
+{
+    "name": "contabipro/api-v1",
+    "autoload": {
+        "psr-4": {
+            "Contabipro\\ApiV1\\": [
+                "src/",
+                "config/"
+            ]
+        }
+    },
+    "authors": [
+        {
+            "name": "Jeandre Lucas",
+            "email": "jldlxs@gmail.com"
+        }
+    ],
+    "require": {
+        "php-di/php-di": "^7.1"
+    }
+}
