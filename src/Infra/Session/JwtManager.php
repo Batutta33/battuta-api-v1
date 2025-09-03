@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Infra\Jwt;
+namespace Contabipro\ApiV1\Infra\Session;
 
 use Contabipro\ApiV1\Contracts\Session\Jwt;
 

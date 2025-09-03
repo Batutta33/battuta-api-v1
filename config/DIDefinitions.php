@@ -6,7 +6,7 @@ use function DI\get;
 use Contabipro\ApiV1\Security\EndpointGuard;
 use Contabipro\ApiV1\Infra\Http\JsonBodyParser;
 use Contabipro\ApiV1\Contracts\Session\Jwt;
-use Contabipro\ApiV1\Infra\Jwt\JwtManager;
+use Contabipro\ApiV1\Infra\Session\JwtManager;
 use Contabipro\ApiV1\Contracts\Cache\KeyValueStore;
 use Contabipro\ApiV1\Infra\Adapters\KeyValueStore\RedisKeyValueStoreAdapter;
 use Contabipro\ApiV1\Application\User\UserService;
@@ -19,26 +19,6 @@ use Contabipro\ApiV1\Contracts\User\UserRepository;
 use Contabipro\ApiV1\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
 use Contabipro\ApiV1\Contracts\Transaction\TransactionManager;
 use Contabipro\ApiV1\Infra\Adapters\Transaction\PdoTransactionManager;
-
-use Contabipro\ApiV1\Contracts\Dfe\DfePreValidatorPort;
-use Contabipro\ApiV1\Contracts\Dfe\DfeXmlBuilderPort;
-use Contabipro\ApiV1\Contracts\Dfe\DfeXmlSignerPort;
-use Contabipro\ApiV1\Contracts\Dfe\DfeEnvelopeBuilderPort;
-use Contabipro\ApiV1\Contracts\Dfe\DfeParserPort;
-use Contabipro\ApiV1\Contracts\Dfe\DfeConfigProviderPort;
-use Contabipro\ApiV1\Contracts\Dfe\DfeTransmitterPort;
-
-use Contabipro\ApiV1\Infra\Dfe\DfeXmlBuilder;
-use Contabipro\ApiV1\Infra\Dfe\DfeXmlSigner;
-use Contabipro\ApiV1\Infra\Dfe\DfeEnvelopeBuilder;
-use Contabipro\ApiV1\Infra\Dfe\DfeParser;
-use Contabipro\ApiV1\Infra\Dfe\DfeConfigProvider;
-use Contabipro\ApiV1\Infra\Dfe\DfeTransmitter;
-
-use Contabipro\ApiV1\Domain\Dfe\DfePreValidator;
-use Contabipro\ApiV1\Domain\Dfe\DfeProcessor;
-use Contabipro\ApiV1\Application\Dfe\DfeService;
-
 
 return [
     // PDO compartilhado
@@ -92,36 +72,6 @@ return [
             get(SessionRepository::class),
             get(KeyValueStore::class),
             get(Jwt::class)
-        ),
-
-    // DFe Ports -> Adapters
-    DfeXmlBuilderPort::class => create(DfeXmlBuilder::class),
-    DfeXmlSignerPort::class => create(DfeXmlSigner::class),
-    DfeEnvelopeBuilderPort::class => create(DfeEnvelopeBuilder::class),
-    DfeParserPort::class => create(DfeParser::class),
-    DfeConfigProviderPort::class => create(DfeConfigProvider::class),
-    DfeTransmitterPort::class => create(DfeTransmitter::class),
-
-    // Validator do Domínio (puro) exposto como Port
-    DfePreValidatorPort::class => create(DfePreValidator::class),
-
-    // Domain Service (usa apenas Contracts)
-    DfeProcessor::class => create(DfeProcessor::class)
-        ->constructor(
-            get(DfePreValidatorPort::class),
-            get(DfeXmlBuilderPort::class),
-            get(DfeXmlSignerPort::class),
-            get(DfeEnvelopeBuilderPort::class),
-            get(DfeParserPort::class),
-            get(DfeConfigProviderPort::class)
-        ),
-
-    // Application Service (orquestra emissão/consulta)
-    DfeService::class => create(DfeService::class)
-        ->constructor(
-            get(DfeProcessor::class),
-            get(DfeTransmitterPort::class),
-            get(TransactionManager::class)
         ),
 
     // Endpoint (se precisar injetar direto)
