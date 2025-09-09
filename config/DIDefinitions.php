@@ -6,7 +6,7 @@ use function DI\get;
 use Contabipro\ApiV1\Security\EndpointGuard;
 use Contabipro\ApiV1\Infra\Http\JsonBodyParser;
 use Contabipro\ApiV1\Contracts\Session\Jwt;
-use Contabipro\ApiV1\Infra\Session\JwtManager;
+use Contabipro\ApiV1\Infra\Jwt\JwtManager;
 use Contabipro\ApiV1\Contracts\Cache\KeyValueStore;
 use Contabipro\ApiV1\Infra\Adapters\KeyValueStore\RedisKeyValueStoreAdapter;
 use Contabipro\ApiV1\Application\User\UserService;
@@ -19,6 +19,7 @@ use Contabipro\ApiV1\Contracts\User\UserRepository;
 use Contabipro\ApiV1\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
 use Contabipro\ApiV1\Contracts\Transaction\TransactionManager;
 use Contabipro\ApiV1\Infra\Adapters\Transaction\PdoTransactionManager;
+
 
 return [
     // PDO compartilhado

@@ -71,32 +71,6 @@ final class PdoUserRepositoryAdapter implements UserRepository
     }
 
     /** @inheritDoc */
-    public function getCompaniesById(string $id): array
-    {
-        // aceitar apenas id de usuário para reduzir consultas
-        $st = $this->pdo->prepare(
-            "SELECT c.id, c.name, c.brand_name, c.status
-             FROM access a
-             INNER JOIN companies c ON c.id = a.id_company
-             WHERE a.id_user = :id
-               AND (c.status = 'ACTIVE' OR c.status IS NULL)"
-        );
-        $st->bindParam(':id', $id, \PDO::PARAM_INT);
-        $st->execute();
-
-        $rows = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        return array_map(
-            fn($r) => new CompanyData(
-                id: (int)$r['id'],
-                name: (string)$r['name'],
-                brandName: (string)$r['brand_name'],
-                status: (string)$r['status'],
-            ),
-            $rows
-        );
-    }
-
-    /** @inheritDoc */
     public function getRolesById(string $id): array
     {
         // aceitar apenas id de usuário para reduzir consultas

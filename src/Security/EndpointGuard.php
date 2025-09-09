@@ -13,7 +13,7 @@ class EndpointGuard
 {
     public $method;         // métodos HTTP permitidos
     public $authorization;  // se necessita de token
-    public $role;           // permissão exigida (string|array)
+    public $roles;           // permissão exigida (string|array)
     public $device_control; // controle de dispositivo
 
     public $is_file;        // se o endpoint deve receber um arquivo
@@ -74,9 +74,9 @@ class EndpointGuard
         $exp     = (int)   ($payload['exp'] ?? 0);
 
         // permissão exigida?
-        if (isset($this->role)) {
+        if (!empty($this->roles)) {
             if (!in_array('root', $roles, true)) {
-                $required = is_array($this->role) ? $this->role : [$this->role];
+                $required = is_array($this->roles) ? $this->roles : [$this->roles];
                 if (count(array_intersect($required, $roles)) <= 0) {
                     throw new InsufficientPermissions('Usuário não possui permissão para acessar o recurso solicitado.');
                 }

@@ -2,6 +2,7 @@
 
 namespace Contabipro\ApiV1\Application\User;
 
+use Contabipro\ApiV1\Application\Audit\AuditService;
 use Contabipro\ApiV1\Contracts\User\UserRepository;
 use Contabipro\ApiV1\Contracts\Session\SessionRepository;
 use Contabipro\ApiV1\Contracts\Session\Jwt;
@@ -29,8 +30,8 @@ final class UserService
     public function __construct(
         private UserRepository     $user,
         private SessionRepository  $session,
-        private KeyValueStore  $kv,
-        private Jwt            $jwt,
+        private KeyValueStore      $kv,
+        private Jwt                $jwt
     ) {}
 
     /**
@@ -100,7 +101,7 @@ final class UserService
         //gerar TTLs dos tokens (access e refresh)
         //se o refresh token não for rotacionado em 3 dias, a sessão deixa de existir
         $now = time();
-        $accessExp = $now + 600;              // exp absoluto do access (10 min)
+        $accessExp = $now + 30;              // exp absoluto do access (10 min)
         $refreshExp = $now + (60 * 60 * 24 * 3); // exp absoluto do refresh (3 dias)
         $refreshTtlSeconds = (60 * 60 * 24 * 3); // TTL do KV/cookie em segundos
 
@@ -117,6 +118,11 @@ final class UserService
             'rdi'       => $rdi
         ]);
 
+        //contexto de origem
+        $ip = $_SERVER['REMOTE_ADDR']      ?? null;
+        $ua = $_SERVER['HTTP_USER_AGENT']  ?? null;
+        $device = $_SERVER['HTTP_X_DEVICE'] ?? null;
+
         //CACHE (REFRESH TOKEN)
         //armazenar hash do refresh token em cache (com TTL)
         $refreshKey = "refresh:{$rdi}";
@@ -125,6 +131,7 @@ final class UserService
             'sub'     => (string) $user->uuid,
             'sessver' => $sessver,
             'exp'     => $refreshExp,
+            'device' => $device, // amarra sessão ao device UUID
         ], $refreshTtlSeconds);
 
         //COOKIE (REFRESH TOKEN)
@@ -139,13 +146,9 @@ final class UserService
                 'path'     => '/',
                 'secure'   => true,
                 'httponly' => true,
-                'samesite' => 'Lax',
+                'samesite' => 'None',
             ]
         );
-
-        //contexto de origem
-        $ip = $_SERVER['REMOTE_ADDR']      ?? null;
-        $ua = $_SERVER['HTTP_USER_AGENT']  ?? null;
 
         //converte para armazenar no DB (datetime)
         $issuedAt     = gmdate('Y-m-d H:i:s', $now);
@@ -153,7 +156,7 @@ final class UserService
 
         //REGISTRA LOGIN
         //registra sessão e evento de login
-        $this->session->registerLogin(
+        $this->session->registerSession(
             $user->id,
             $user->uuid,
             $rdi,
@@ -162,6 +165,7 @@ final class UserService
             $issuedAt,
             $expiresAt,
             $ip,
+            $device,
             $ua
         );
 
@@ -199,19 +203,40 @@ final class UserService
         }
         [$rdi, $token] = explode('.', $cookie, 2);
         if (!$rdi || !$token) {
-            throw new \RuntimeException('Refresh inválido.');
+            throw new \RuntimeException('Refresh inválido.'); 
         }
 
         //buscar no cache e validar integridade
         $refreshKey = "refresh:{$rdi}";
         $cache = $this->kv->get($refreshKey);
-        //verifica se o cache existe e se possui o parâmetro hash
-        if (!$cache || empty($cache['hash'])) {
+        $cache = json_decode($cache, true);
+
+        //verifica se o cache existe e se possui os parâmetros necessários
+        if (!$cache || empty($cache) || empty($cache['sub']) || empty($cache['sessver'])) {
+            //NECESSÁRIO NOVO LOGIN
+            //refresh_token_expired
             throw new \RuntimeException('Refresh expirado ou inválido.');
         }
         //verifica se o hash armazenado em cache é do token recebido
         if (!password_verify($token, $cache['hash'])) {
+            //LOGOUT GLOBAL?
             throw new \RuntimeException('Refresh inválido.');
+        }
+
+        // dispositivo (UUID) vindo do header X-Device-UUID
+        $device = $_SERVER['HTTP_X_DEVICE'] ?? null;
+
+        // verifica binding do device: se o device salvo no KV divergir do header atual, tratar como risco
+        if (!empty($cache['device']) && $device !== null && $device !== $cache['device']) {
+            // registra evento de segurança e revoga apenas esta sessão (política granular)
+            $sub = (string)($cache['sub'] ?? '');
+            $ip = $_SERVER['REMOTE_ADDR']      ?? null;
+            $ua = $_SERVER['HTTP_USER_AGENT']  ?? null;
+            $this->session->registerEvent($sub, $rdi, 'LOGOUT_SECURITY_RISK', $ip, $ua);
+            // remove o refresh do KV e marca a sessão como revogada no DB
+            $this->kv->del($refreshKey);
+            $this->session->revokeSession($sub, $rdi, 'DEVICE_MISMATCH');
+            throw new \RuntimeException('Sessão deste dispositivo foi encerrada por segurança.');
         }
 
         //obtém usuário e sessver do refresh token
@@ -221,19 +246,20 @@ final class UserService
             throw new \RuntimeException('Sessão inválida.');
         }
 
-        //obtém roles do usuário
+        //obtém dados do usuário
         $user = $this->user->findByIdentifier($sub);
         if (!$user) {
             throw new \RuntimeException('Usuário não encontrado.');
         }
-
-        // obter roles do usuário (consulta específica)
+        // obter roles do usuário
         $roles = $this->user->getRolesById($user->id);
 
         //verificar se o sessver ainda é o mesmo
         //se o sessver atual for diferente do refresh token, houve logout global
         $sessverCurrent = (int)($this->kv->get("sessver:{$sub}") ?? 0);
         if ($sessverCurrent !== $sessver) {
+            //NECESSÁRIO NOVO LOGIN
+            //refresh_token_invalid
             throw new \RuntimeException('Sessão desatualizada.');
         }
 
@@ -245,12 +271,12 @@ final class UserService
         //gerar TTLs dos tokens (access e refresh)
         //se o refresh token não for rotacionado em 3 dias, a sessão deixa de existir
         $now = time();
-        $accessExp = $now + 600;                 // exp absoluto do access (10 min)
+        $accessExp = $now + 30;                 // exp absoluto do access (10 min)
         $refreshExp = $now + (60 * 60 * 24 * 3); // exp absoluto do refresh (3 dias)
         $refreshTtlSeconds = (60 * 60 * 24 * 3); // TTL do KV/cookie em segundos
 
         $opts = $this->passwordOpts();
-        $newTokenHash    = password_hash($newToken, PASSWORD_ARGON2ID, $opts);
+        $newTokenHash = password_hash($newToken, PASSWORD_ARGON2ID, $opts);
 
         //NOVO ACCESS TOKEN
         //gera access token (inclui sessver para validação posterior)
@@ -275,6 +301,7 @@ final class UserService
             'sub'     => $sub,
             'sessver' => $sessver,
             'exp'     => $refreshExp,
+            'device' => $device, // mantém binding ao mesmo device
         ], $refreshTtlSeconds);
 
         //NOVO COOKIE (REFRESH TOKEN)
@@ -289,7 +316,7 @@ final class UserService
                 'path'     => '/',
                 'secure'   => true,
                 'httponly' => true,
-                'samesite' => 'Lax',
+                'samesite' => 'None',
             ]
         );
 
@@ -301,11 +328,11 @@ final class UserService
         $issuedAt     = gmdate('Y-m-d H:i:s', $now);
         $expiresAt    = gmdate('Y-m-d H:i:s', $refreshExp);
         //atualiza database
-        $this->session->registerRotation($sub, $rdi, $newRdi, $newTokenHash, $issuedAt, $expiresAt, $ip, $ua);
+        $this->session->registerSessionRotation($sub, $rdi, $newRdi, $newTokenHash, $issuedAt, $expiresAt, $device, $ip, $ua);
 
         return $access;
     }
-    
+
     /**
      * Define uma nova senha para o usuário.
      * Encapsula a política de hash e delega a persistência ao UserRepository.

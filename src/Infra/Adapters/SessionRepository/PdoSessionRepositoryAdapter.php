@@ -18,7 +18,7 @@ final class PdoSessionRepositoryAdapter implements SessionRepository
     /**
      * Registra novo login na tabela auth e insere evento LOGIN em auth_events.
      */
-    public function registerLogin(
+    public function registerSession(
         int     $userId,
         string  $userUuid,
         string  $rdi,
@@ -27,12 +27,13 @@ final class PdoSessionRepositoryAdapter implements SessionRepository
         string  $issuedAt,
         string  $expiresAt,
         ?string $ip,
+        ?string $device,
         ?string $userAgent
     ): int {
         $sqlAuth = "
         INSERT INTO 
-        auth (sub, rdi, token_hash, sessver, rotations, issued_at, expires_at, user_agent, user_ip, status, registered_at)
-        VALUES (:sub, :rdi, :tok, :sv, 0, :iat, :exp,:ua, :ip, 'ACTIVE', NOW())";
+        auth (sub, rdi, token_hash, sessver, rotations, issued_at, expires_at, user_agent, user_ip, device, status, registered_at)
+        VALUES (:sub, :rdi, :tok, :sv, 0, :iat, :exp,:ua, :ip, :device, 'ACTIVE', NOW())";
         $st = $this->pdo->prepare($sqlAuth);
         $st->bindParam(':sub', $userUuid, PDO::PARAM_STR);
         $st->bindParam(':rdi', $rdi, PDO::PARAM_STR);
@@ -42,6 +43,7 @@ final class PdoSessionRepositoryAdapter implements SessionRepository
         $st->bindParam(':exp', $expiresAt, PDO::PARAM_STR);
         $st->bindParam(':ua', $userAgent, PDO::PARAM_STR);
         $st->bindParam(':ip', $ip, PDO::PARAM_STR);
+        $st->bindParam(':device', $device, PDO::PARAM_STR);
         $st->execute();
         $sessionId = (int)$this->pdo->lastInsertId();
 
@@ -60,7 +62,7 @@ final class PdoSessionRepositoryAdapter implements SessionRepository
     /**
      * Atualiza sessão existente (rdi, hash, issued/exp) e incrementa rotations.
      */
-    public function registerRotation(
+    public function registerSessionRotation(
         string $sub,
         string $oldRdi,
         string $newRdi,
@@ -68,6 +70,7 @@ final class PdoSessionRepositoryAdapter implements SessionRepository
         string $issuedAt,
         string $expiresAt,
         ?string $ip,
+        ?string $device,
         ?string $userAgent
     ): void {
         $sql = "UPDATE auth
@@ -76,6 +79,7 @@ final class PdoSessionRepositoryAdapter implements SessionRepository
                     rotations = rotations + 1,
                     issued_at = :iat,
                     expires_at = :exp,
+                    device = :device,
                     user_agent = :ua,
                     user_ip = :ip
                 WHERE sub = :sub AND rdi = :oldrdi AND status = 'ACTIVE'";
@@ -84,6 +88,7 @@ final class PdoSessionRepositoryAdapter implements SessionRepository
         $st->bindParam(':tok', $newTokenHash, PDO::PARAM_STR);
         $st->bindParam(':iat', $issuedAt, PDO::PARAM_STR);
         $st->bindParam(':exp', $expiresAt, PDO::PARAM_STR);
+        $st->bindParam(':device', $device, PDO::PARAM_STR);
         $st->bindParam(':ua', $userAgent, PDO::PARAM_STR);
         $st->bindParam(':ip', $ip, PDO::PARAM_STR);
         $st->bindParam(':sub', $sub, PDO::PARAM_STR);
@@ -109,6 +114,26 @@ final class PdoSessionRepositoryAdapter implements SessionRepository
         $st->bindParam(':evt', $event, PDO::PARAM_STR);
         $st->bindParam(':ua', $userAgent, PDO::PARAM_STR);
         $st->bindParam(':ip', $ip, PDO::PARAM_STR);
+        $st->execute();
+    }
+
+    /**
+     * Revoga uma sessão definindo status='REVOKED' e registrando o motivo em details.
+     * A revogação é aplicada apenas na sessão ativa correspondente ao par (sub, rdi).
+     */
+    public function revokeSession(
+        string $sub,
+        string $rdi,
+        string $reason
+    ): void {
+        $sql = "UPDATE auth
+                SET status = 'REVOKED',
+                    details = :details
+                WHERE sub = :sub AND rdi = :rdi AND status = 'ACTIVE'";
+        $st = $this->pdo->prepare($sql);
+        $st->bindParam(':details', $reason, PDO::PARAM_STR);
+        $st->bindParam(':sub', $sub, PDO::PARAM_STR);
+        $st->bindParam(':rdi', $rdi, PDO::PARAM_STR);
         $st->execute();
     }
 }

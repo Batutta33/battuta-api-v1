@@ -3,7 +3,7 @@ namespace Contabipro\ApiV1\Contracts\Session;
 
 interface SessionRepository
 {
-    public function registerLogin(
+    public function registerSession(
         int $userId,
         string $userUuid,
         string $rdi,
@@ -12,11 +12,12 @@ interface SessionRepository
         string $issuedAt,   // UTC 'Y-m-d H:i:s'
         string $expiresAt,  // UTC 'Y-m-d H:i:s'
         ?string $ip,
-        ?string $userAgent
+        ?string $userAgent,
+        ?string $device,
     ): int;
 
-    /** Rotaciona o refresh token (atualiza rdi/token_sha256, incrementa rotations) e registra evento ROTATE */
-    public function registerRotation(
+    /** Rotaciona a sessão (atualiza rdi/token_sha256, incrementa rotations) e registra evento ROTATE */
+    public function registerSessionRotation(
         string $sub,
         string $oldRdi,
         string $newRdi,
@@ -24,7 +25,18 @@ interface SessionRepository
         string $issuedAt,   // UTC
         string $expiresAt,  // UTC
         ?string $ip,
-        ?string $userAgent
+        ?string $userAgent,
+        ?string $device,
+    ): void;
+
+    /**
+     * Revoga uma sessão específica, alterando o status para 'REVOKED' e gravando um motivo em details.
+     * Observação: a revogação é feita com base em sub (uuid do usuário) + rdi atuais da sessão.
+     */
+    public function revokeSession(
+        string $sub,
+        string $rdi,
+        string $reason
     ): void;
 
     /** Anexa um evento arbitrário em auth_events (ex.: LOGOUT, FORCED_LOGOUT, REFRESH, etc.) */

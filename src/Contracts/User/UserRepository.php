@@ -10,9 +10,6 @@ interface UserRepository
     /** Busca usuário por identificador (id ou uuid) */
     public function findByIdentifier(string $identifier): ?UserData;
 
-    /** Retorna lista de empresas (CompanyData[]) a partir do id do usuário */
-    public function getCompaniesById(string $id): array;
-
     /** Retorna lista de roles (array de strings) a partir do id do usuário */
     public function getRolesById(string $id): array;
 
