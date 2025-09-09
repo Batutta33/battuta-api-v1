@@ -1,11 +1,11 @@
 <?php
 
-namespace Contabipro\ApiV1\Infra\Adapters\UserRepository;
+namespace Battuta\Api\Infra\Adapters\UserRepository;
 
 use PDO;
-use Contabipro\ApiV1\Contracts\User\UserRepository;
-use Contabipro\ApiV1\Application\DTO\UserData;
-use Contabipro\ApiV1\Application\DTO\CompanyData;
+use Battuta\Api\Contracts\User\UserRepository;
+use Battuta\Api\Application\DTO\UserData;
+use Battuta\Api\Application\DTO\CompanyData;
 
 final class PdoUserRepositoryAdapter implements UserRepository
 {

@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Infra\Http;
+namespace Battuta\Api\Infra\Http;
 
 final class Route
 {

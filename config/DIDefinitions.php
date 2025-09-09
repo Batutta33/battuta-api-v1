@@ -3,22 +3,22 @@
 use function DI\create;
 use function DI\get;
 
-use Contabipro\ApiV1\Security\EndpointGuard;
-use Contabipro\ApiV1\Infra\Http\JsonBodyParser;
-use Contabipro\ApiV1\Contracts\Session\Jwt;
-use Contabipro\ApiV1\Infra\Jwt\JwtManager;
-use Contabipro\ApiV1\Contracts\Cache\KeyValueStore;
-use Contabipro\ApiV1\Infra\Adapters\KeyValueStore\RedisKeyValueStoreAdapter;
-use Contabipro\ApiV1\Application\User\UserService;
-use Contabipro\ApiV1\Application\Audit\AuditService;
-use Contabipro\ApiV1\Contracts\Audit\AuditRepository;
-use Contabipro\ApiV1\Infra\Adapters\AuditRepository\PdoAuditRepositoryAdapter;
-use Contabipro\ApiV1\Contracts\Session\SessionRepository;
-use Contabipro\ApiV1\Infra\Adapters\SessionRepository\PdoSessionRepositoryAdapter;
-use Contabipro\ApiV1\Contracts\User\UserRepository;
-use Contabipro\ApiV1\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
-use Contabipro\ApiV1\Contracts\Transaction\TransactionManager;
-use Contabipro\ApiV1\Infra\Adapters\Transaction\PdoTransactionManager;
+use Battuta\Api\Security\EndpointGuard;
+use Battuta\Api\Infra\Http\JsonBodyParser;
+use Battuta\Api\Contracts\Session\Jwt;
+use Battuta\Api\Infra\Jwt\JwtManager;
+use Battuta\Api\Contracts\Cache\KeyValueStore;
+use Battuta\Api\Infra\Adapters\KeyValueStore\RedisKeyValueStoreAdapter;
+use Battuta\Api\Application\User\UserService;
+use Battuta\Api\Application\Audit\AuditService;
+use Battuta\Api\Contracts\Audit\AuditRepository;
+use Battuta\Api\Infra\Adapters\AuditRepository\PdoAuditRepositoryAdapter;
+use Battuta\Api\Contracts\Session\SessionRepository;
+use Battuta\Api\Infra\Adapters\SessionRepository\PdoSessionRepositoryAdapter;
+use Battuta\Api\Contracts\User\UserRepository;
+use Battuta\Api\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
+use Battuta\Api\Contracts\Transaction\TransactionManager;
+use Battuta\Api\Infra\Adapters\Transaction\PdoTransactionManager;
 
 
 return [

@@ -1,7 +1,7 @@
 <?php
-namespace Contabipro\ApiV1\Infra\Http;
+namespace Battuta\Api\Infra\Http;
 
-use Contabipro\ApiV1\Infra\Http\Exception\InvalidJsonBodyException;
+use Battuta\Api\Infra\Http\Exception\InvalidJsonBodyException;
 
 class JsonBodyParser
 {

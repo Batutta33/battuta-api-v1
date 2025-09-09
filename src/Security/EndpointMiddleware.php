@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Security;
+namespace Battuta\Api\Security;
 
 final class EndpointMiddleware
 {

@@ -1,9 +1,9 @@
 <?php
 
-namespace Contabipro\ApiV1\Infra\Adapters\SessionRepository;
+namespace Battuta\Api\Infra\Adapters\SessionRepository;
 
 use PDO;
-use Contabipro\ApiV1\Contracts\Session\SessionRepository;
+use Battuta\Api\Contracts\Session\SessionRepository;
 
 /**
  * Implementação PDO do SessionRepository.

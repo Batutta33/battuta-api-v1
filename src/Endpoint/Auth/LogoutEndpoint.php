@@ -1,12 +1,10 @@
 <?php
-namespace Contabipro\ApiV1\Endpoint\Auth;
+namespace Battuta\Api\Endpoint\Auth;
 
-use Contabipro\ApiV1\Application\Audit\AuditService;
-use Contabipro\ApiV1\Application\Audit\AuditContextFactory;
-use Contabipro\ApiV1\Application\User\UserService;
-use Contabipro\ApiV1\Infra\Http\JsonBodyParser;
-use Contabipro\ApiV1\Infra\Http\Exception\MissingFieldException;
-use Contabipro\ApiV1\Util\ApiResponse;
+use Battuta\Api\Application\Audit\AuditService;
+use Battuta\Api\Application\Audit\AuditContextFactory;
+use Battuta\Api\Application\User\UserService;
+use Battuta\Api\Util\ApiResponse;
 
 final class LogoutEndpoint
 {

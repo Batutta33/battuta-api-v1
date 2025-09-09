@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Contracts\Audit;
+namespace Battuta\Api\Contracts\Audit;
 
 /**
  * Porta de auditoria genérica (registro em `logs`).

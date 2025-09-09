@@ -1,8 +1,8 @@
 <?php
 
-namespace Contabipro\ApiV1\Application\Audit;
+namespace Battuta\Api\Application\Audit;
 
-use Contabipro\ApiV1\Contracts\Audit\AuditRepository;
+use Battuta\Api\Contracts\Audit\AuditRepository;
 
 /**
  * Serviço de aplicação para registrar eventos no AuditRepository.

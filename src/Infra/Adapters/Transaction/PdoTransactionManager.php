@@ -1,8 +1,8 @@
 <?php
-namespace Contabipro\ApiV1\Infra\Adapters\Transaction;
+namespace Battuta\Api\Infra\Adapters\Transaction;
 
 use PDO;
-use Contabipro\ApiV1\Contracts\Transaction\TransactionManager;
+use Battuta\Api\Contracts\Transaction\TransactionManager;
 
 /**
  * Gerenciador de transações baseado em PDO com suporte a SAVEPOINT para aninhamento.

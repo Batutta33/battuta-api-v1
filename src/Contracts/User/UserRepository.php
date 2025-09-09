@@ -1,6 +1,6 @@
 <?php
-namespace Contabipro\ApiV1\Contracts\User;
-use Contabipro\ApiV1\Application\DTO\UserData;
+namespace Battuta\Api\Contracts\User;
+use Battuta\Api\Application\DTO\UserData;
 
 interface UserRepository
 {

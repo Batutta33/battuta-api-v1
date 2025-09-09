@@ -1,8 +1,8 @@
 <?php
-namespace Contabipro\ApiV1\Infra\Adapters\AuditRepository;
+namespace Battuta\Api\Infra\Adapters\AuditRepository;
 
 use PDO;
-use Contabipro\ApiV1\Contracts\Audit\AuditRepository;
+use Battuta\Api\Contracts\Audit\AuditRepository;
 
 /**
  * Implementação via PDO para registro na tabela `logs`.

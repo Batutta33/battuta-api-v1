@@ -1,14 +1,13 @@
 <?php
 
-namespace Contabipro\ApiV1\Application\User;
+namespace Battuta\Api\Application\User;
 
-use Contabipro\ApiV1\Application\Audit\AuditService;
-use Contabipro\ApiV1\Contracts\User\UserRepository;
-use Contabipro\ApiV1\Contracts\Session\SessionRepository;
-use Contabipro\ApiV1\Contracts\Session\Jwt;
-use Contabipro\ApiV1\Contracts\Cache\KeyValueStore;
-use Contabipro\ApiV1\Util\Uuid;
-use Contabipro\ApiV1\Util\SecureRandom;
+use Battuta\Api\Contracts\User\UserRepository;
+use Battuta\Api\Contracts\Session\SessionRepository;
+use Battuta\Api\Contracts\Session\Jwt;
+use Battuta\Api\Contracts\Cache\KeyValueStore;
+use Battuta\Api\Util\Uuid;
+use Battuta\Api\Util\SecureRandom;
 
 /**
  * Serviço de autenticação e sessão de usuário.

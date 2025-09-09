@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Contracts\Session;
+namespace Battuta\Api\Contracts\Session;
 
 interface SessionRepository
 {

@@ -1,20 +1,20 @@
 <?php
 
-namespace Contabipro\ApiV1\Infra\Http;
+namespace Battuta\Api\Infra\Http;
 
-use Contabipro\ApiV1\Application\Audit\AuditService;
-use Contabipro\ApiV1\Application\Audit\AuditContextFactory;
-use Contabipro\ApiV1\Application\Shared\Exception\ApplicationException;
-use Contabipro\ApiV1\Util\ApiResponse;
-use Contabipro\ApiV1\Domain\Shared\Exception\DomainException;
-use Contabipro\ApiV1\Infra\Http\Exception\InvalidJsonBodyException;
-use Contabipro\ApiV1\Infra\Http\Exception\MissingFieldException;
-use Contabipro\ApiV1\Security\Exception\MethodNotAllowed;
-use Contabipro\ApiV1\Security\Exception\Unauthorized;
-use Contabipro\ApiV1\Security\Exception\InvalidAccessToken;
-use Contabipro\ApiV1\Security\Exception\AccessTokenExpired;
-use Contabipro\ApiV1\Security\Exception\InsufficientPermissions;
-use Contabipro\ApiV1\Security\Exception\ServerMisconfiguration;
+use Battuta\Api\Application\Audit\AuditService;
+use Battuta\Api\Application\Audit\AuditContextFactory;
+use Battuta\Api\Application\Shared\Exception\ApplicationException;
+use Battuta\Api\Util\ApiResponse;
+use Battuta\Api\Domain\Shared\Exception\DomainException;
+use Battuta\Api\Infra\Http\Exception\InvalidJsonBodyException;
+use Battuta\Api\Infra\Http\Exception\MissingFieldException;
+use Battuta\Api\Security\Exception\MethodNotAllowed;
+use Battuta\Api\Security\Exception\Unauthorized;
+use Battuta\Api\Security\Exception\InvalidAccessToken;
+use Battuta\Api\Security\Exception\AccessTokenExpired;
+use Battuta\Api\Security\Exception\InsufficientPermissions;
+use Battuta\Api\Security\Exception\ServerMisconfiguration;
 
 /**
  * Middleware de erro para o boundary HTTP.

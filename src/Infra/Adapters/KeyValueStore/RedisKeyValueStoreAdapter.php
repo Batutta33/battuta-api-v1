@@ -1,7 +1,7 @@
 <?php
-namespace Contabipro\ApiV1\Infra\Adapters\KeyValueStore;
+namespace Battuta\Api\Infra\Adapters\KeyValueStore;
 
-use Contabipro\ApiV1\Contracts\Cache\KeyValueStore;
+use Battuta\Api\Contracts\Cache\KeyValueStore;
 use Redis;
 
 /**

@@ -1,8 +1,8 @@
 {
-    "name": "contabipro/api-v1",
+    "name": "battuta/api",
     "autoload": {
         "psr-4": {
-            "Contabipro\\ApiV1\\": [
+            "Battuta\\Api\\": [
                 "src/",
                 "config/"
             ]

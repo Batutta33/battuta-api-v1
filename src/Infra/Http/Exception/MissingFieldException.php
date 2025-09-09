@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Infra\Http\Exception;
+namespace Battuta\Api\Infra\Http\Exception;
 
 final class MissingFieldException extends \RuntimeException
 {

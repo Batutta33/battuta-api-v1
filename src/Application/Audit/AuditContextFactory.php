@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Application\Audit;
+namespace Battuta\Api\Application\Audit;
 
 /**
  * Factory para montar contextos padronizados de auditoria (em array),

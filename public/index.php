@@ -3,17 +3,17 @@
 require __DIR__ . '/../vendor/autoload.php';
 
 //imports usados no front controller
-use Contabipro\ApiV1\Application\Audit\AuditService;
-use Contabipro\ApiV1\DIFactory;
-use Contabipro\ApiV1\Endpoint\Auth\LoginEndpoint;
-use Contabipro\ApiV1\Endpoint\Auth\LogoutEndpoint;
-use Contabipro\ApiV1\Endpoint\Auth\SessionRefreshEndpoint;
-use Contabipro\ApiV1\Infra\Http\ErrorMiddleware;
-use Contabipro\ApiV1\Infra\Http\Router;
-use Contabipro\ApiV1\Infra\Http\Route;
-use Contabipro\ApiV1\Security\EndpointGuard;
-use Contabipro\ApiV1\Security\EndpointMiddleware;
-use Contabipro\ApiV1\Util\ApiResponse;
+use Battuta\Api\Application\Audit\AuditService;
+use Battuta\Api\DIFactory;
+use Battuta\Api\Endpoint\Auth\LoginEndpoint;
+use Battuta\Api\Endpoint\Auth\LogoutEndpoint;
+use Battuta\Api\Endpoint\Auth\SessionRefreshEndpoint;
+use Battuta\Api\Infra\Http\ErrorMiddleware;
+use Battuta\Api\Infra\Http\Router;
+use Battuta\Api\Infra\Http\Route;
+use Battuta\Api\Security\EndpointGuard;
+use Battuta\Api\Security\EndpointMiddleware;
+use Battuta\Api\Util\ApiResponse;
 
 //constrói o container di
 //resolve dependências e singletons via di

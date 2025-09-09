@@ -1,7 +1,7 @@
 <?php
-namespace Contabipro\ApiV1\Infra\Jwt;
+namespace Battuta\Api\Infra\Jwt;
 
-use Contabipro\ApiV1\Contracts\Session\Jwt;
+use Battuta\Api\Contracts\Session\Jwt;
 
 /**
  * Implementação HS256 sem libs externas.

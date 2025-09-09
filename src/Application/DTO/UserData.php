@@ -1,6 +1,6 @@
 <?php
 
-namespace Contabipro\ApiV1\Application\DTO;
+namespace Battuta\Api\Application\DTO;
 
 /**
  * DTO com Dados do Usuário

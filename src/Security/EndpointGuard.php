@@ -1,13 +1,13 @@
 <?php
-namespace Contabipro\ApiV1\Security;
+namespace Battuta\Api\Security;
 
-use Contabipro\ApiV1\Contracts\Session\Jwt;
-use Contabipro\ApiV1\Security\Exception\MethodNotAllowed;
-use Contabipro\ApiV1\Security\Exception\Unauthorized;
-use Contabipro\ApiV1\Security\Exception\InvalidAccessToken;
-use Contabipro\ApiV1\Security\Exception\AccessTokenExpired;
-use Contabipro\ApiV1\Security\Exception\InsufficientPermissions;
-use Contabipro\ApiV1\Security\Exception\ServerMisconfiguration;
+use Battuta\Api\Contracts\Session\Jwt;
+use Battuta\Api\Security\Exception\MethodNotAllowed;
+use Battuta\Api\Security\Exception\Unauthorized;
+use Battuta\Api\Security\Exception\InvalidAccessToken;
+use Battuta\Api\Security\Exception\AccessTokenExpired;
+use Battuta\Api\Security\Exception\InsufficientPermissions;
+use Battuta\Api\Security\Exception\ServerMisconfiguration;
 
 class EndpointGuard
 {

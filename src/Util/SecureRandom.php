@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Util;
+namespace Battuta\Api\Util;
 
 final class SecureRandom
 {

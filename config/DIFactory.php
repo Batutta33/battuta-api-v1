@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1;
+namespace Battuta\Api;
 
 use DI\ContainerBuilder;
 use Psr\Container\ContainerInterface;

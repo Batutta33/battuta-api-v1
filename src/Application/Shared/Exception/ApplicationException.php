@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Application\Shared\Exception;
+namespace Battuta\Api\Application\Shared\Exception;
 
 /**
  * Exceção de domínio genérica que permite carregar

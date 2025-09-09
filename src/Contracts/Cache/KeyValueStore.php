@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Contracts\Cache;
+namespace Battuta\Api\Contracts\Cache;
 
 /**
  * Porta mínima para K/V (Redis, Memcached, etc).

@@ -1,5 +1,5 @@
 <?php
-namespace Contabipro\ApiV1\Contracts\Transaction;
+namespace Battuta\Api\Contracts\Transaction;
 
 /**
  * Abstração de transações no boundary da Application.
