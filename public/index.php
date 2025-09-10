@@ -32,6 +32,7 @@ $router = new Router($routes);
 
 //resolve request
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
 //normaliza path removendo barra final e aceita /x e /x/
 $path   = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
