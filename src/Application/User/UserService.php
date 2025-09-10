@@ -103,7 +103,7 @@ final class UserService
         //gerar TTLs dos tokens (access e refresh)
         //se o refresh token não for rotacionado em 3 dias, a sessão deixa de existir
         $now = time();
-        $accessExp = $now + 30;              // exp absoluto do access (10 min)
+        $accessExp = $now + (60 * 60 * 24 * 30);  // exp absoluto do access (30 dias)
         $refreshExp = $now + (60 * 60 * 24 * 3); // exp absoluto do refresh (3 dias)
         $refreshTtlSeconds = (60 * 60 * 24 * 3); // TTL do KV/cookie em segundos
 
@@ -273,7 +273,7 @@ final class UserService
         //gerar TTLs dos tokens (access e refresh)
         //se o refresh token não for rotacionado em 3 dias, a sessão deixa de existir
         $now = time();
-        $accessExp = $now + 30;                 // exp absoluto do access (10 min)
+        $accessExp = $now + (60 * 60 * 24 * 30);  // exp absoluto do access (30 dias)
         $refreshExp = $now + (60 * 60 * 24 * 3); // exp absoluto do refresh (3 dias)
         $refreshTtlSeconds = (60 * 60 * 24 * 3); // TTL do KV/cookie em segundos
 
