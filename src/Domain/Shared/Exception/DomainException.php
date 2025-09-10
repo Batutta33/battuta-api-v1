@@ -7,9 +7,9 @@ namespace Battuta\Api\Domain\Shared\Exception;
  */
 final class DomainException extends \RuntimeException {
     public function __construct(
-        private string $reason,
         string $message,
         private string $details,
+        private string $reason,
         int $code = 422,
         ?\Throwable $previous = null
     ) { parent::__construct($message, $code, $previous); }

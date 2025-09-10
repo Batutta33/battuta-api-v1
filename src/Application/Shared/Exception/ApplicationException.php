@@ -7,9 +7,9 @@ namespace Battuta\Api\Application\Shared\Exception;
  */
 final class ApplicationException extends \RuntimeException {
     public function __construct(
-        private string $reason,
         string $message,
         private string $details,
+        private string $reason,
         int $code = 422,
         ?\Throwable $previous = null
     ) { parent::__construct($message, $code, $previous); }

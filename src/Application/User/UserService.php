@@ -59,15 +59,16 @@ final class UserService
     public function auth(string $identifier, string $password): string
     {
 
+
         //localizar usuário
         $user = $this->user->findByUsername($identifier);
         if (!$user) {
-            throw new ApplicationException('Não foi possível entrar', 'Verifique se o e‑mail/telefone e a senha estão corretos.', 'invalid_credentials');
+            throw new ApplicationException('Não foi possível entrar', 'Verifique se os dados de acesso estão corretos e tente novamente.', 'invalid_credentials');
         }
 
         //verificar senha (argon2id)
         if (!password_verify($password, $user->password)) {
-            throw new ApplicationException('Não foi possível entrar', 'Verifique se o e‑mail/telefone e a senha estão corretos.', 'invalid_credentials');
+            throw new ApplicationException('Não foi possível entrar', 'Verifique se os dados de acesso estão corretos e tente novamente.', 'invalid_credentials');
         }
 
 
