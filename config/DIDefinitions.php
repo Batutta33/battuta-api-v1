@@ -65,7 +65,7 @@ return [
         ->constructor(get(PDO::class)),
     // Service de aplicação depende do contrato (não do adapter)
     AuditService::class => create(AuditService::class)
-        ->constructor(get(AuditRepository::class), false),
+        ->constructor(get(AuditRepository::class), true),
 
     // Serviços
     UserService::class => create(UserService::class)

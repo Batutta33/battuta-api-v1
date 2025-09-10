@@ -14,26 +14,19 @@ final class AuditContextFactory
      * @param string|null $login    Identificador de login (quando aplicável)
      * @param array       $extra    Campos extras para enriquecer o contexto
      */
-    public static function http(string $endpoint, ?string $login = null, array $extra = []): array
+    public static function http(array $extra = []): array
     {
+        $did = $_SERVER['HTTP_X_DEVICE']         ?? null;
         $ua  = $_SERVER['HTTP_USER_AGENT']       ?? null;
         $ipf = $_SERVER['HTTP_X_FORWARDED_FOR']  ?? null;
         $ip  = $_SERVER['REMOTE_ADDR']           ?? null;
         $rid = $_SERVER['HTTP_X_REQUEST_ID']     ?? null;
-        $mtd = $_SERVER['REQUEST_METHOD']        ?? null;
-        $uri = $_SERVER['REQUEST_URI']           ?? null;
 
-        $ctx = [];
-        $ctx['endpoint']     = $endpoint;
-        if ($login !== null) {
-            $ctx['login']    = $login;
-        }
+        if ($did !== null) { $ctx['device_uuid'] = $did; }
         if ($ua !== null)  { $ctx['user_agent'] = $ua; }
         if ($ipf !== null) { $ctx['user_ip_forwarded_for'] = $ipf; }
         if ($ip !== null)  { $ctx['user_ip'] = $ip; }
         if ($rid !== null) { $ctx['request_id'] = $rid; }
-        if ($mtd !== null) { $ctx['method'] = $mtd; }
-        if ($uri !== null) { $ctx['uri'] = $uri; }
 
         // Merge de extras por cima (permite sobrescrever)
         foreach ($extra as $k => $v) {

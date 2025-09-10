@@ -16,45 +16,78 @@ final class AuditService
     /**
      * Registra erro (nível ERROR).
      *
-     * @param string      $title     Título curto do evento
-     * @param string      $message   Mensagem principal
-     * @param array       $context   Dados adicionais de contexto (serão json_encode)
-     * @param string|null $file      Arquivo onde ocorreu
-     * @param int|null    $line      Linha
+     * @param string      $definition Definição principal
+     * @param string      $details    Detalhes do evento
+     * @param string|null $endpoint   Endpoint onde ocorreu
+     * @param string|null $method     Método HTTP
+     * @param string|null $script     Script onde ocorreu
+     * @param int|null    $line       Linha
+     * @param array       $context    Dados adicionais de contexto (serão json_encode)
      */
-    public function error(string $title, string $message, array $context = [], ?string $file = null, ?int $line = null): void
-    {
-        $this->log('ERROR', $title, $message, $context, $file, $line);
+    public function error(
+        string $definition,
+        string $details,
+        ?string $endpoint = null,
+        ?string $method = null,
+        ?string $script = null,
+        ?int $line = null,
+        array $context = []
+    ): void {
+        $this->log('ERROR', $definition, $details, $endpoint, $method, $script, $line, $context);
     }
 
     /**
      * Registra aviso (nível WARNING).
      */
-    public function warning(string $title, string $message, array $context = [], ?string $file = null, ?int $line = null): void
-    {
-        if (!$this->verbose) $this->log('WARNING', $title, $message, $context, $file, $line);
+    public function warning(
+        string $definition,
+        string $details,
+        ?string $endpoint = null,
+        ?string $method = null,
+        ?string $script = null,
+        ?int $line = null,
+        array $context = []
+    ): void {
+        if ($this->verbose) $this->log('WARNING', $definition, $details, $endpoint, $method, $script, $line, $context);
     }
 
     /**
      * Registra informação (nível INFO).
      */
-    public function info(string $title, string $message, array $context = [], ?string $file = null, ?int $line = null): void
-    {
-        if (!$this->verbose) $this->log('INFO', $title, $message, $context, $file, $line);
+    public function info(
+        string $definition,
+        string $details,
+        ?string $endpoint = null,
+        ?string $method = null,
+        ?string $script = null,
+        ?int $line = null,
+        array $context = []
+    ): void {
+        if ($this->verbose) $this->log('INFO', $definition, $details, $endpoint, $method, $script, $line, $context);
     }
 
     /**
      * Método base para registrar eventos seguindo o contrato do AuditRepository.
      */
-    private function log(string $level, string $title, string $message, array $context, ?string $file, ?int $line): void
-    {
+    private function log(
+        string $level,
+        string $definition,
+        string $details,
+        ?string $endpoint,
+        ?string $method,
+        ?string $script,
+        ?int $line,
+        array $context = []
+    ): void {
         $this->repo->log(
             $level,
-            $title,
-            $message,
-            !empty($context) ? json_encode($context, JSON_UNESCAPED_UNICODE) : null,
-            $file ?? '',
-            $line !== null ? (string) $line : ''
+            $definition,
+            $details,
+            $endpoint,
+            $method,
+            $script ?? '',
+            $line !== null ? (string) $line : '',
+            !empty($context) ? json_encode($context, JSON_UNESCAPED_UNICODE) : null
         );
     }
 }
