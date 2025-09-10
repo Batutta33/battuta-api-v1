@@ -19,40 +19,15 @@ final class LogoutEndpoint
         $this->audit->info(
             'Logout request received',
             'iniciando processamento de logout',
-            AuditContextFactory::http(
-                $_SERVER['REQUEST_URI'] ?? 'unknown',
-                null,
-                [
-                    'phase'    => 'start',
-                    'endpoint' => self::class,
-                    'method'   => $_SERVER['REQUEST_METHOD'] ?? 'GET',
-                ]
-            ),
+            AuditContextFactory::http($_SERVER['REQUEST_URI'] ?? 'unknown', null, ['phase' => 'start', 'endpoint' => self::class, 'method' => $_SERVER['REQUEST_METHOD'] ?? 'GET']),
             __FILE__,
             __LINE__
         );
 
         //auditoria: sucesso na rotação/renovação
-        $this->audit->info(
-            'Logout succeeded',
-            'logout realizado com sucesso',
-            AuditContextFactory::http(
-                $_SERVER['REQUEST_URI'] ?? 'unknown',
-                null,
-                [
-                    'phase'    => 'success',
-                    'endpoint' => self::class,
-                    'method'   => $_SERVER['REQUEST_METHOD'] ?? 'GET',
-                ]
-            ),
-            __FILE__,
-            __LINE__
-        );
+        $this->audit->info('Logout succeeded','logout realizado com sucesso',AuditContextFactory::http($_SERVER['REQUEST_URI'] ?? 'unknown', null, ['phase' => 'success', 'endpoint' => self::class, 'method' => $_SERVER['REQUEST_METHOD'] ?? 'GET']),__FILE__,__LINE__);
 
         //resposta padrão
-        ApiResponse::json(200, [
-            'message' => 'Logout realizado',
-            'details' => 'Processamento realizado',
-        ]);
+        ApiResponse::json(200, ['message' => 'Logout realizado', 'details' => 'Processamento realizado']);
     }
 }

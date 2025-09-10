@@ -22,25 +22,9 @@ $container = DIFactory::build();
 //registra rotas (método, path, handlerclass, guardconfig)
 //cada rota define método, caminho, handler e política de segurança
 $routes = [
-    new Route('/v1/auth/login', LoginEndpoint::class, [
-        //rota pública de login (sem autorização)
-        'authorization' => false,
-        'device_control' => false,
-        'roles' => [],
-        'methods' => ['POST'],
-    ]),
-    new Route('/v1/auth/refresh', SessionRefreshEndpoint::class, [
-        'authorization' => false,
-        'device_control' => false,
-        'roles' => [],
-        'methods' => ['POST'],
-    ]),
-    new Route('/v1/auth/logout', LogoutEndpoint::class, [
-        'authorization' => true,
-        'device_control' => true,
-        'roles' => [],
-        'methods' => ['POST'],
-    ]),
+    new Route('/v1/auth/login', LoginEndpoint::class, ['authorization' => false, 'device_control' => false, 'roles' => [], 'methods' => ['POST'],]),
+    new Route('/v1/auth/refresh', SessionRefreshEndpoint::class, ['authorization' => false, 'device_control' => false, 'roles' => [], 'methods' => ['POST'],]),
+    new Route('/v1/auth/logout', LogoutEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => [], 'methods' => ['POST'],]),
 ];
 
 //instancia roteador simples (casamento por path; método validado no Guard)
@@ -61,11 +45,7 @@ $audit = $container->get(AuditService::class);
 ErrorMiddleware::handle($audit, function () use ($container, $route, $method) {
     //quando não há rota correspondente
     if (!$route) {
-        ApiResponse::json(404, [
-            'message' => 'Route not found',
-            'details' => '',
-            'error'   => 'not_found',
-        ]);
+        ApiResponse::json(404, ['message' => 'Route not found', 'details' => '', 'error' => 'not_found',]);
     }
 
     //guard por rota
