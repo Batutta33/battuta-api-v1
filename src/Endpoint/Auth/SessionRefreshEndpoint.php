@@ -4,8 +4,6 @@ namespace Battuta\Api\Endpoint\Auth;
 use Battuta\Api\Application\Audit\AuditService;
 use Battuta\Api\Application\Audit\AuditContextFactory;
 use Battuta\Api\Application\User\UserService;
-use Battuta\Api\Infra\Http\JsonBodyParser;
-use Battuta\Api\Infra\Http\Exception\MissingFieldException;
 use Battuta\Api\Util\ApiResponse;
 
 final class SessionRefreshEndpoint

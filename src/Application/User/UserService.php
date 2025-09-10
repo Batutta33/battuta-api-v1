@@ -8,6 +8,7 @@ use Battuta\Api\Contracts\Session\Jwt;
 use Battuta\Api\Contracts\Cache\KeyValueStore;
 use Battuta\Api\Util\Uuid;
 use Battuta\Api\Util\SecureRandom;
+use Battuta\Api\Application\Shared\Exception\ApplicationException;
 
 /**
  * Serviço de autenticação e sessão de usuário.
@@ -53,20 +54,22 @@ final class UserService
      * @param string $password   senha em texto para verificação
      * @return string            access token (JWT) assinado
      *
-     * @throws \RuntimeException se credenciais inválidas ou usuário inativo
+     * @throws \ApplicationException se credenciais inválidas ou usuário inativo
      */
     public function auth(string $identifier, string $password): string
     {
+
         //localizar usuário
         $user = $this->user->findByUsername($identifier);
         if (!$user) {
-            throw new \RuntimeException('Credenciais inválidas.');
+            throw new ApplicationException('Não foi possível entrar', 'Verifique se o e‑mail/telefone e a senha estão corretos.', 'invalid_credentials');
         }
 
         //verificar senha (argon2id)
         if (!password_verify($password, $user->password)) {
-            throw new \RuntimeException('Credenciais inválidas.');
+            throw new ApplicationException('Não foi possível entrar', 'Verifique se o e‑mail/telefone e a senha estão corretos.', 'invalid_credentials');
         }
+
 
         // atualizar hash (rehash se necessário)
         // configurações atuais de geração da hash (centralizadas)
@@ -191,18 +194,18 @@ final class UserService
      *
      * @return string access token (JWT) renovado
      *
-     * @throws \RuntimeException se refresh ausente/inválido, sessão desatualizada ou usuário não encontrado
+     * @throws ApplicationException se refresh ausente/inválido, sessão expirada ou desatualizada, dispositivo divergente ou usuário não encontrado
      */
     public function refresh(): string
     {
         //ler cookie e validar formato {rdi}.{token}
         $cookie = $_COOKIE['refresh'] ?? null;
         if (!$cookie || !str_contains($cookie, '.')) {
-            throw new \RuntimeException('Refresh ausente/inelegível.');
+            throw new ApplicationException('Não foi possível continuar', 'Sua sessão não pôde ser validada. Faça login novamente.', 'refresh_missing');
         }
         [$rdi, $token] = explode('.', $cookie, 2);
         if (!$rdi || !$token) {
-            throw new \RuntimeException('Refresh inválido.'); 
+            throw new ApplicationException('Não foi possível continuar', 'Detectamos um problema na validação da sua sessão. Faça login novamente.', 'refresh_invalid'); 
         }
 
         //buscar no cache e validar integridade
@@ -214,12 +217,12 @@ final class UserService
         if (!$cache || empty($cache) || empty($cache['sub']) || empty($cache['sessver'])) {
             //NECESSÁRIO NOVO LOGIN
             //refresh_token_expired
-            throw new \RuntimeException('Refresh expirado ou inválido.');
+            throw new ApplicationException('Sessão expirada', 'Sua sessão terminou. Entre novamente para continuar.', 'refresh_expired');
         }
         //verifica se o hash armazenado em cache é do token recebido
         if (!password_verify($token, $cache['hash'])) {
             //LOGOUT GLOBAL?
-            throw new \RuntimeException('Refresh inválido.');
+            throw new ApplicationException('Não foi possível continuar', 'Detectamos um problema na validação da sua sessão. Faça login novamente.', 'refresh_invalid');
         }
 
         // dispositivo (UUID) vindo do header X-Device-UUID
@@ -235,20 +238,20 @@ final class UserService
             // remove o refresh do KV e marca a sessão como revogada no DB
             $this->kv->del($refreshKey);
             $this->session->revokeSession($sub, $rdi, 'DEVICE_MISMATCH');
-            throw new \RuntimeException('Sessão deste dispositivo foi encerrada por segurança.');
+            throw new ApplicationException('Sessão encerrada', 'Por segurança, encerramos a sessão deste dispositivo. Faça login novamente.', 'device_mismatch');
         }
 
         //obtém usuário e sessver do refresh token
         $sub     = (string)($cache['sub'] ?? '');
         $sessver = (int)($cache['sessver'] ?? 0);
         if ($sub === '' || $sessver <= 0) {
-            throw new \RuntimeException('Sessão inválida.');
+            throw new ApplicationException('Não foi possível continuar', 'Os dados da sessão não puderam ser confirmados. Faça login novamente.', 'session_invalid');
         }
 
         //obtém dados do usuário
         $user = $this->user->findByIdentifier($sub);
         if (!$user) {
-            throw new \RuntimeException('Usuário não encontrado.');
+            throw new ApplicationException('Conta não encontrada', 'Não localizamos sua conta. Faça login novamente.', 'user_not_found');
         }
         // obter roles do usuário
         $roles = $this->user->getRolesById($user->id);
@@ -259,7 +262,7 @@ final class UserService
         if ($sessverCurrent !== $sessver) {
             //NECESSÁRIO NOVO LOGIN
             //refresh_token_invalid
-            throw new \RuntimeException('Sessão desatualizada.');
+            throw new ApplicationException('Sessão encerrada', 'Sua sessão foi encerrada em outro dispositivo. Faça login novamente.', 'session_outdated');
         }
 
         //gerar novos identificadores e token 

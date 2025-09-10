@@ -6,6 +6,7 @@ use PDO;
 use Battuta\Api\Contracts\User\UserRepository;
 use Battuta\Api\Application\DTO\UserData;
 use Battuta\Api\Application\DTO\CompanyData;
+use Battuta\Api\Application\Shared\Exception\ApplicationException;
 
 final class PdoUserRepositoryAdapter implements UserRepository
 {
@@ -27,7 +28,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
         if (!$user) return null;
 
         if (($user['status'] ?? '') !== 'ACTIVE') {
-            throw new \RuntimeException('Usuário inativo.');
+            throw new ApplicationException('Conta inativa', 'Sua conta está desativada no momento. Entre em contato com o suporte.', 'user_inactive');
         }
 
         //retornar DTO 
@@ -56,7 +57,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
         if (!$user) return null;
 
         if (($user['status'] ?? '') !== 'ACTIVE') {
-            throw new \RuntimeException('Usuário inativo.');
+            throw new ApplicationException('Conta inativa', 'Sua conta está desativada no momento. Entre em contato com o suporte.', 'user_inactive');
         }
 
         //retornar DTO 
@@ -75,7 +76,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
     {
         // aceitar apenas id de usuário para reduzir consultas
         $st = $this->pdo->prepare(
-"SELECT r.role
+            "SELECT r.role
              FROM users_roles ur
              INNER JOIN roles r ON r.id = ur.id_role
              WHERE ur.id_user = :id
@@ -121,7 +122,4 @@ final class PdoUserRepositoryAdapter implements UserRepository
             throw new \RuntimeException('Usuário não encontrado para atualização de senha.');
         }
     }
-
-
-    
 }

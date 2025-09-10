@@ -101,7 +101,6 @@ final class ErrorMiddleware
         } catch (\Throwable $e) {
             // 500 — erro inesperado
             $audit->error('Erro inesperado no endpoint', $e->getMessage(), AuditContextFactory::http($_SERVER['SCRIPT_NAME'] ?? 'unknown', null, ['type' => 'unexpected']), __FILE__, __LINE__);
-
             $r = [];
             $r['message'] = 'Erro inesperado';
             $r['details'] = 'Ocorreu um problema inesperado. Tente novamente em instantes.';
