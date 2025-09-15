@@ -1,12 +1,12 @@
 <?php
 namespace Battuta\Api\Domain\User\Contracts;
-use Battuta\Api\Application\User\DTO\UserData;
+use Battuta\Api\Domain\User\User;
 
 interface UserRepository
 {
     /** Busca usuário por username (email ou telefone) */
-    public function findByUsername(string $username): ?UserData;
+    public function findByUsername(string $username): ?User;
 
     /** Busca usuário por identificador (id ou uuid) */
-    public function findByIdentifier(string $identifier): ?UserData;
+    public function findByIdentifier(string $identifier): ?User;
 }
