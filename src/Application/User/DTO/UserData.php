@@ -1,6 +1,6 @@
 <?php
 
-namespace Battuta\Api\Application\DTO;
+namespace Battuta\Api\Application\User\DTO;
 
 /**
  * DTO com Dados do Usuário

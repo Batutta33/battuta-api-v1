@@ -1,10 +1,10 @@
 <?php
-namespace Battuta\Api\Contracts\Audit;
+namespace Battuta\Api\Application\Contracts;
 
 /**
  * Porta de auditoria genérica (registro em `logs`).
  */
-interface AuditRepository
+interface AuditPort
 {
     /**
      * Registra uma linha na tabela `logs`.

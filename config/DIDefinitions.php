@@ -11,13 +11,13 @@ use Battuta\Api\Contracts\Cache\KeyValueStore;
 use Battuta\Api\Infra\Adapters\KeyValueStore\RedisKeyValueStoreAdapter;
 use Battuta\Api\Application\User\UserService;
 use Battuta\Api\Application\Audit\AuditService;
-use Battuta\Api\Contracts\Audit\AuditRepository;
-use Battuta\Api\Infra\Adapters\AuditRepository\PdoAuditRepositoryAdapter;
+use Battuta\Api\Application\Contracts\AuditPort;
 use Battuta\Api\Contracts\Session\SessionRepository;
 use Battuta\Api\Infra\Adapters\SessionRepository\PdoSessionRepositoryAdapter;
 use Battuta\Api\Contracts\User\UserRepository;
 use Battuta\Api\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
 use Battuta\Api\Contracts\Transaction\TransactionManager;
+use Battuta\Api\Infra\Adapters\Audit\PdoAuditPortAdapter;
 use Battuta\Api\Infra\Adapters\Transaction\PdoTransactionManager;
 
 
@@ -61,11 +61,11 @@ return [
         ->constructor(get(\PDO::class)),
 
     // Adapter concreto para o contrato
-    AuditRepository::class => create(PdoAuditRepositoryAdapter::class)
+    AuditPort::class => create(PdoAuditPortAdapter::class)
         ->constructor(get(PDO::class)),
     // Service de aplicação depende do contrato (não do adapter)
     AuditService::class => create(AuditService::class)
-        ->constructor(get(AuditRepository::class), true),
+        ->constructor(get(AuditPort::class), true),
 
     // Serviços
     UserService::class => create(UserService::class)

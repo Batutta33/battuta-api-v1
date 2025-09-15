@@ -1,14 +1,14 @@
 <?php
-namespace Battuta\Api\Infra\Adapters\AuditRepository;
+namespace Battuta\Api\Infra\Adapters\Audit;
 
 use PDO;
-use Battuta\Api\Contracts\Audit\AuditRepository;
+use Battuta\Api\Application\Contracts\AuditPort;
 
 /**
  * Implementação via PDO para registro na tabela `logs`.
  * Campos (ver schema): id, level, definition, details, endpoint, method, script, line, context, registered_at
  */
-final class PdoAuditRepositoryAdapter implements AuditRepository
+final class PdoAuditPortAdapter implements AuditPort
 {
     public function __construct(private PDO $pdo) {}
 

@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Application\Audit;
 
-use Battuta\Api\Contracts\Audit\AuditRepository;
+use Battuta\Api\Application\Contracts\AuditPort;
 
 /**
  * Serviço de aplicação para registrar eventos no AuditRepository.
@@ -11,7 +11,7 @@ use Battuta\Api\Contracts\Audit\AuditRepository;
  */
 final class AuditService
 {
-    public function __construct(private AuditRepository $repo, private bool $verbose) {}
+    public function __construct(private AuditPort $repo, private bool $verbose) {}
 
     /**
      * Registra erro (nível ERROR).
