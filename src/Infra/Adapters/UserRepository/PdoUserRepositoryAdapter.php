@@ -110,12 +110,14 @@ final class PdoUserRepositoryAdapter implements UserRepository
     private function findUserRoles(int $userId): array
     {
         try {
-            // Tentar buscar roles assumindo que existe uma estrutura de tabelas relacionadas
+            // Buscar roles conforme schema real: roles.role e users_roles com id_user/id_role
             $st = $this->pdo->prepare(
-                "SELECT r.code, r.label 
+                "SELECT r.role, r.description 
                  FROM roles r
-                 INNER JOIN users_roles ur ON ur.role_id = r.id
-                 WHERE ur.user_id = :user_id"
+                 INNER JOIN users_roles ur ON ur.id_role = r.id
+                 WHERE ur.id_user = :user_id 
+                   AND r.status = 'ACTIVE' 
+                   AND ur.status = 'ACTIVE'"
             );
             $st->bindParam(':user_id', $userId, PDO::PARAM_INT);
             $st->execute();
@@ -124,8 +126,8 @@ final class PdoUserRepositoryAdapter implements UserRepository
             $roles = [];
             foreach ($rolesData as $roleData) {
                 $roles[] = Role::fromCode(
-                    $roleData['code'], 
-                    $roleData['label'] ?? null
+                    $roleData['role'], 
+                    $roleData['description'] ?? null
                 );
             }
 
