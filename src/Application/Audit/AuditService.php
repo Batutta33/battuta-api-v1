@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Application\Audit;
 
-use Battuta\Api\Application\Contracts\AuditPort;
+use Battuta\Api\Application\Audit\Contracts\AuditPort;
 
 /**
  * Serviço de aplicação para registrar eventos no AuditRepository.
@@ -11,6 +11,7 @@ use Battuta\Api\Application\Contracts\AuditPort;
  */
 final class AuditService
 {
+    private ?array $defaultContext = null;
     public function __construct(private AuditPort $repo, private bool $verbose) {}
 
     /**
@@ -66,6 +67,12 @@ final class AuditService
         if ($this->verbose) $this->log('INFO', $definition, $details, $endpoint, $method, $script, $line, $context);
     }
 
+    //vincula contexto padrão desta requisição (definido no endpoint/middleware)
+    public function bindContext(array $ctx): void
+    {
+        $this->defaultContext = $ctx;
+    }
+
     /**
      * Método base para registrar eventos seguindo o contrato do AuditRepository.
      */
@@ -79,6 +86,11 @@ final class AuditService
         ?int $line,
         array $context = []
     ): void {
+        // se endpoint/method não forem passados explicitamente, usa do contexto padrão
+        $ctxBase = $this->defaultContext ?? [];
+        $endpoint = $endpoint ?? ($ctxBase['uri'] ?? null);
+        $method   = $method   ?? ($ctxBase['method'] ?? null);
+
         $this->repo->log(
             $level,
             $definition,
@@ -87,7 +99,17 @@ final class AuditService
             $method,
             $script ?? '',
             $line !== null ? (string) $line : '',
-            !empty($context) ? json_encode($context, JSON_UNESCAPED_UNICODE) : null
+            $this->mergeCtx($this->defaultContext, $context)
         );
+    }
+
+    //mescla contexto padrão com contexto extra e retorna json normalizado
+    private function mergeCtx(?array $base, array $extra): ?string
+    {
+        $final = ($base ?? []) + ($extra ?? []);
+        if (!$final) {
+            return null;
+        }
+        return json_encode($final, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 }

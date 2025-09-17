@@ -1,6 +1,6 @@
 <?php
 
-namespace Buttuta\Api\Domain\Shared\Validators;
+namespace Battuta\Api\Domain\Shared\Validators;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
@@ -44,7 +44,7 @@ final class FullnameValidator
         foreach ($parts as $p) {
             //permite partículas comuns curtas (de, da, do, das, dos)
             $lower = mb_strtolower($p);
-            $isParticle = in_array($lower, ['de','da','do','das','dos','di','du','del','della','van','von','bin','al'], true);
+            $isParticle = in_array($lower, ['e','de','da','do','das','dos','di','du','del','della','van','von','bin','al'], true);
 
             if (!preg_match('/^\p{L}+(?:[\'\'’\-]\p{L}+)?$/u', $p)) {
                 throw new DomainException(

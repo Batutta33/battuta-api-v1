@@ -2,15 +2,21 @@
 
 namespace Battuta\Api\Domain\User\VO;
 
-use Buttuta\Api\Domain\Shared\Validators\PhoneValidator;
+use Battuta\Api\Domain\Shared\Validators\PhoneValidator;
 
 final class Phone
 {
     private string $e164;
 
-    public function __construct(string $raw)
+    private function __construct(string $raw)
     {
         $this->e164 = PhoneValidator::normalize($raw);
+    }
+
+    //fábrica explícita para normalizar/validar no ponto de criação
+    public static function fromString(string $raw): self
+    {
+        return new self($raw);
     }
 
     public function value(): string

@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Domain\User\VO;
 
-use Buttuta\Api\Domain\Shared\Validators\UuidValidator;
+use Battuta\Api\Domain\Shared\Validators\UuidValidator;
 
 final class Uuid
 {

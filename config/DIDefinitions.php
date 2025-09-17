@@ -1,28 +1,46 @@
 <?php
 
+use Battuta\Api\Application\Session\Contracts\JwtPort;
+
+use Battuta\Api\Application\Audit\AuditService;
+use Battuta\Api\Application\Audit\Contracts\AuditPort;
+use Battuta\Api\Application\Session\Contracts\SessionManagementPort;
+use Battuta\Api\Application\Session\Contracts\SessionRegisterPort;
+use Battuta\Api\Application\Session\Contracts\SessionSettingsPort;
+use Battuta\Api\Infra\Adapters\Session\EnvSessionSettingsAdapter;
+use Battuta\Api\Application\Shared\Contracts\TransactionManagerPort;
+use Battuta\Api\Application\Shared\Contracts\ClockPort;
+use Battuta\Api\Infra\Adapters\Clock\ClockAdapter;
+use Battuta\Api\Application\User\UserService;
+use Battuta\Api\Application\Session\Contracts\SessionIdentifiersGeneratorPort;
+use Battuta\Api\Application\Session\Contracts\SessionTokensGeneratorPort;
+use Battuta\Api\Infra\Adapters\Session\UuidSessionIdentifiersGeneratorAdapter;
+use Battuta\Api\Infra\Uuid\Contracts\UuidGeneratorPort;
+use Battuta\Api\Infra\Uuid\UuidGeneratorAdapter;
+use Battuta\Api\Domain\User\Contracts\UserRepository;
+use Battuta\Api\Infra\Adapters\Audit\PdoAuditPortAdapter;
+use Battuta\Api\Infra\Adapters\KeyValueStore\RedisKeyValueStoreAdapter;
+use Battuta\Api\Infra\Adapters\Session\KVSessionManagementAdapter;
+use Battuta\Api\Infra\Adapters\KeyValueStore\Contracts\KeyValueStorePort;
+use Battuta\Api\Infra\Adapters\Session\PdoSessionRegisterAdapter;
+use Battuta\Api\Infra\Adapters\Transaction\PdoTransactionManagerAdapter;
+use Battuta\Api\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
+use Battuta\Api\Infra\Http\HttpServer\Parsers\JsonBodyParser;
+use Battuta\Api\Infra\Http\HttpServer\Security\EndpointGuard;
+use Battuta\Api\Infra\Jwt\JwtManagerAdapter;
+use Battuta\Api\Application\Shared\Contracts\PasswordHasherPort;
+use Battuta\Api\Infra\Adapters\PasswordHasher\Argon2IdPasswordHasher;
+use Battuta\Api\Infra\Adapters\Session\SessionTokensGeneratorAdapter;
+use Battuta\Api\Infra\Jwt\Contracts\JwtManagerPort;
+use Battuta\Api\Infra\RandomCode\Contracts\RandomCodePort;
+use Battuta\Api\Infra\RandomCode\RandomCodeAdapter;
+use PDO;
+
 use function DI\create;
 use function DI\get;
 
-use Battuta\Api\Security\EndpointGuard;
-use Battuta\Api\Infra\Http\JsonBodyParser;
-use Battuta\Api\Contracts\Session\Jwt;
-use Battuta\Api\Infra\Jwt\JwtManager;
-use Battuta\Api\Contracts\Cache\KeyValueStore;
-use Battuta\Api\Infra\Adapters\KeyValueStore\RedisKeyValueStoreAdapter;
-use Battuta\Api\Application\User\UserService;
-use Battuta\Api\Application\Audit\AuditService;
-use Battuta\Api\Application\Contracts\AuditPort;
-use Battuta\Api\Contracts\Session\SessionRepository;
-use Battuta\Api\Infra\Adapters\SessionRepository\PdoSessionRepositoryAdapter;
-use Battuta\Api\Contracts\User\UserRepository;
-use Battuta\Api\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
-use Battuta\Api\Contracts\Transaction\TransactionManager;
-use Battuta\Api\Infra\Adapters\Audit\PdoAuditPortAdapter;
-use Battuta\Api\Infra\Adapters\Transaction\PdoTransactionManager;
-
-
 return [
-    // PDO compartilhado
+    //pdo compartilhado
     \PDO::class => function () {
         $dsn = sprintf(
             'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
@@ -39,47 +57,67 @@ return [
         ]);
     },
 
-    TransactionManager::class => create(PdoTransactionManager::class)
+    TransactionManagerPort::class => create(PdoTransactionManagerAdapter::class)
         ->constructor(get(\PDO::class)),
 
-    // Redis adapter compartilhado
-    KeyValueStore::class => function () {
+    //redis adapter compartilhado
+    KeyValueStorePort::class => function () {
         $redis = new \Redis();
         $redis->connect('/var/run/redis/redis-server.sock');
         return new RedisKeyValueStoreAdapter($redis);
     },
 
-    // JWT
-    Jwt::class => create(JwtManager::class)
+    //session management
+    SessionManagementPort::class => create(KVSessionManagementAdapter::class)
+        ->constructor(get(KeyValueStorePort::class)),
+
+    SessionSettingsPort::class => create(EnvSessionSettingsAdapter::class),
+    ClockPort::class => create(ClockAdapter::class),
+
+    //jwt
+    JwtManagerPort::class => create(JwtManagerAdapter::class)
         ->constructor(getenv('JWT_SECRET')),
 
-    // Repositórios
+    //repositorios
     UserRepository::class => create(PdoUserRepositoryAdapter::class)
         ->constructor(get(\PDO::class)),
 
-    SessionRepository::class => create(PdoSessionRepositoryAdapter::class)
+    SessionRegisterPort::class => create(PdoSessionRegisterAdapter::class)
         ->constructor(get(\PDO::class)),
 
-    // Adapter concreto para o contrato
+    //adapter concreto para o contrato
     AuditPort::class => create(PdoAuditPortAdapter::class)
         ->constructor(get(PDO::class)),
-    // Service de aplicação depende do contrato (não do adapter)
+    //service de aplicação depende do contrato
     AuditService::class => create(AuditService::class)
         ->constructor(get(AuditPort::class), true),
 
-    // Serviços
+    //servicos
+    PasswordHasherPort::class => create(Argon2IdPasswordHasher::class),
     UserService::class => create(UserService::class)
         ->constructor(
             get(UserRepository::class),
-            get(SessionRepository::class),
-            get(KeyValueStore::class),
-            get(Jwt::class)
+            get(SessionRegisterPort::class),
+            get(SessionManagementPort::class),
+            get(PasswordHasherPort::class),
+            get(SessionIdentifiersGeneratorPort::class),
+            get(SessionTokensGeneratorPort::class),
+            get(SessionSettingsPort::class),
+            get(ClockPort::class),
         ),
 
-    // Endpoint (se precisar injetar direto)
-    EndpointGuard::class => create(EndpointGuard::class)
-        ->constructor(get(Jwt::class), get(KeyValueStore::class)),
+    //geradores de códigos
+    UuidGeneratorPort::class => create(UuidGeneratorAdapter::class),
+    SessionIdentifiersGeneratorPort::class => create(UuidSessionIdentifiersGeneratorAdapter::class)
+        ->constructor(get(UuidGeneratorPort::class)),
+    SessionTokensGeneratorPort::class => create(SessionTokensGeneratorAdapter::class)
+        ->constructor(get(JwtManagerPort::class), get(RandomCodePort::class)),
+    RandomCodePort::class => create(RandomCodeAdapter::class),
 
-    // Utilitários
+    //endpoint opcional
+    EndpointGuard::class => create(EndpointGuard::class)
+        ->constructor(get(JwtManagerPort::class), get(KeyValueStorePort::class)),
+
+    //utilitarios
     JsonBodyParser::class => create(JsonBodyParser::class),
 ];

@@ -7,9 +7,15 @@ final class Email
 {
     private string $value;
 
-    public function __construct(string $value)
+    private function __construct(string $value)
     {
         $this->value = EmailValidator::normalize($value);
+    }
+
+    //fábrica explícita para normalizar/validar no ponto de criação
+    public static function fromString(string $value): self
+    {
+        return new self($value);
     }
 
     public function value(): string

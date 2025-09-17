@@ -2,7 +2,7 @@
 namespace Battuta\Api\Infra\Adapters\Audit;
 
 use PDO;
-use Battuta\Api\Application\Contracts\AuditPort;
+use Battuta\Api\Application\Audit\Contracts\AuditPort;
 
 /**
  * Implementação via PDO para registro na tabela `logs`.

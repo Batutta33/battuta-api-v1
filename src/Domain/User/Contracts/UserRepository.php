@@ -9,4 +9,7 @@ interface UserRepository
 
     /** Busca usuário por identificador (id ou uuid) */
     public function findByIdentifier(string $identifier): ?User;
+
+    /** Busca usuário por identificador (id ou uuid) */
+    public function save(User $user): void;
 }

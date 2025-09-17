@@ -7,17 +7,22 @@
 require __DIR__ . '/../vendor/autoload.php';
 
 //imports usados no front controller
-use Battuta\Api\Application\Audit\AuditService;
 use Battuta\Api\DIFactory;
+
+use Battuta\Api\Application\Audit\AuditService;
+
+use Battuta\Api\Infra\Http\HttpServer\Router\Router;
+use Battuta\Api\Infra\Http\HttpServer\Router\Route;
+use Battuta\Api\Infra\Http\HttpServer\Security\ErrorMiddleware;
+use Battuta\Api\Infra\Http\HttpServer\Security\EndpointGuard;
+use Battuta\Api\Infra\Http\HttpServer\Security\EndpointMiddleware;
+use Battuta\Api\Infra\Http\HttpServer\Security\Exception\RouteNotFound;
+
 use Battuta\Api\Endpoint\Auth\LoginEndpoint;
 use Battuta\Api\Endpoint\Auth\LogoutEndpoint;
 use Battuta\Api\Endpoint\Auth\SessionRefreshEndpoint;
-use Battuta\Api\Infra\Http\ErrorMiddleware;
-use Battuta\Api\Infra\Http\Router;
-use Battuta\Api\Infra\Http\Route;
-use Battuta\Api\Security\EndpointGuard;
-use Battuta\Api\Security\EndpointMiddleware;
-use Battuta\Api\Util\ApiResponse;
+
+use Battuta\Api\Infra\Http\HttpServer\Parsers\RequestContextParser;
 
 //constrói o container di
 //resolve dependências e singletons via di
@@ -46,11 +51,14 @@ $route = $router->match(rtrim($path, '/')) ?? $router->match($path);
 //injeta audit para o middleware de erro
 $audit = $container->get(AuditService::class);
 
+//define o contexto padrão desta requisição para o audit
+$audit->bindContext(RequestContextParser::parse(['phase' => 'bootstrap', 'endpoint' => 'front-controller']));
+
 //middleware global de erro: captura exceções e responde json
 ErrorMiddleware::handle($audit, function () use ($container, $route, $method) {
     //quando não há rota correspondente
     if (!$route) {
-        ApiResponse::json(404, ['message' => 'Route not found', 'details' => '', 'error' => 'not_found',]);
+        throw new RouteNotFound();
     }
 
     //guard por rota

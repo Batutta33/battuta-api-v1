@@ -1,6 +1,6 @@
 <?php
 
-namespace Buttuta\Api\Domain\Shared\Validators;
+namespace Battuta\Api\Domain\Shared\Validators;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 

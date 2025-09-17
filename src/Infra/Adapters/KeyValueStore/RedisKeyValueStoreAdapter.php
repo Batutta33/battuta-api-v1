@@ -1,13 +1,13 @@
 <?php
 namespace Battuta\Api\Infra\Adapters\KeyValueStore;
 
-use Battuta\Api\Contracts\Cache\KeyValueStore;
+use Battuta\Api\Infra\Adapters\KeyValueStore\Contracts\KeyValueStorePort;
 use Redis;
 
 /**
  * Adapter Redis para a porta K/V.
  */
-final class RedisKeyValueStoreAdapter implements KeyValueStore
+final class RedisKeyValueStoreAdapter implements KeyValueStorePort
 {
     public function __construct(private Redis $redis) {}
 

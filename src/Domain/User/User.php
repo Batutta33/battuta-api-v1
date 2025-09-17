@@ -1,5 +1,4 @@
 <?php
-
 // namespace do domínio seguindo a estrutura de pastas
 namespace Battuta\Api\Domain\User;
 
@@ -38,7 +37,7 @@ final class User
     // dados pessoais modelados por VOs ou tipos primitivos conforme necessidade
     private Fullname $name;        // nome completo como VO
     private Email $email;          // garante formato e normalização
-    private ?Phone $mobile;        // pode ser nulo conforme schema
+    private Phone $mobile;        // pode ser nulo conforme schema
 
     // credenciais guardadas como VO para encapsular políticas de senha (hash, algoritmo, etc.)
     private PasswordHash $password;
@@ -60,7 +59,7 @@ final class User
         Uuid $uuid,
         Fullname $name,
         Email $email,
-        ?Phone $mobile,
+        Phone $mobile,
         PasswordHash $password,
         string $status,
         DateTimeImmutable $registeredAt,
@@ -89,7 +88,7 @@ final class User
     }
 
     // fábrica para registrar novo usuário (fluxo de criação)
-    public static function register(Uuid $uuid, Fullname $name, Email $email, ?Phone $mobile, PasswordHash $password, ?DateTimeImmutable $when = null): self
+    public static function register(Uuid $uuid, Fullname $name, Email $email, Phone $mobile, PasswordHash $password, ?DateTimeImmutable $when = null): self
     {
         // por padrão, novos usuários ficam ativos conforme schema (DEFAULT 'ACTIVE')
         $status = 'ACTIVE';
@@ -113,7 +112,7 @@ final class User
         Uuid $uuid,
         Fullname $name,
         Email $email,
-        ?Phone $mobile,
+        Phone $mobile,
         PasswordHash $password,
         string $status,
         DateTimeImmutable $registeredAt,
@@ -144,7 +143,7 @@ final class User
     }
 
     // comportamento: alterar telefone (pode ser nulo no schema)
-    public function changeMobile(?Phone $newMobile): void
+    public function changeMobile(Phone $newMobile): void
     {
         // se ambos nulos ou iguais, nada a fazer
         if (($this->mobile === null && $newMobile === null) || ($this->mobile && $newMobile && $this->mobile->equals($newMobile))) {
@@ -242,7 +241,7 @@ final class User
     public function uuid(): Uuid { return $this->uuid; }
     public function name(): Fullname { return $this->name; }
     public function email(): Email { return $this->email; }
-    public function mobile(): ?Phone { return $this->mobile; }
+    public function mobile(): Phone { return $this->mobile; }
     public function password(): PasswordHash { return $this->password; }
     public function status(): string { return $this->status; }
     public function registeredAt(): DateTimeImmutable { return $this->registeredAt; }
