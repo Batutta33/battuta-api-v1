@@ -4,7 +4,7 @@ namespace Battuta\Api\Domain\User;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
-use DateTimeImmutable;
+
 use Battuta\Api\Domain\User\VO\Email;
 use Battuta\Api\Domain\User\VO\Role;
 use Battuta\Api\Domain\User\VO\PasswordHash;
@@ -46,8 +46,8 @@ final class User
     private string $status; // "ACTIVE" | "INACTIVE"
 
     // marcações de tempo conforme schema
-    private DateTimeImmutable $registeredAt;
-    private ?DateTimeImmutable $updatedAt;
+    private string $registeredAt;
+    private ?string $updatedAt;
 
     // coleção de papéis ligados via users_roles (id_role) – VO Role no domínio
     /** @var Role[] */
@@ -62,8 +62,8 @@ final class User
         Phone $mobile,
         PasswordHash $password,
         string $status,
-        DateTimeImmutable $registeredAt,
-        ?DateTimeImmutable $updatedAt,
+        string $registeredAt,
+        ?string $updatedAt,
         array $roles
     ) {
         // validação de status segundo o enum do schema
@@ -88,7 +88,7 @@ final class User
     }
 
     // fábrica para registrar novo usuário (fluxo de criação)
-    public static function register(Uuid $uuid, Fullname $name, Email $email, Phone $mobile, PasswordHash $password, ?DateTimeImmutable $when = null): self
+    public static function register(Uuid $uuid, Fullname $name, Email $email, Phone $mobile, PasswordHash $password, ?string $when = null): self
     {
         // por padrão, novos usuários ficam ativos conforme schema (DEFAULT 'ACTIVE')
         $status = 'ACTIVE';
@@ -100,7 +100,7 @@ final class User
             mobile: $mobile,
             password: $password,
             status: $status,
-            registeredAt: $when ?? new DateTimeImmutable(),
+            registeredAt: $when ?? date('Y-m-d H:i:s'),
             updatedAt: null,
             roles: []
         );
@@ -115,8 +115,8 @@ final class User
         Phone $mobile,
         PasswordHash $password,
         string $status,
-        DateTimeImmutable $registeredAt,
-        ?DateTimeImmutable $updatedAt,
+        string $registeredAt,
+        ?string $updatedAt,
         array $roles
     ): self {
         return new self($id, $uuid, $name, $email, $mobile, $password, $status, $registeredAt, $updatedAt, $roles);
@@ -233,7 +233,7 @@ final class User
     // utilitário interno para atualizar updatedAt
     private function touch(): void
     {
-        $this->updatedAt = new DateTimeImmutable();
+        $this->updatedAt = date('Y-m-d H:i:s');
     }
 
     // getters necessários para Application/Adapters
@@ -244,8 +244,8 @@ final class User
     public function mobile(): Phone { return $this->mobile; }
     public function password(): PasswordHash { return $this->password; }
     public function status(): string { return $this->status; }
-    public function registeredAt(): DateTimeImmutable { return $this->registeredAt; }
-    public function updatedAt(): ?DateTimeImmutable { return $this->updatedAt; }
+    public function registeredAt(): string { return $this->registeredAt; }
+    public function updatedAt(): ?string { return $this->updatedAt; }
     /** @return Role[] */
     public function roles(): array { return $this->roles; }
 }

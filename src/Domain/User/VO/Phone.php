@@ -24,6 +24,11 @@ final class Phone
         return $this->e164;
     }
 
+    public function isEmpty(): bool
+    {
+        return $this->e164 === '';
+    }
+
     public function equals(Phone $other): bool
     {
         return $this->e164 === $other->e164;

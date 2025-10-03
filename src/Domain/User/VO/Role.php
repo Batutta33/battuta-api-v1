@@ -13,7 +13,7 @@ final class Role
         $norm = strtoupper(trim($code));
 
         // validação simples e human friendly
-        if ($norm === '' || !preg_match('/^[A-Z0-9_\-]{2,50}$/', $norm)) {
+        if ($norm === '' || !preg_match('/^[A-Z0-9_\-:]{2,50}$/', $norm)) {
             throw new DomainException(
                 'Papel inválido.',
                 'Código do papel deve conter letras, números, hífen ou underline (2 a 50 caracteres).',

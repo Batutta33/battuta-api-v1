@@ -1,6 +1,7 @@
 <?php
 
 namespace Battuta\Api\Infra\Http\HttpServer\Router;
+
 use Battuta\Api\Infra\Http\HttpServer\Router\Route;
 
 class Router
@@ -16,15 +17,47 @@ class Router
             $normalized = '/';
         }
 
+        /** @var Route $route */
         foreach ($this->routes as $route) {
+            // Tenta casar o path com variáveis
+            $params = $this->matchWithParams($route->path, $normalized);
+
+            if ($params !== null) {
+                $route->params = $params;
+                return $route;
+            }
+
             $candidate = rtrim($route->path, '/');
             if ($candidate === '') {
                 $candidate = '/';
             }
+
             if ($candidate === $normalized) {
                 return $route;
             }
         }
         return null;
+    }
+
+    private function matchWithParams(string $path, string $uri): ?array
+    {
+        $patternParts = explode('/', trim($path, '/'));
+        $uriParts     = explode('/', trim($uri, '/'));
+
+        if (count($patternParts) !== count($uriParts)) {
+            return null;
+        }
+
+        $params = [];
+        foreach ($patternParts as $i => $part) {
+            if (preg_match('/^:(.+)$/', $part, $matches)) {
+                // É um placeholder :id, :userId, etc
+                $params[$matches[1]] = $uriParts[$i];
+            } elseif ($part !== $uriParts[$i]) {
+                return null;
+            }
+        }
+
+        return $params;
     }
 }

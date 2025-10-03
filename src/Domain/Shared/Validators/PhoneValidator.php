@@ -9,6 +9,11 @@ final class PhoneValidator
     //normaliza telefone genérico (fixo ou móvel) em E.164
     public static function normalize(string $raw): string
     {
+        //se string vazia, retorna vazia (permite telefone opcional)
+        if (trim($raw) === '') {
+            return '';
+        }
+
         //remove caracteres não numéricos (exceto +) e normaliza
         $clean = preg_replace('/[^\d+]/', '', $raw) ?? '';
 

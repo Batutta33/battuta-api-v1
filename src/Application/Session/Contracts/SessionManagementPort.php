@@ -5,7 +5,7 @@ namespace Battuta\Api\Application\Session\Contracts;
 /**
  * contrato de gerenciamento de sessão baseado em store volátil (ex.: redis)
  *
- * foco: operações usadas pelo UserService (auth/refresh)
+ * foco: operações usadas pelo oldUserService (auth/refresh)
  */
 interface SessionManagementPort
 {

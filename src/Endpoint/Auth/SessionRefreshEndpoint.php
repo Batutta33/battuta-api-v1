@@ -3,7 +3,7 @@
 namespace Battuta\Api\Endpoint\Auth;
 
 use Battuta\Api\Application\Audit\AuditService;
-use Battuta\Api\Application\User\UserService;
+use Battuta\Api\Application\User\oldUserService;
 use Battuta\Api\Application\Shared\DTO\ContextData;
 use Battuta\Api\Infra\Http\HttpServer\Parsers\RequestContextParser;
 use Battuta\Api\Util\ApiResponse;
@@ -12,7 +12,7 @@ final class SessionRefreshEndpoint
 {
     public function __construct(
         private AuditService $audit,
-        private UserService  $userService
+        private oldUserService $userService
     ) {}
 
     public function handle(array $claims = []): void
