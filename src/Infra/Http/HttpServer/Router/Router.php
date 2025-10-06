@@ -8,17 +8,25 @@ class Router
 {
     public function __construct(
         private array $routes // Route[]
-    ) {}
+    )
+    {
+    }
 
-    public function match(string $path): ?Route
+    public function match(string $path, string $method = 'GET'): ?Route
     {
         $normalized = rtrim($path, '/');
         if ($normalized === '') {
             $normalized = '/';
         }
 
+        $method = strtoupper($method);
+
         /** @var Route $route */
         foreach ($this->routes as $route) {
+            if (!in_array($method, (array)$route->guard['methods'], true)) {
+                continue;
+            }
+
             // Tenta casar o path com variáveis
             $params = $this->matchWithParams($route->path, $normalized);
 
@@ -42,7 +50,7 @@ class Router
     private function matchWithParams(string $path, string $uri): ?array
     {
         $patternParts = explode('/', trim($path, '/'));
-        $uriParts     = explode('/', trim($uri, '/'));
+        $uriParts = explode('/', trim($uri, '/'));
 
         if (count($patternParts) !== count($uriParts)) {
             return null;

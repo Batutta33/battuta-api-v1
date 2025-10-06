@@ -27,7 +27,7 @@ use Battuta\Api\Application\User\DTO\CreateUserOK;
  * serviço de autenticação e sessão de usuário
  * autentica, emite tokens e gerencia sessão/refresh
  */
-final class oldUserService
+final class UserService
 {
     public function __construct(
         private UserRepository                       $user,
@@ -429,5 +429,20 @@ final class oldUserService
     public function inactiveList(): array
     {
         return $this->user->findByStatus('INACTIVE');
+    }
+
+    public function findByIdentifier(string $identifier): User
+    {
+        $user = $this->user->findByIdentifier($identifier);
+
+        if (!$user) {
+            throw new ApplicationException(
+                'Usuário não encontrado',
+                'Não foi possível localizar o usuário especificado.',
+                'user_not_found'
+            );
+        }
+
+        return $user;
     }
 }

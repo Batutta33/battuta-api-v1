@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Endpoint\User;
 
-use Battuta\Api\Application\User\oldUserService;
+use Battuta\Api\Application\User\UserService;
 use Battuta\Api\Application\Audit\AuditService;
 
 use Battuta\Api\Infra\Http\HttpServer\Parsers\JsonBodyParser;
@@ -15,8 +15,8 @@ use Battuta\Api\Util\ApiResponse;
 final class UpdateUserRolesEndpoint
 {
     public function __construct(
-        private oldUserService $userService,
-        private AuditService   $audit
+        private UserService  $userService,
+        private AuditService $audit
     )
     {
     }
@@ -49,7 +49,7 @@ final class UpdateUserRolesEndpoint
             return;
         }
 
-        // Atualizar roles do usuário usando o oldUserService
+        // Atualizar roles do usuário usando o UserService
         $this->userService->updateUserRoles($id, $roles);
 
         $this->audit->info('Permissões alteradas com sucesso', 'Roles do usuário foram atualizadas no sistema', null, null, __FILE__, __LINE__, ['phase' => 'post-update-roles', 'status' => 'success', 'id' => $id, 'new_roles' => $roles, 'endpoint' => self::class]);

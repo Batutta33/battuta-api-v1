@@ -11,7 +11,7 @@ use Battuta\Api\Application\Shared\Contracts\TransactionManagerPort;
 use Battuta\Api\Application\Shared\Contracts\ClockPort;
 use Battuta\Api\Infra\Adapters\Clock\ClockAdapter;
 use Battuta\Api\Application\Role\RoleService;
-use Battuta\Api\Application\User\oldUserService;
+use Battuta\Api\Application\User\UserService;
 
 use Battuta\Api\Application\Session\Contracts\SessionIdentifiersGeneratorPort;
 use Battuta\Api\Application\Session\Contracts\SessionTokensGeneratorPort;
@@ -105,7 +105,7 @@ return [
     PasswordGeneratorPort::class => create(AlphanumericPasswordGeneratorAdapter::class),
     RoleService::class => create(RoleService::class)
         ->constructor(get(RoleRepository::class)),
-    oldUserService::class => create(oldUserService::class)
+    UserService::class => create(UserService::class)
         ->constructor(
             get(UserRepository::class),
             get(SessionRegisterPort::class),

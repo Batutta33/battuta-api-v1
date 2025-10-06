@@ -2,14 +2,14 @@
 namespace Battuta\Api\Endpoint\Auth;
 
 use Battuta\Api\Application\Audit\AuditService;
-use Battuta\Api\Application\User\oldUserService;
+use Battuta\Api\Application\User\UserService;
 use Battuta\Api\Util\ApiResponse;
 
 final class LogoutEndpoint
 {
     public function __construct(
         private AuditService $audit,
-        private oldUserService $userService
+        private UserService $userService
     ) {}
 
     public function handle(array $claims = []): void

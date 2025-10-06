@@ -27,6 +27,7 @@ use Battuta\Api\Endpoint\User\DisableUserEndpoint;
 use Battuta\Api\Endpoint\User\EnableUserEndpoint;
 use Battuta\Api\Endpoint\User\UpdateUserRolesEndpoint;
 use Battuta\Api\Endpoint\User\AllUserListEndpoint;
+use Battuta\Api\Endpoint\User\FindUserByIdEndpoint;
 use Battuta\Api\Endpoint\User\ActiveListUsersEndpoint;
 use Battuta\Api\Endpoint\User\InactiveListUsersEndpoint;
 use Battuta\Api\Endpoint\Role\AllRoleListEndpoint;
@@ -47,11 +48,11 @@ $routes = [
 
 //    // Rotas de Usuário
     new Route('/v1/users', AllUserListEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
-    // new Route('/v1/users/:id', FindByUserIdEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
+    new Route('/v1/users', CreateUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ["USER:ROOT", "USER:WRITE"], 'methods' => ['POST'],]),
     new Route('/v1/users/active', ActiveListUsersEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
     new Route('/v1/users/inactive', InactiveListUsersEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
 
-    new Route('/v1/users/create', CreateUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT'], 'methods' => ['POST'],]),
+    new Route('/v1/users/:id', FindUserByIdEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
     new Route('/v1/users/:id/disable', DisableUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
     new Route('/v1/users/:id/enable', EnableUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
     new Route('/v1/users/:id/roles', UpdateUserRolesEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
@@ -71,7 +72,7 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
 //tenta casar a rota com e sem barra à direita (Router casa só por path)
-$route = $router->match(rtrim($path, '/')) ?? $router->match($path);
+$route = $router->match(rtrim($path, '/'), $method) ?? $router->match($path, $method);
 
 //injeta audit para o middleware de erro
 $audit = $container->get(AuditService::class);
@@ -100,7 +101,7 @@ ErrorMiddleware::handle($audit, function () use ($container, $route, $method) {
         //resolve o handler via di
         $handler = $container->get($route->handlerClass);
         //executa a ação da rota com as claims (se houver)
-        //convenção: todo handler expõe handle(array $claims = [])
+        //convenção: todo handler expõe handle(array $claims = [], array $params = [])
         $handler->handle($claims, $route->params);
     });
 });

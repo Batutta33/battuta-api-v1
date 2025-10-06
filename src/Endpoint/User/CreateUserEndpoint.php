@@ -4,7 +4,7 @@ namespace Battuta\Api\Endpoint\User;
 
 use Battuta\Api\Application\Audit\AuditService;
 use Battuta\Api\Infra\Http\HttpServer\Parsers\RequestContextParser;
-use Battuta\Api\Application\User\oldUserService;
+use Battuta\Api\Application\User\UserService;
 use Battuta\Api\Application\Shared\DTO\ContextData;
 
 use Battuta\Api\Infra\Http\HttpServer\Parsers\JsonBodyParser;
@@ -15,7 +15,7 @@ final class CreateUserEndpoint
 {
     public function __construct(
         private AuditService $audit,
-        private oldUserService $userService
+        private UserService $userService
     ) {}
 
     public function handle(array $claims = [], $params = null): void
@@ -46,7 +46,7 @@ final class CreateUserEndpoint
         $rc = RequestContextParser::parse();
         $ctx = new ContextData($rc['ip'] ?? null, $rc['ua'] ?? null, $rc['device'] ?? null, $rc);
 
-        // Criar usuário usando o oldUserService
+        // Criar usuário usando o UserService
          $result = $this->userService->createUser($email, null, $name, $phone, $roles, $ctx);
 
          $this->audit->info('Usuário criado com sucesso', 'Novo usuário registrado no sistema com senha gerada automaticamente', null, null, __FILE__, __LINE__, ['phase' => 'post-creation', 'status' => 'success', 'email' => $result->email, 'user_id' => $result->uuid, 'endpoint' => self::class]);

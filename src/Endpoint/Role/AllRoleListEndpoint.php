@@ -6,6 +6,7 @@ use Battuta\Api\Application\Audit\AuditService;
 use Battuta\Api\Application\Role\RoleService;
 use Battuta\Api\Util\ApiResponse;
 
+
 final class AllRoleListEndpoint
 {
     public function __construct(

@@ -2,9 +2,7 @@
 
 namespace Battuta\Api\Infra\Adapters\UserRepository;
 
-use DateTimeZone;
 use PDO;
-use DateTimeImmutable;
 use Battuta\Api\Domain\User\Contracts\UserRepository;
 use Battuta\Api\Domain\User\User;
 use Battuta\Api\Domain\User\VO\Uuid;
@@ -125,10 +123,8 @@ final class PdoUserRepositoryAdapter implements UserRepository
         $mobile = Phone::fromString($user['mobile']);
         $password = PasswordHash::fromHash($user['password']);
 
-        // Converter timestamps para DateTimeImmutable
-        $registeredAt = new DateTimeImmutable($user['registered_at']);
-        $updatedAt = !empty($user['updated_at']) ? new DateTimeImmutable($user['updated_at']) : null;
-
+        $registeredAt = $user['registered_at'];
+        $updatedAt = !empty($user['updated_at']) ? $user['updated_at'] : null;
         // Buscar roles do usuário
         $roles = $this->getUserRoles($user['id']);
 
@@ -199,8 +195,8 @@ final class PdoUserRepositoryAdapter implements UserRepository
             'mobile' => $user->mobile()?->value(),
             'password' => $user->password()->value(),
             'status' => $user->status(),
-            'registered_at' => $user->registeredAt()?->format('Y-m-d H:i:s'),
-            'updated_at' => $user->updatedAt()?->format('Y-m-d H:i:s'),
+            'registered_at' => $user->registeredAt(),
+            'updated_at' => $user->updatedAt(),
             'roles' => array_map(fn($r) => $r->code(), $user->roles()),
         ];
     }
@@ -218,59 +214,55 @@ final class PdoUserRepositoryAdapter implements UserRepository
         return $this->snapshots[$key] ?? null;
     }
 
-    //persiste o agregado: insert se não tiver id; update seletivo se tiver
-    public function save(User $user): void
+    public function create(User $user): void
     {
-        $snapshot = $this->getSnapshotFor($user);
-
-        if ($user->id() === null) {
-            //insert novo cadastro
-            $st = $this->pdo->prepare(
-                "INSERT INTO users (uuid, name, status, email, mobile, password, registered_at, updated_at)
+        //insert novo cadastro
+        $st = $this->pdo->prepare(
+            "INSERT INTO users (uuid, name, status, email, mobile, password, registered_at, updated_at)
                  VALUES (:uuid, :name, :status, :email, :mobile, :password, :registered_at, :updated_at)"
-            );
-            $now = new DateTimeImmutable();
-            $uuid = $user->uuid()->value();
-            $name = $user->name()->value();
-            $status = $user->status();
-            $email = $user->email()->value();
-            $mobile = $user->mobile()?->value();
-            $password = $user->password()->value();
-            $registeredAt = $user->registeredAt()->format('Y-m-d H:i:s');
-            $updatedAt = $now->format('Y-m-d H:i:s');
+        );
+        $now = date('Y-m-d H:i:s');
+        $uuid = $user->uuid()->value();
+        $name = $user->name()->value();
+        $status = $user->status();
+        $email = $user->email()->value();
+        $mobile = $user->mobile()?->value();
+        $password = $user->password()->value();
+        $registeredAt = $user->registeredAt();
+        $updatedAt = $now;
 
-            $st->bindParam(':uuid', $uuid, PDO::PARAM_STR);
-            $st->bindParam(':name', $name, PDO::PARAM_STR);
-            $st->bindParam(':status', $status, PDO::PARAM_STR);
-            $st->bindParam(':email', $email, PDO::PARAM_STR);
-            $st->bindParam(':mobile', $mobile, $mobile === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
-            $st->bindParam(':password', $password, PDO::PARAM_STR);
-            $st->bindParam(':registered_at', $registeredAt, PDO::PARAM_STR);
-            $st->bindParam(':updated_at', $updatedAt, PDO::PARAM_STR);
-            $st->execute();
+        $st->bindParam(':uuid', $uuid, PDO::PARAM_STR);
+        $st->bindParam(':name', $name, PDO::PARAM_STR);
+        $st->bindParam(':status', $status, PDO::PARAM_STR);
+        $st->bindParam(':email', $email, PDO::PARAM_STR);
+        $st->bindParam(':mobile', $mobile, $mobile === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $st->bindParam(':password', $password, PDO::PARAM_STR);
+        $st->bindParam(':registered_at', $registeredAt, PDO::PARAM_STR);
+        $st->bindParam(':updated_at', $updatedAt, PDO::PARAM_STR);
+        $st->execute();
 
-            $userId = (int)$this->pdo->lastInsertId();
+        $userId = (int)$this->pdo->lastInsertId();
 
-            //sincronizar roles
-            $this->syncUserRoles($userId, array_map(fn($r) => $r->code(), $user->roles()));
+        //sincronizar roles
+        $this->syncUserRoles($userId, array_map(fn($r) => $r->code(), $user->roles()));
 
-            //cria snapshot pós-inserção
-            $this->snapshots['id:' . $userId] = [
-                'id' => $userId,
-                'uuid' => $uuid,
-                'name' => $name,
-                'email' => $email,
-                'mobile' => $mobile,
-                'password' => $password,
-                'status' => $status,
-                'registered_at' => $registeredAt,
-                'updated_at' => $updatedAt,
-                'roles' => array_map(fn($r) => $r->code(), $user->roles()),
-            ];
+        //cria snapshot pós-inserção
+        $this->snapshots['id:' . $userId] = [
+            'id' => $userId,
+            'uuid' => $uuid,
+            'name' => $name,
+            'email' => $email,
+            'mobile' => $mobile,
+            'password' => $password,
+            'status' => $status,
+            'registered_at' => $registeredAt,
+            'updated_at' => $updatedAt,
+            'roles' => array_map(fn($r) => $r->code(), $user->roles()),
+        ];
+    }
 
-            return;
-        }
-
+    public function update(User $user, array|null $snapshot): void
+    {
         //update seletivo com base no snapshot
         $userId = (int)$user->id();
         $changes = [];
@@ -301,7 +293,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
                 $sets[] = "$field = :$field";
                 $params[":$field"] = $current[$field];
             }
-            $params[':updated_at'] = (new \DateTimeImmutable())->format('Y-m-d H:i:s');
+            $params[':updated_at'] = date('Y-m-d H:i:s');
             $sql = 'UPDATE users SET ' . implode(', ', $sets) . ', updated_at = :updated_at WHERE id = :id';
             $st = $this->pdo->prepare($sql);
             foreach ($params as $k => $v) {
@@ -323,9 +315,22 @@ final class PdoUserRepositoryAdapter implements UserRepository
         $this->snapshots['id:' . $userId] = array_merge($snapshot ?? [], $current, [
             'id' => $userId,
             'uuid' => $user->uuid()->value(),
-            'updated_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+            'updated_at' => date('Y-m-d H:i:s'),
             'roles' => $newRoles,
         ]);
+    }
+
+    //persiste o agregado: insert se não tiver id; update seletivo se tiver
+    public function save(User $user): void
+    {
+        $snapshot = $this->getSnapshotFor($user);
+
+        if ($user->id() === null) {
+            $this->create($user);
+            return;
+        }
+
+        $this->update($user, $snapshot);
     }
 
     //sincroniza users_roles com base nas roles atuais do agregado

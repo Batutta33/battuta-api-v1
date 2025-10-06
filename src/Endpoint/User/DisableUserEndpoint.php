@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Endpoint\User;
 
-use Battuta\Api\Application\User\oldUserService;
+use Battuta\Api\Application\User\UserService;
 use Battuta\Api\Application\Audit\AuditService;
 use Battuta\Api\Infra\Http\HttpServer\Parsers\JsonBodyParser;
 use Battuta\Api\Infra\Http\HttpServer\Parsers\Exception\MissingFieldException;
@@ -14,8 +14,8 @@ use Battuta\Api\Util\ApiResponse;
 final class DisableUserEndpoint
 {
     public function __construct(
-        private oldUserService $userService,
-        private AuditService   $audit
+        private UserService  $userService,
+        private AuditService $audit
     ) {}
 
     public function handle(array $claims = [], $params = []): void
@@ -34,7 +34,7 @@ final class DisableUserEndpoint
 
         $this->audit->info('Tentativa de desabilitar o usuário', 'Iniciando processo de desativação de usuário', null, null, __FILE__, __LINE__, ['phase' => 'pre-removal', 'id' => $id, 'endpoint' => self::class]);
 
-        // Remover usuário usando o oldUserService
+        // Remover usuário usando o UserService
         $this->userService->deactivateUser($id);
 
         $this->audit->info('Usuário desabilitado com sucesso', 'Usuário foi desabilitado do sistema (status alterado para INACTIVE)', null, null, __FILE__, __LINE__, ['phase' => 'post-removal', 'status' => 'success', 'id' => $id, 'endpoint' => self::class]);

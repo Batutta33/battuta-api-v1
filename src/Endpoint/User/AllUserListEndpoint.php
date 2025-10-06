@@ -3,14 +3,14 @@
 namespace Battuta\Api\Endpoint\User;
 
 use Battuta\Api\Application\Audit\AuditService;
-use Battuta\Api\Application\User\oldUserService;
+use Battuta\Api\Application\User\UserService;
 use Battuta\Api\Util\ApiResponse;
 
 class AllUserListEndpoint
 {
     public function __construct(
-        private oldUserService $userService,
-        private AuditService   $audit
+        private UserService  $userService,
+        private AuditService $audit
     )
     {
     }
@@ -19,7 +19,7 @@ class AllUserListEndpoint
     {
         $this->audit->info('Listagem de usuários', 'Iniciando listagem de usuários', null, null, __FILE__, __LINE__, ['phase' => 'pre-list-removed', 'endpoint' => self::class]);
 
-        // Obter usuários ativos usando o oldUserService
+        // Obter usuários ativos usando o UserService
         $users = $this->userService->listUsers();
 
         // Converter para array de dados para resposta
@@ -32,8 +32,8 @@ class AllUserListEndpoint
                 'phone' => $user->mobile()->value(),
                 'status' => $user->status(),
                 'roles' => array_map(fn($role) => $role->code(), $user->roles()),
-                'created_at' => $user->registeredAt()->format('Y-m-d H:i:s'),
-                'updated_at' => $user->updatedAt()->format('Y-m-d H:i:s')
+                'created_at' => $user->registeredAt(),
+                'updated_at' => $user->updatedAt()
             ];
         }
 
