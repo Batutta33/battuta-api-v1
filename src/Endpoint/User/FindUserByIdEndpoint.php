@@ -7,7 +7,7 @@ use Battuta\Api\Application\User\UserService;
 use Battuta\Api\Infra\Http\HttpServer\Parsers\Exception\MissingFieldException;
 use Battuta\Api\Util\ApiResponse;
 
-class findUserByIdEndpoint
+final class FindUserByIdEndpoint
 {
     public function __construct(
         private UserService  $userService,

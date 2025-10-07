@@ -26,10 +26,8 @@ use Battuta\Api\Endpoint\User\CreateUserEndpoint;
 use Battuta\Api\Endpoint\User\DisableUserEndpoint;
 use Battuta\Api\Endpoint\User\EnableUserEndpoint;
 use Battuta\Api\Endpoint\User\UpdateUserRolesEndpoint;
-use Battuta\Api\Endpoint\User\AllUserListEndpoint;
 use Battuta\Api\Endpoint\User\FindUserByIdEndpoint;
-use Battuta\Api\Endpoint\User\ActiveListUsersEndpoint;
-use Battuta\Api\Endpoint\User\InactiveListUsersEndpoint;
+use Battuta\Api\Endpoint\User\ListUsersEndpoint;
 use Battuta\Api\Endpoint\Role\AllRoleListEndpoint;
 
 use Battuta\Api\Infra\Http\HttpServer\Parsers\RequestContextParser;
@@ -47,10 +45,10 @@ $routes = [
     new Route('/v1/auth/logout', LogoutEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => [], 'methods' => ['POST'],]),
 
 //    // Rotas de Usuário
-    new Route('/v1/users', AllUserListEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
+    // Listagem unificada por list status: all|active|inactive
+    new Route('/v1/users/list/:status', ListUsersEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
     new Route('/v1/users', CreateUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ["USER:ROOT", "USER:WRITE"], 'methods' => ['POST'],]),
-    new Route('/v1/users/active', ActiveListUsersEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
-    new Route('/v1/users/inactive', InactiveListUsersEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
+    
 
     new Route('/v1/users/:id', FindUserByIdEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
     new Route('/v1/users/:id/disable', DisableUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),

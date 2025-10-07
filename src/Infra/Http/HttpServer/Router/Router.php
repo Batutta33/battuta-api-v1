@@ -49,19 +49,44 @@ class Router
 
     private function matchWithParams(string $path, string $uri): ?array
     {
-        $patternParts = explode('/', trim($path, '/'));
-        $uriParts = explode('/', trim($uri, '/'));
+        $patternParts = trim($path, '/') === '' ? [] : explode('/', trim($path, '/'));
+        $uriParts = trim($uri, '/') === '' ? [] : explode('/', trim($uri, '/'));
 
-        if (count($patternParts) !== count($uriParts)) {
-            return null;
+        $patternCount = count($patternParts);
+        $uriCount = count($uriParts);
+
+        $optionalLastParam = null;
+        if ($patternCount > 0) {
+            $lastPart = $patternParts[$patternCount - 1];
+            if (preg_match('/^:(.+)$/', $lastPart, $matches)) {
+                $optionalLastParam = $matches[1];
+            }
+        }
+
+        if ($patternCount !== $uriCount) {
+            if ($optionalLastParam === null || $patternCount - 1 !== $uriCount) {
+                return null;
+            }
         }
 
         $params = [];
         foreach ($patternParts as $i => $part) {
+            if (!array_key_exists($i, $uriParts)) {
+                if ($optionalLastParam !== null && $i === $patternCount - 1) {
+                    // Parâmetro final pode ser omitido, apenas segue sem adicionar.
+                    continue;
+                }
+                return null;
+            }
+
+            $segment = $uriParts[$i];
             if (preg_match('/^:(.+)$/', $part, $matches)) {
+                if ($segment === '') {
+                    return null;
+                }
                 // É um placeholder :id, :userId, etc
-                $params[$matches[1]] = $uriParts[$i];
-            } elseif ($part !== $uriParts[$i]) {
+                $params[$matches[1]] = $segment;
+            } elseif ($part !== $segment) {
                 return null;
             }
         }
