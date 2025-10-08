@@ -97,7 +97,7 @@ final class UserService
         $claims = [
             'exp' => $accessExp,
             'sub' => (string)$user->uuid()->value(),
-            'roles' => $user->roles(),
+            'roles' => array_map(fn($r) => $r->code(), $user->roles()),
             'sessver' => $sessver,
             'jti' => $jti,
             'rdi' => $rdi,
@@ -230,7 +230,7 @@ final class UserService
         $claims = [
             'exp' => $accessExp,
             'sub' => (string)$user->uuid()->value(),
-            'roles' => $user->roles(),
+            'roles' => array_map(fn($r) => $r->code(), $user->roles()),
             'sessver' => $sessver,
             'jti' => $newJti,
             'rdi' => $newRdi,

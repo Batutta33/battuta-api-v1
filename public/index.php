@@ -91,7 +91,7 @@ ErrorMiddleware::handle($audit, function () use ($container, $route, $method) {
     $guard->method = $route->guard['methods'] ?? [$method];
     $guard->authorization = $route->guard['authorization'] ?? true;
     $guard->device_control = $route->guard['device_control'] ?? false;
-    $guard->role = $route->guard['roles'] ?? [];
+    $guard->roles = $route->guard['roles'] ?? [];
 
     //executa o guard como middleware e, se ok, chama o handler da rota
     //se passar, as claims do jwt chegam ao handler
