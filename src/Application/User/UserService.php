@@ -14,6 +14,14 @@ use Battuta\Api\Application\Shared\Contracts\PasswordHasherPort;
 use Battuta\Api\Domain\User\VO\PasswordHash;
 use Battuta\Api\Application\User\DTO\AuthOK;
 use Battuta\Api\Application\Shared\Contracts\ClockPort;
+use Battuta\Api\Domain\User\VO\Email;
+use Battuta\Api\Domain\User\VO\Fullname;
+use Battuta\Api\Domain\User\VO\Uuid;
+use Battuta\Api\Domain\User\VO\Role;
+use Battuta\Api\Domain\User\VO\Phone;
+use Battuta\Api\Infra\Adapters\PasswordGenerator\AlphanumericPasswordGeneratorAdapter;
+use Battuta\Api\Domain\User\User;
+use Battuta\Api\Application\User\DTO\CreateUserOK;
 
 /**
  * serviço de autenticação e sessão de usuário
@@ -22,21 +30,24 @@ use Battuta\Api\Application\Shared\Contracts\ClockPort;
 final class UserService
 {
     public function __construct(
-        private UserRepository                  $user,
-        private SessionRegisterPort             $sessionRegister,
-        private SessionManagementPort           $sessionMgmt,
-        private PasswordHasherPort              $passwordHasher,
-        private SessionIdentifiersGeneratorPort $sessionIdentifiers,
-        private SessionTokensGeneratorPort      $sessionTokens,
-        private SessionSettingsPort             $sessionSettings,
-        private ClockPort                       $clock,
-    ) {}
+        private UserRepository                       $user,
+        private SessionRegisterPort                  $sessionRegister,
+        private SessionManagementPort                $sessionMgmt,
+        private PasswordHasherPort                   $passwordHasher,
+        private SessionIdentifiersGeneratorPort      $sessionIdentifiers,
+        private SessionTokensGeneratorPort           $sessionTokens,
+        private SessionSettingsPort                  $sessionSettings,
+        private ClockPort                            $clock,
+        private AlphanumericPasswordGeneratorAdapter $passwordGenerator
+    )
+    {
+    }
 
     /**
      * autentica usuário e cria sessão
      *
      * @param string $identifier email ou telefone (username)
-     * @param string $password   senha em texto para verificação
+     * @param string $password senha em texto para verificação
      * @param ContextData $ctx contexto da requisição (ip, ua, device)
      * @return AuthOK        dados para o endpoint montar resposta e cookie
      *
@@ -45,7 +56,7 @@ final class UserService
     public function auth(string $identifier, string $password, ContextData $ctx): AuthOK
     {
         //localizar usuário
-        $user = $this->user->findByUsername($identifier); 
+        $user = $this->user->findByUsername($identifier);
         if (!$user) {
             throw new ApplicationException('Não foi possível entrar', 'Verifique se os dados de acesso estão corretos e tente novamente.', 'invalid_credentials');
         }
@@ -68,28 +79,28 @@ final class UserService
         $sessver = $this->sessionMgmt->ensureSessionVersion((string)$user->uuid()->value());
 
         //gerar identificadores e token 
-        $jti   = $this->sessionIdentifiers->generateJti();            // identificador público do access token
-        $rdi   = $this->sessionIdentifiers->generateRdi();            // identificador público do refresh token
+        $jti = $this->sessionIdentifiers->generateJti();            // identificador público do access token
+        $rdi = $this->sessionIdentifiers->generateRdi();            // identificador público do refresh token
         $token = $this->sessionTokens->generateRefreshToken(); // segredo (256 bits em hex)
-        $tokenHash  = $this->passwordHasher->hash($token);
+        $tokenHash = $this->passwordHasher->hash($token);
 
         //gerar TTLs dos tokens (access e refresh)
         $now = $this->clock->timestamp();
-        $accessTokenTtl       = $this->sessionSettings->getAccessTokenTtl();
-        $refreshTokenTtl      = $this->sessionSettings->getRefreshTokenTtl();
+        $accessTokenTtl = $this->sessionSettings->getAccessTokenTtl();
+        $refreshTokenTtl = $this->sessionSettings->getRefreshTokenTtl();
 
-        $accessExp  = $now + $accessTokenTtl;          // exp absoluto do access
+        $accessExp = $now + $accessTokenTtl;          // exp absoluto do access
         $refreshExp = $now + $refreshTokenTtl;    // exp absoluto do refresh
 
         //ACCESS TOKEN
         //gera access token (inclui sessver para validação posterior)
         $claims = [
-            'exp'     => $accessExp,
-            'sub'     => (string) $user->uuid()->value(),
-            'roles'   => $user->roles(),
+            'exp' => $accessExp,
+            'sub' => (string)$user->uuid()->value(),
+            'roles' => array_map(fn($r) => $r->code(), $user->roles()),
             'sessver' => $sessver,
-            'jti'     => $jti,
-            'rdi'     => $rdi,
+            'jti' => $jti,
+            'rdi' => $rdi,
         ];
         $access = $this->sessionTokens->generateAccessToken($claims);
 
@@ -102,8 +113,8 @@ final class UserService
         $this->sessionMgmt->putRefresh($rdi, $tokenHash, (string)$user->uuid()->value(), $sessver, $refreshExp, $device, $refreshTokenTtl);
 
         //formata datas para armazenar no DB
-        $issuedAt     = $this->clock->datetime($now);
-        $expiresAt    = $this->clock->datetime($refreshExp);
+        $issuedAt = $this->clock->datetime($now);
+        $expiresAt = $this->clock->datetime($refreshExp);
 
         //REGISTRA LOGIN
         //registra sessão e evento de login
@@ -177,7 +188,7 @@ final class UserService
         }
 
         //obtém usuário e sessver do refresh token
-        $sub     = (string)($cache['sub'] ?? '');
+        $sub = (string)($cache['sub'] ?? '');
         $sessver = (int)($cache['sessver'] ?? 0);
         if ($sub === '' || $sessver <= 0) {
             throw new ApplicationException('Não foi possível continuar', 'Os dados da sessão não puderam ser confirmados. Faça login novamente.', 'session_invalid');
@@ -200,16 +211,16 @@ final class UserService
         }
 
         //gerar novos identificadores e token 
-        $newJti   = $this->sessionIdentifiers->generateJti();            // identificador público do access token
-        $newRdi   = $this->sessionIdentifiers->generateRdi();            // identificador público do refresh token
+        $newJti = $this->sessionIdentifiers->generateJti();            // identificador público do access token
+        $newRdi = $this->sessionIdentifiers->generateRdi();            // identificador público do refresh token
         $newToken = $this->sessionTokens->generateRefreshToken();        // segredo (256 bits em hex)
 
         //gerar TTLs dos tokens (access e refresh)
         $now = $this->clock->timestamp();
-        $accessTokenTtl       = $this->sessionSettings->getAccessTokenTtl();
-        $refreshTokenTtl      = $this->sessionSettings->getRefreshTokenTtl();
+        $accessTokenTtl = $this->sessionSettings->getAccessTokenTtl();
+        $refreshTokenTtl = $this->sessionSettings->getRefreshTokenTtl();
 
-        $accessExp  = $now + $accessTokenTtl;          // exp absoluto do access
+        $accessExp = $now + $accessTokenTtl;          // exp absoluto do access
         $refreshExp = $now + $refreshTokenTtl;    // exp absoluto do refresh
 
         $newTokenHash = $this->passwordHasher->hash($newToken);
@@ -217,12 +228,12 @@ final class UserService
         //NOVO ACCESS TOKEN
         //gera access token (inclui sessver para validação posterior)
         $claims = [
-            'exp'     => $accessExp,
-            'sub'     => (string) $user->uuid()->value(),
-            'roles'   => $user->roles(),
+            'exp' => $accessExp,
+            'sub' => (string)$user->uuid()->value(),
+            'roles' => array_map(fn($r) => $r->code(), $user->roles()),
             'sessver' => $sessver,
-            'jti'     => $newJti,
-            'rdi'     => $newRdi,
+            'jti' => $newJti,
+            'rdi' => $newRdi,
         ];
         $access = $this->sessionTokens->generateAccessToken($claims);
 
@@ -234,8 +245,8 @@ final class UserService
         $ip = $ctx->ip;
         $ua = $ctx->ua;
         //converte para armazenar no DB (datetime)
-        $issuedAt     = $this->clock->datetime($now);
-        $expiresAt    = $this->clock->datetime($refreshExp);
+        $issuedAt = $this->clock->datetime($now);
+        $expiresAt = $this->clock->datetime($refreshExp);
         //atualiza database
         $this->sessionRegister->registerSessionRotation($sub, $rdi, $newRdi, $newTokenHash, $issuedAt, $expiresAt, $device, $ip, $ua);
 
@@ -248,9 +259,9 @@ final class UserService
     /**
      * define nova senha para usuário
      *
-     * @param int    $userId        ID interno do usuário (tabela users)
+     * @param int $userId ID interno do usuário (tabela users)
      * @param string $plainPassword Senha em texto plano
-     * @param array|null $opts      Parâmetros Argon2id (opcional)
+     * @param array|null $opts Parâmetros Argon2id (opcional)
      */
     public function setPassword(int $userId, string $plainPassword, ?array $opts = null): void
     {
@@ -261,5 +272,177 @@ final class UserService
         $hash = $this->passwordHasher->hash($plainPassword);
         $user->changePassword(PasswordHash::fromHash($hash));
         $this->user->save($user);
+    }
+
+
+    /**
+     * cria novo usuário no sistema
+     *
+     * @param string $email email do usuário
+     * @param string|null $password senha (se null, será gerada automaticamente)
+     * @param string $fullname nome completo do usuário
+     * @param string|null $phone telefone (opcional)
+     * @param string $role role do usuário
+     * @param ContextData $context contexto da requisição
+     * @return CreateUserOK dados do usuário criado
+     */
+    public function createUser(
+        string      $email,
+        ?string     $password,
+        string      $fullname,
+        ?string     $phone,
+        array       $roles,
+        ContextData $context
+    )
+    {
+
+        $password = $this->passwordGenerator->generateUserPassword();
+
+        // Cria VOs
+        $userId = Uuid::generate();
+        $emailVO = Email::fromString($email);
+        $fullnameVO = Fullname::fromString($fullname);
+        $passwordHashVO = PasswordHash::fromHash($this->passwordHasher->hash($password));
+        $mobileVO = $phone ? Phone::fromString($phone) : Phone::fromString('');
+
+        $rolesVO = array_map(fn($role) => Role::fromCode($role, null), $roles);
+
+        // Cria usuário usando o método register
+        $user = User::register(
+            $userId,
+            $fullnameVO,
+            $emailVO,
+            $mobileVO,
+            $passwordHashVO
+        );
+
+        $user->setRoles($rolesVO);
+
+        // Salva no repositório
+        $this->user->save($user);
+
+        // Retorna DTO de resposta
+        return new CreateUserOK(
+            $userId->value(),
+            $password,
+            $emailVO->value(),
+            $fullnameVO->value()
+        );
+    }
+
+    /**
+     * Remove usuário do sistema (altera status para INACTIVE)
+     *
+     * @param string $identifier identificador do usuário (id ou uuid)
+     * @throws ApplicationException se usuário não encontrado ou já removido
+     */
+    public function deactivateUser(string $identifier): void
+    {
+        $user = $this->user->findByIdentifier($identifier);
+
+        if (!$user) {
+            throw new ApplicationException(
+                'Usuário não encontrado',
+                'Não foi possível localizar o usuário especificado.',
+                'user_not_found'
+            );
+        }
+
+        if ($user->status() === 'INACTIVE') {
+            throw new ApplicationException(
+                'Usuário já removido',
+                'Este usuário já foi removido do sistema.',
+                'user_already_removed'
+            );
+        }
+
+        $user->deactivate();
+        $this->user->save($user);
+    }
+
+    /**
+     * Reativa usuário no sistema (altera status para ACTIVE)
+     *
+     * @param string $identifier identificador do usuário (id ou uuid)
+     * @throws ApplicationException se usuário não encontrado ou já ativo
+     */
+    public function activateUser(string $identifier): void
+    {
+        $user = $this->user->findByIdentifier($identifier);
+
+        if (!$user) {
+            throw new ApplicationException(
+                'Usuário não encontrado',
+                'Não foi possível localizar o usuário especificado.',
+                'user_not_found'
+            );
+        }
+
+        if ($user->status() === 'ACTIVE') {
+            throw new ApplicationException(
+                'Usuário já ativo',
+                'Este usuário já está ativo no sistema.',
+                'user_already_active'
+            );
+        }
+
+        $user->activate();
+        $this->user->save($user);
+    }
+
+    /**
+     * Altera as permissões (roles) de um usuário
+     *
+     * @param string $identifier identificador do usuário (id ou uuid)
+     * @param array $newRoles array de códigos de roles
+     * @throws ApplicationException se usuário não encontrado
+     */
+    public function updateUserRoles(string $identifier, array $newRoles): void
+    {
+        $user = $this->user->findByIdentifier($identifier);
+
+        if (!$user) {
+            throw new ApplicationException(
+                'Usuário não encontrado',
+                'Não foi possível localizar o usuário especificado.',
+                'user_not_found'
+            );
+        }
+
+        // Converte array de códigos para array de VOs Role
+        $rolesVO = array_map(fn($roleCode) => Role::fromCode($roleCode), $newRoles);
+
+        $user->setRoles($rolesVO);
+        $this->user->save($user);
+    }
+
+    public function listUsers(): array
+    {
+        return $this->user->findAll();
+    }
+
+    public function activeList(): array
+    {
+        return $this->user->findByStatus('ACTIVE');
+    }
+
+    public function inactiveList(): array
+    {
+        return $this->user->findByStatus('INACTIVE');
+    }
+
+    public function findByIdentifier(string $identifier): User
+    {
+        $user = $this->user->findByIdentifier($identifier);
+
+        if (!$user) {
+            throw new ApplicationException(
+                'Usuário não encontrado',
+                'Não foi possível localizar o usuário especificado.',
+                'user_not_found'
+            );
+        }
+
+        return $user;
     }
 }

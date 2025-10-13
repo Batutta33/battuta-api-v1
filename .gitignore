@@ -5,3 +5,5 @@
 envvars.sh
 composer.json
 composer.lock
+
+.idea/

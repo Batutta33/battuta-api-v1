@@ -6,7 +6,8 @@ use Battuta\Api\Application\Audit\Contracts\AuditPort;
 
 /**
  * Implementação via PDO para registro na tabela `logs`.
- * Campos (ver schema): id, level, definition, details, endpoint, method, script, line, context, registered_at
+ * Observação: alguns ambientes usam coluna `message` em vez de `definition`.
+ * Este adapter grava em `message` quando `definition` não existir.
  */
 final class PdoAuditPortAdapter implements AuditPort
 {
@@ -22,18 +23,42 @@ final class PdoAuditPortAdapter implements AuditPort
         ?string $line = null,
         ?string $context = null
     ): void {
-        $sql = "INSERT INTO logs (level, definition, details, endpoint, method, script, line, context, registered_at)
-                VALUES (:level, :definition, :details, :endpoint, :method, :script, :line, :context, NOW())";
-        $st = $this->pdo->prepare($sql);
-        $st->execute([
-            'level'      => $level,
-            'definition' => $definition,
-            'details'    => $details,
-            'endpoint'   => $endpoint,
-            'method'     => $method,
-            'script'     => $script,
-            'line'       => $line,
-            'context'    => $context,
+        // Tenta inserir em `definition`; se falhar por coluna inexistente, usa `message`.
+        try {
+            $sql = "INSERT INTO logs (level, definition, details, endpoint, method, script, line, context, registered_at)
+                    VALUES (:level, :definition, :details, :endpoint, :method, :script, :line, :context, NOW())";
+            $st = $this->pdo->prepare($sql);
+            $st->execute([
+                'level'      => $level,
+                'definition' => $definition,
+                'details'    => $details,
+                'endpoint'   => $endpoint,
+                'method'     => $method,
+                'script'     => $script,
+                'line'       => $line,
+                'context'    => $context,
+            ]);
+            return;
+        } catch (\PDOException $e) {
+            // 42S22: coluna não encontrada
+            if ($e->getCode() !== '42S22') {
+                throw $e;
+            }
+        }
+
+        // Fallback: usa coluna `message` no lugar de `definition`.
+        $sql2 = "INSERT INTO logs (level, message, details, endpoint, method, script, line, context, registered_at)
+                 VALUES (:level, :message, :details, :endpoint, :method, :script, :line, :context, NOW())";
+        $st2 = $this->pdo->prepare($sql2);
+        $st2->execute([
+            'level'    => $level,
+            'message'  => $definition,
+            'details'  => $details,
+            'endpoint' => $endpoint,
+            'method'   => $method,
+            'script'   => $script,
+            'line'     => $line,
+            'context'  => $context,
         ]);
     }
 }

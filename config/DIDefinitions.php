@@ -1,5 +1,4 @@
 <?php
-
 use Battuta\Api\Application\Session\Contracts\JwtPort;
 
 use Battuta\Api\Application\Audit\AuditService;
@@ -11,7 +10,9 @@ use Battuta\Api\Infra\Adapters\Session\EnvSessionSettingsAdapter;
 use Battuta\Api\Application\Shared\Contracts\TransactionManagerPort;
 use Battuta\Api\Application\Shared\Contracts\ClockPort;
 use Battuta\Api\Infra\Adapters\Clock\ClockAdapter;
+use Battuta\Api\Application\Role\RoleService;
 use Battuta\Api\Application\User\UserService;
+
 use Battuta\Api\Application\Session\Contracts\SessionIdentifiersGeneratorPort;
 use Battuta\Api\Application\Session\Contracts\SessionTokensGeneratorPort;
 use Battuta\Api\Infra\Adapters\Session\UuidSessionIdentifiersGeneratorAdapter;
@@ -25,11 +26,15 @@ use Battuta\Api\Infra\Adapters\KeyValueStore\Contracts\KeyValueStorePort;
 use Battuta\Api\Infra\Adapters\Session\PdoSessionRegisterAdapter;
 use Battuta\Api\Infra\Adapters\Transaction\PdoTransactionManagerAdapter;
 use Battuta\Api\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
+use Battuta\Api\Domain\Role\Contracts\RoleRepository;
+use Battuta\Api\Infra\Adapters\RoleRepository\PdoRoleRepositoryAdapter;
 use Battuta\Api\Infra\Http\HttpServer\Parsers\JsonBodyParser;
 use Battuta\Api\Infra\Http\HttpServer\Security\EndpointGuard;
 use Battuta\Api\Infra\Jwt\JwtManagerAdapter;
 use Battuta\Api\Application\Shared\Contracts\PasswordHasherPort;
+use Battuta\Api\Application\User\Contracts\PasswordGeneratorPort;
 use Battuta\Api\Infra\Adapters\PasswordHasher\Argon2IdPasswordHasher;
+use Battuta\Api\Infra\Adapters\PasswordGenerator\AlphanumericPasswordGeneratorAdapter;
 use Battuta\Api\Infra\Adapters\Session\SessionTokensGeneratorAdapter;
 use Battuta\Api\Infra\Jwt\Contracts\JwtManagerPort;
 use Battuta\Api\Infra\RandomCode\Contracts\RandomCodePort;
@@ -82,6 +87,9 @@ return [
     UserRepository::class => create(PdoUserRepositoryAdapter::class)
         ->constructor(get(\PDO::class)),
 
+    RoleRepository::class => create(PdoRoleRepositoryAdapter::class)
+        ->constructor(get(\PDO::class)),
+
     SessionRegisterPort::class => create(PdoSessionRegisterAdapter::class)
         ->constructor(get(\PDO::class)),
 
@@ -94,6 +102,9 @@ return [
 
     //servicos
     PasswordHasherPort::class => create(Argon2IdPasswordHasher::class),
+    PasswordGeneratorPort::class => create(AlphanumericPasswordGeneratorAdapter::class),
+    RoleService::class => create(RoleService::class)
+        ->constructor(get(RoleRepository::class)),
     UserService::class => create(UserService::class)
         ->constructor(
             get(UserRepository::class),
@@ -104,6 +115,8 @@ return [
             get(SessionTokensGeneratorPort::class),
             get(SessionSettingsPort::class),
             get(ClockPort::class),
+            get(PasswordGeneratorPort::class),
+            get(UuidGeneratorPort::class)
         ),
 
     //geradores de códigos

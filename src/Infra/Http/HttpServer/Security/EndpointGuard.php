@@ -75,7 +75,8 @@ class EndpointGuard
 
         // permissão exigida?
         if (!empty($this->roles)) {
-            if (!in_array('root', $roles, true)) {
+            // Bypass: qualquer usuário com USER:ROOT tem acesso total
+            if (!in_array('USER:ROOT', $roles, true)) {
                 $required = is_array($this->roles) ? $this->roles : [$this->roles];
                 if (count(array_intersect($required, $roles)) <= 0) {
                     throw new InsufficientPermissions('Usuário não possui permissão para acessar o recurso solicitado.');

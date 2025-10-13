@@ -22,6 +22,14 @@ use Battuta\Api\Endpoint\Auth\LoginEndpoint;
 use Battuta\Api\Endpoint\Auth\LogoutEndpoint;
 use Battuta\Api\Endpoint\Auth\SessionRefreshEndpoint;
 
+use Battuta\Api\Endpoint\User\CreateUserEndpoint;
+use Battuta\Api\Endpoint\User\DisableUserEndpoint;
+use Battuta\Api\Endpoint\User\EnableUserEndpoint;
+use Battuta\Api\Endpoint\User\UpdateUserRolesEndpoint;
+use Battuta\Api\Endpoint\User\FindUserByIdEndpoint;
+use Battuta\Api\Endpoint\User\ListUsersEndpoint;
+use Battuta\Api\Endpoint\Role\AllRoleListEndpoint;
+
 use Battuta\Api\Infra\Http\HttpServer\Parsers\RequestContextParser;
 
 //constrói o container di
@@ -31,9 +39,25 @@ $container = DIFactory::build();
 //registra rotas (método, path, handlerclass, guardconfig)
 //cada rota define método, caminho, handler e política de segurança
 $routes = [
+    // Rotas de Login
     new Route('/v1/auth/login', LoginEndpoint::class, ['authorization' => false, 'device_control' => false, 'roles' => [], 'methods' => ['POST'],]),
     new Route('/v1/auth/refresh', SessionRefreshEndpoint::class, ['authorization' => false, 'device_control' => false, 'roles' => [], 'methods' => ['POST'],]),
     new Route('/v1/auth/logout', LogoutEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => [], 'methods' => ['POST'],]),
+
+//    // Rotas de Usuário
+    // Listagem unificada por list status: all|active|inactive
+    new Route('/v1/users/list/:status', ListUsersEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
+    new Route('/v1/users', CreateUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ["USER:ROOT", "USER:WRITE"], 'methods' => ['POST'],]),
+    
+
+    new Route('/v1/users/:id', FindUserByIdEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
+    new Route('/v1/users/:id/disable', DisableUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
+    new Route('/v1/users/:id/enable', EnableUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
+    new Route('/v1/users/:id/roles', UpdateUserRolesEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
+//    new Route('/v1/users/:id', UpdateUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['PUT'],]),
+
+    // Rotas de Role
+    new Route('/v1/roles', AllRoleListEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],])
 ];
 
 //instancia roteador simples (casamento por path; método validado no Guard)
@@ -43,10 +67,10 @@ $router = new Router($routes);
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 //normaliza path removendo barra final e aceita /x e /x/
-$path   = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
 //tenta casar a rota com e sem barra à direita (Router casa só por path)
-$route = $router->match(rtrim($path, '/')) ?? $router->match($path);
+$route = $router->match(rtrim($path, '/'), $method) ?? $router->match($path, $method);
 
 //injeta audit para o middleware de erro
 $audit = $container->get(AuditService::class);
@@ -64,10 +88,10 @@ ErrorMiddleware::handle($audit, function () use ($container, $route, $method) {
     //guard por rota
     //mapeia a política da rota para o guard (método, auth, device, roles)
     $guard = $container->get(EndpointGuard::class);
-    $guard->method         = $route->guard['methods']        ?? [$method];
-    $guard->authorization  = $route->guard['authorization']  ?? true;
+    $guard->method = $route->guard['methods'] ?? [$method];
+    $guard->authorization = $route->guard['authorization'] ?? true;
     $guard->device_control = $route->guard['device_control'] ?? false;
-    $guard->role           = $route->guard['roles']          ?? [];
+    $guard->roles = $route->guard['roles'] ?? [];
 
     //executa o guard como middleware e, se ok, chama o handler da rota
     //se passar, as claims do jwt chegam ao handler
@@ -75,7 +99,7 @@ ErrorMiddleware::handle($audit, function () use ($container, $route, $method) {
         //resolve o handler via di
         $handler = $container->get($route->handlerClass);
         //executa a ação da rota com as claims (se houver)
-        //convenção: todo handler expõe handle(array $claims = [])
-        $handler->handle($claims);
+        //convenção: todo handler expõe handle(array $claims = [], array $params = [])
+        $handler->handle($claims, $route->params);
     });
 });

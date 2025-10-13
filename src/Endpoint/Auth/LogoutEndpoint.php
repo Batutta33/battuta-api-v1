@@ -9,7 +9,7 @@ final class LogoutEndpoint
 {
     public function __construct(
         private AuditService $audit,
-        private UserService  $userService
+        private UserService $userService
     ) {}
 
     public function handle(array $claims = []): void
