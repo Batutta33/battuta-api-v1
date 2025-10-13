@@ -1,0 +1,86 @@
+### 🔐 LOGIN
+POST {{baseURL}}v1/auth/login
+Content-Type: application/json
+
+{
+  "login": "anselmo33cba@gmail.com",
+  "password": "Dev123@"
+}
+
+> {% client.global.set("token", response.body.payload.access_token); %}
+###
+# Após executar este request, o token é salvo automaticamente
+# e usado nas demais requisições.
+###
+
+### 🔄 REFRESH TOKEN
+POST {{baseURL}}/auth/refresh
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+
+### 🚪 LOGOUT
+POST {{baseURL}}/auth/logout
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+
+
+#######################################################
+# 🧍‍♂️ USUÁRIOS
+#######################################################
+
+### 👥 LISTAR USUÁRIOS (por status: all | active | inactive)
+GET {{baseURL}}v1/users/list/all
+Authorization: Bearer {{token}}
+
+### 👥 LISTAR USUÁRIOS ATIVOS
+GET {{baseURL}}v1/users/list/active
+Authorization: Bearer {{token}}
+
+### 👥 LISTAR USUÁRIOS INATIVOS
+GET {{baseURL}}v1/users/list/inactive
+Authorization: Bearer {{token}}
+
+### ➕ CRIAR NOVO USUÁRIO
+POST {{baseURL}}v1/users
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "João Batista",
+  "email": "joaobatista@battuta.com.br",
+  "phone": "11999998888",
+  "roles": ["USER:READ"]
+}
+
+### 🔍 BUSCAR USUÁRIO POR ID
+GET {{baseURL}}v1/users/{{uuid}}
+Authorization: Bearer {{token}}
+
+### 🚫 DESATIVAR USUÁRIO
+POST {{baseURL}}v1/users/{{uuid}}/disable
+Authorization: Bearer {{token}}
+
+### ✅ ATIVAR USUÁRIO
+POST {{baseURL}}v1/users/{{uuid}}/enable
+Authorization: Bearer {{token}}
+
+### 🧩 ATUALIZAR ROLES DO USUÁRIO
+POST {{baseURL}}v1/users/:id/roles
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "roles": ["USER:READ", "USER:WRITE"]
+}
+
+
+
+#######################################################
+# ⚙️ ROLES
+#######################################################
+
+### 📜 LISTAR TODAS AS ROLES
+GET {{baseURL}}v1/roles
+Authorization: Bearer {{token}}

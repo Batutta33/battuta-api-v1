@@ -7,3 +7,5 @@ composer.json
 composer.lock
 
 .idea/
+http-client.env.json
+rest-api.http
