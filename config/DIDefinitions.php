@@ -26,6 +26,8 @@ use Battuta\Api\Infra\Adapters\KeyValueStore\Contracts\KeyValueStorePort;
 use Battuta\Api\Infra\Adapters\Session\PdoSessionRegisterAdapter;
 use Battuta\Api\Infra\Adapters\Transaction\PdoTransactionManagerAdapter;
 use Battuta\Api\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
+use Battuta\Api\Domain\project\Contracts\ProjectRepository;
+use Battuta\Api\Infra\Adapters\ProjectRepository\PdoProjectRepositoryAdapter;
 use Battuta\Api\Domain\Role\Contracts\RoleRepository;
 use Battuta\Api\Infra\Adapters\RoleRepository\PdoRoleRepositoryAdapter;
 use Battuta\Api\Infra\Http\HttpServer\Parsers\JsonBodyParser;
@@ -88,6 +90,9 @@ return [
         ->constructor(get(\PDO::class)),
 
     RoleRepository::class => create(PdoRoleRepositoryAdapter::class)
+        ->constructor(get(\PDO::class)),
+
+    ProjectRepository::class => create(PdoProjectRepositoryAdapter::class)
         ->constructor(get(\PDO::class)),
 
     SessionRegisterPort::class => create(PdoSessionRegisterAdapter::class)
