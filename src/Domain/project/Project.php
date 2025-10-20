@@ -3,21 +3,21 @@
 //
 // - Representa o projeto como agregado principal do contexto de projetos
 // - Mantém invariantes locais (nome válido, status do enum, timestamps)
-// - Mapeia para a tabela `projects` (id, uuid, id_customer, name, description, status, registered_at, updated_at)
+// - Mapeia para a tabela `Projects` (id, uuid, id_customer, name, description, status, registered_at, updated_at)
 // - Não conhece infraestrutura; apenas VOs e tipos do domínio
-namespace Battuta\Api\Domain\project;
+namespace Battuta\Api\Domain\Project;
 
-use Battuta\Api\Domain\project\VO\Uuid;
-use Battuta\Api\Domain\project\VO\Name;
-use Battuta\Api\Domain\project\VO\Description;
+use Battuta\Api\Domain\Project\VO\Uuid;
+use Battuta\Api\Domain\Project\VO\Name;
+use Battuta\Api\Domain\Project\VO\Description;
 use Battuta\Api\Domain\Shared\Exception\DomainException;
-use Battuta\Api\Domain\project\VO\Status;
+use Battuta\Api\Domain\Project\VO\Status;
 
 /**
  * Aggregate root Project
  *
  * Mapeamento com schema:
- * - Tabela `projects`: id, uuid, id_customer, name, description, status, registered_at, updated_at
+ * - Tabela `Projects`: id, uuid, id_customer, name, description, status, registered_at, updated_at
  * - `status` segue enum apresentado (vide VO Status)
  * - `id_customer` é FK opcional de cliente associado
  */
@@ -31,19 +31,21 @@ final class Project
     private ?int $idCustomer;
     // dados do projeto
     private Name $name;
-    private ?Description $description;
+    private Description $description;
     // status do projeto segundo enum do schema
     private Status $status;
     // marcações de tempo
     private string $registeredAt;
     private ?string $updatedAt;
 
+
+
     private function __construct(
         ?int $id,
         Uuid $uuid,
         ?int $idCustomer,
         Name $name,
-        ?Description $description,
+        Description $description,
         Status $status,
         string $registeredAt,
         ?string $updatedAt
@@ -62,7 +64,7 @@ final class Project
      * Fábrica de criação de projeto.
      * Por padrão, inicia com status PENDING e registra timestamps.
      */
-    public static function create(Name $name, ?Description $description, ?int $idCustomer = null, ?Status $status = null): self
+    public static function create(Name $name, Description $description, ?int $idCustomer = null, ?Status $status = null): self
     {
         $now = date('Y-m-d H:i:s');
         return new self(
@@ -85,7 +87,7 @@ final class Project
         Uuid $uuid,
         ?int $idCustomer,
         Name $name,
-        ?Description $description,
+        Description $description,
         Status $status,
         string $registeredAt,
         ?string $updatedAt
@@ -110,11 +112,12 @@ final class Project
     }
 
     /** Altera a descrição (pode ser nula) e atualiza timestamp. */
-    public function changeDescription(?Description $description): void
+    public function changeDescription(Description $description): void
     {
         $this->description = $description;
         $this->touch();
     }
+
 
     /** Define o status conforme enum e atualiza timestamp. */
     public function setStatus(Status $status): void

@@ -11,15 +11,15 @@ final class Uuid
 
     private function __construct(string $value)
     {
-        $norm = strtolower(trim($value));
-        if ($norm === '' || !UuidValidator::isValid($norm)) {
+        if (empty(trim($value)) || !UuidValidator::isValid($value)) {
             throw new DomainException(
                 'UUID inválido.',
                 'Identificador deve ser um UUID v4 válido.',
                 'invalid_uuid'
             );
         }
-        $this->value = $norm;
+        
+        $this->value = UuidValidator::normalize($value);
     }
 
     public static function fromString(string $value): self

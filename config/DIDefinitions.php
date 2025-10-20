@@ -30,6 +30,20 @@ use Battuta\Api\Domain\project\Contracts\ProjectRepository;
 use Battuta\Api\Infra\Adapters\ProjectRepository\PdoProjectRepositoryAdapter;
 use Battuta\Api\Domain\Role\Contracts\RoleRepository;
 use Battuta\Api\Infra\Adapters\RoleRepository\PdoRoleRepositoryAdapter;
+
+// Novos repositórios das entidades do projeto
+use Battuta\Api\Domain\Project\Contracts\ProjectRevendaRepository;
+use Battuta\Api\Infra\Adapters\ProjectRevendaRepository\PdoProjectRevendaRepositoryAdapter;
+use Battuta\Api\Domain\Project\Contracts\ProjectBvoverRepository;
+use Battuta\Api\Infra\Adapters\ProjectBvoverRepository\PdoProjectBvoverRepositoryAdapter;
+use Battuta\Api\Domain\Project\Contracts\ProjectLogisticaRepository;
+use Battuta\Api\Infra\Adapters\ProjectLogisticaRepository\PdoProjectLogisticaRepositoryAdapter;
+use Battuta\Api\Domain\Project\Contracts\ProjectCostExtraRepository;
+use Battuta\Api\Infra\Adapters\ProjectCostExtraRepository\PdoProjectCostExtraRepositoryAdapter;
+use Battuta\Api\Domain\Project\Contracts\ProjectManuseioRepository;
+use Battuta\Api\Infra\Adapters\ProjectManuseioRepository\PdoProjectManuseioRepositoryAdapter;
+use Battuta\Api\Domain\Project\Contracts\ProjectKitRepository;
+use Battuta\Api\Infra\Adapters\ProjectKitRepository\PdoProjectKitRepositoryAdapter;
 use Battuta\Api\Infra\Http\HttpServer\Parsers\JsonBodyParser;
 use Battuta\Api\Infra\Http\HttpServer\Security\EndpointGuard;
 use Battuta\Api\Infra\Jwt\JwtManagerAdapter;
@@ -93,6 +107,25 @@ return [
         ->constructor(get(\PDO::class)),
 
     ProjectRepository::class => create(PdoProjectRepositoryAdapter::class)
+        ->constructor(get(\PDO::class)),
+
+    // Novos repositórios das entidades do projeto
+    ProjectRevendaRepository::class => create(PdoProjectRevendaRepositoryAdapter::class)
+        ->constructor(get(\PDO::class)),
+
+    ProjectBvoverRepository::class => create(PdoProjectBvoverRepositoryAdapter::class)
+        ->constructor(get(\PDO::class)),
+
+    ProjectLogisticaRepository::class => create(PdoProjectLogisticaRepositoryAdapter::class)
+        ->constructor(get(\PDO::class)),
+
+    ProjectCostExtraRepository::class => create(PdoProjectCostExtraRepositoryAdapter::class)
+        ->constructor(get(\PDO::class)),
+
+    ProjectManuseioRepository::class => create(PdoProjectManuseioRepositoryAdapter::class)
+        ->constructor(get(\PDO::class)),
+
+    ProjectKitRepository::class => create(PdoProjectKitRepositoryAdapter::class)
         ->constructor(get(\PDO::class)),
 
     SessionRegisterPort::class => create(PdoSessionRegisterAdapter::class)

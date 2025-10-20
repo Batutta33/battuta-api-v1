@@ -10,6 +10,7 @@ namespace Battuta\Api\Infra\Adapters\ProjectRepository;
 use PDO;
 use Battuta\Api\Domain\project\Contracts\ProjectRepository;
 use Battuta\Api\Domain\project\Project;
+use Battuta\Api\Domain\project\DTO\ProjectFilter;
 use Battuta\Api\Domain\project\VO\Uuid as ProjectUuid;
 use Battuta\Api\Domain\project\VO\Name as ProjectName;
 use Battuta\Api\Domain\project\VO\Description as ProjectDescription;
@@ -30,15 +31,135 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     }
 
     /**
-     * Lista todos os projetos.
+     * Lista projetos com filtros opcionais.
+     * @param ProjectFilter|null $filter Critérios de busca
      * @return Project[]
      */
-    public function findAll(): array
+    public function list(?ProjectFilter $filter = null): array
     {
-        $st = $this->pdo->prepare(
-            "SELECT p.id, p.uuid, p.id_customer, p.name, p.description, p.status, p.registered_at, p.updated_at FROM projects p"
-        );
-        $st->execute();
+        $sql = "SELECT p.id, p.uuid, p.id_customer, p.name, p.description, p.status, p.registered_at, p.updated_at FROM projects p";
+        $params = [];
+        $conditions = [];
+
+        if ($filter) {
+            // Filtros por identificadores
+            if ($filter->id !== null) {
+                $conditions[] = "p.id = :id";
+                $params[':id'] = $filter->id;
+            }
+            if ($filter->uuid !== null) {
+                $conditions[] = "p.uuid = :uuid";
+                $params[':uuid'] = $filter->uuid;
+            }
+            if ($filter->idCustomer !== null) {
+                $conditions[] = "p.id_customer = :id_customer";
+                $params[':id_customer'] = $filter->idCustomer;
+            }
+
+            // Filtros textuais
+            if ($filter->name !== null) {
+                $conditions[] = "p.name LIKE :name";
+                $params[':name'] = '%' . $filter->name . '%';
+            }
+            if ($filter->description !== null) {
+                $conditions[] = "p.description LIKE :description";
+                $params[':description'] = '%' . $filter->description . '%';
+            }
+            if ($filter->search !== null) {
+                $conditions[] = "(p.name LIKE :search OR p.description LIKE :search)";
+                $params[':search'] = '%' . $filter->search . '%';
+            }
+
+            // Filtros de status
+            if ($filter->status !== null) {
+                $conditions[] = "p.status = :status";
+                $params[':status'] = $filter->status;
+            }
+            if ($filter->statusIn !== null && !empty($filter->statusIn)) {
+                $placeholders = [];
+                foreach ($filter->statusIn as $i => $status) {
+                    $key = ":status_in_$i";
+                    $placeholders[] = $key;
+                    $params[$key] = $status;
+                }
+                $conditions[] = "p.status IN (" . implode(',', $placeholders) . ")";
+            }
+
+            // Filtros de data
+            if ($filter->registeredFrom !== null) {
+                $conditions[] = "p.registered_at >= :registered_from";
+                $params[':registered_from'] = $filter->registeredFrom;
+            }
+            if ($filter->registeredTo !== null) {
+                $conditions[] = "p.registered_at <= :registered_to";
+                $params[':registered_to'] = $filter->registeredTo;
+            }
+            if ($filter->updatedFrom !== null) {
+                $conditions[] = "p.updated_at >= :updated_from";
+                $params[':updated_from'] = $filter->updatedFrom;
+            }
+            if ($filter->updatedTo !== null) {
+                $conditions[] = "p.updated_at <= :updated_to";
+                $params[':updated_to'] = $filter->updatedTo;
+            }
+
+            // Filtros de listas
+            if ($filter->idsIn !== null && !empty($filter->idsIn)) {
+                $placeholders = [];
+                foreach ($filter->idsIn as $i => $id) {
+                    $key = ":id_in_$i";
+                    $placeholders[] = $key;
+                    $params[$key] = $id;
+                }
+                $conditions[] = "p.id IN (" . implode(',', $placeholders) . ")";
+            }
+            if ($filter->uuidsIn !== null && !empty($filter->uuidsIn)) {
+                $placeholders = [];
+                foreach ($filter->uuidsIn as $i => $uuid) {
+                    $key = ":uuid_in_$i";
+                    $placeholders[] = $key;
+                    $params[$key] = $uuid;
+                }
+                $conditions[] = "p.uuid IN (" . implode(',', $placeholders) . ")";
+            }
+            if ($filter->customerIdsIn !== null && !empty($filter->customerIdsIn)) {
+                $placeholders = [];
+                foreach ($filter->customerIdsIn as $i => $customerId) {
+                    $key = ":customer_id_in_$i";
+                    $placeholders[] = $key;
+                    $params[$key] = $customerId;
+                }
+                $conditions[] = "p.id_customer IN (" . implode(',', $placeholders) . ")";
+            }
+
+            // Filtro de projetos ativos
+            if ($filter->activeOnly === true) {
+                $conditions[] = "p.status != 'DELETED'";
+            }
+        }
+
+        // Aplicar condições WHERE
+        if (!empty($conditions)) {
+            $sql .= " WHERE " . implode(' AND ', $conditions);
+        }
+
+        // Aplicar ordenação
+        if ($filter && $filter->orderBy !== null) {
+            $sql .= " ORDER BY " . $filter->orderBy;
+        } else {
+            $sql .= " ORDER BY p.registered_at DESC";
+        }
+
+        // Aplicar paginação
+        if ($filter && $filter->limit !== null) {
+            $sql .= " LIMIT " . (int)$filter->limit;
+            if ($filter->offset !== null) {
+                $sql .= " OFFSET " . (int)$filter->offset;
+            }
+        }
+
+        $st = $this->pdo->prepare($sql);
+        $st->execute($params);
         $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 
         $result = [];
@@ -46,21 +167,6 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             $result[] = $this->hydrate($r);
         }
         return $result;
-    }
-
-    /** Busca projeto por UUID. */
-    public function findByUuid(string $uuid): ?Project
-    {
-        $st = $this->pdo->prepare(
-            "SELECT p.id, p.uuid, p.id_customer, p.name, p.description, p.status, p.registered_at, p.updated_at
-             FROM projects p
-             WHERE p.uuid = :uuid
-             LIMIT 1"
-        );
-        $st->bindValue(':uuid', $uuid, PDO::PARAM_STR);
-        $st->execute();
-        $row = $st->fetch(PDO::FETCH_ASSOC);
-        return $row ? $this->hydrate($row) : null;
     }
 
     /** Busca projeto por identificador (id ou uuid). */
@@ -77,29 +183,6 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         $st->execute();
         $row = $st->fetch(PDO::FETCH_ASSOC);
         return $row ? $this->hydrate($row) : null;
-    }
-
-    /**
-     * Lista projetos por status do enum.
-     * @return Project[]
-     */
-    public function findByStatus(string $status): array
-    {
-        $st = $this->pdo->prepare(
-            "SELECT p.id, p.uuid, p.id_customer, p.name, p.description, p.status, p.registered_at, p.updated_at
-             FROM projects p
-             WHERE p.status = :status
-             ORDER BY p.name ASC"
-        );
-        $st->bindValue(':status', $status, PDO::PARAM_STR);
-        $st->execute();
-        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
-
-        $result = [];
-        foreach ($rows as $r) {
-            $result[] = $this->hydrate($r);
-        }
-        return $result;
     }
 
     /**

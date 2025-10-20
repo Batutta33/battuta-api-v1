@@ -1,0 +1,34 @@
+<?php
+
+namespace Battuta\Api\Domain\Project\Contracts;
+
+use Battuta\Api\Domain\Project\ProjectLogistica;
+
+interface ProjectLogisticaRepository
+{
+    /** 
+     * Lista logísticas por kit.
+     * @param int $kitId ID do kit
+     * @return ProjectLogistica[] 
+     */
+    public function listByKit(int $kitId): array;
+
+    /** 
+     * Busca logística por identificador.
+     * @param int $id ID da logística
+     * @return ProjectLogistica|null
+     */
+    public function findById(int $id): ?ProjectLogistica;
+
+    /** 
+     * Persiste o agregado (insert ou update seletivo).
+     * @param ProjectLogistica $projectLogistica Agregado a ser persistido
+     */
+    public function save(ProjectLogistica $projectLogistica): void;
+
+    /** 
+     * Remove logística por ID.
+     * @param int $id ID da logística
+     */
+    public function deleteById(int $id): void;
+}
