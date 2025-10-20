@@ -12,6 +12,7 @@ use Battuta\Api\Domain\Project\VO\Status as ProjectStatus;
 use Battuta\Api\Application\Project\DTO\CreateProjectOK;
 use Battuta\Api\Application\Project\DTO\EditProjectOK;
 use Battuta\Api\Application\Shared\Contracts\ClockPort;
+use Battuta\Api\Application\Shared\Exception\ApplicationException;
 
 /**
  * Serviço de aplicação para gerenciamento de projetos.
