@@ -12,6 +12,7 @@ use Battuta\Api\Application\Shared\Contracts\ClockPort;
 use Battuta\Api\Infra\Adapters\Clock\ClockAdapter;
 use Battuta\Api\Application\Role\RoleService;
 use Battuta\Api\Application\User\UserService;
+use Battuta\Api\Application\Project\ProjectService;
 
 use Battuta\Api\Application\Session\Contracts\SessionIdentifiersGeneratorPort;
 use Battuta\Api\Application\Session\Contracts\SessionTokensGeneratorPort;
@@ -26,7 +27,7 @@ use Battuta\Api\Infra\Adapters\KeyValueStore\Contracts\KeyValueStorePort;
 use Battuta\Api\Infra\Adapters\Session\PdoSessionRegisterAdapter;
 use Battuta\Api\Infra\Adapters\Transaction\PdoTransactionManagerAdapter;
 use Battuta\Api\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
-use Battuta\Api\Domain\project\Contracts\ProjectRepository;
+use Battuta\Api\Domain\Project\Contracts\ProjectRepository;
 use Battuta\Api\Infra\Adapters\ProjectRepository\PdoProjectRepositoryAdapter;
 use Battuta\Api\Domain\Role\Contracts\RoleRepository;
 use Battuta\Api\Infra\Adapters\RoleRepository\PdoRoleRepositoryAdapter;
@@ -143,6 +144,8 @@ return [
     PasswordGeneratorPort::class => create(AlphanumericPasswordGeneratorAdapter::class),
     RoleService::class => create(RoleService::class)
         ->constructor(get(RoleRepository::class)),
+    ProjectService::class => create(ProjectService::class)
+        ->constructor(get(ProjectRepository::class), get(ClockPort::class)),
     UserService::class => create(UserService::class)
         ->constructor(
             get(UserRepository::class),
