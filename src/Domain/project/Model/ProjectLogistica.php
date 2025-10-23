@@ -1,5 +1,5 @@
 <?php
-namespace Battuta\Api\Domain\Project;
+namespace Battuta\Api\Domain\Project\Model;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
@@ -11,44 +11,7 @@ final class ProjectLogistica
     private ?int $idProject;
     /** FK opcional associada ao kit do projeto. */
     private ?int $idKit;
-    /** Descrição livre da movimentação logística. */
-    private ?string $description;
-    /** Dados de origem da carga. */
-    private ?string $originCity;
-    private ?string $originState;
-    /** Dados de destino da carga. */
-    private ?string $destinationCity;
-    private ?string $destinationState;
-    /** Descrição detalhada da carga. */
-    private ?string $cargoDescription;
-    /** Dimensões físicas da carga (m). */
-    private ?float $cargoHeight;
-    private ?float $cargoWidth;
-    private ?float $cargoDepth;
-    /** Peso total da carga (kg). */
-    private ?float $cargoWeight;
-    /** Custo do frete. */
-    private ?float $costFreight;
-    /** Valor de venda do frete. */
-    private ?float $sellingFreight;
-    /** Percentual de markup aplicado. */
-    private ?float $markupPercent;
-    /** Resultado unitário da logística. */
-    private ?float $resultUnitary;
-    /** Resultado total. */
-    private ?float $resultTotal;
-    /** Margem de contribuição (result_cm). */
-    private ?float $resultCm;
-    /** Status da operação logística. */
-    private string $status;
-    /** Datas de registro e atualização. */
-    private string $registeredAt;
-    private ?string $updatedAt;
 
-    /**
-     * Construtor privado para impedir criação fora do domínio.
-     * Use os métodos de fábrica estáticos para garantir invariantes.
-     */
     private function __construct(
         ?int $id,
         ?int $idProject,
@@ -428,5 +391,36 @@ final class ProjectLogistica
     private function touch(): void
     {
         $this->updatedAt = date('Y-m-d H:i:s');
+    }
+
+    /**
+     * Converte o objeto para array.
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'idProject' => $this->idProject,
+            'idKit' => $this->idKit,
+            'description' => $this->description,
+            'originCity' => $this->originCity,
+            'originState' => $this->originState,
+            'destinationCity' => $this->destinationCity,
+            'destinationState' => $this->destinationState,
+            'cargoDescription' => $this->cargoDescription,
+            'cargoHeight' => $this->cargoHeight,
+            'cargoWidth' => $this->cargoWidth,
+            'cargoDepth' => $this->cargoDepth,
+            'cargoWeight' => $this->cargoWeight,
+            'costFreight' => $this->costFreight,
+            'sellingFreight' => $this->sellingFreight,
+            'markupPercent' => $this->markupPercent,
+            'resultUnitary' => $this->resultUnitary,
+            'resultTotal' => $this->resultTotal,
+            'resultCm' => $this->resultCm,
+            'status' => $this->status,
+            'registeredAt' => $this->registeredAt,
+            'updatedAt' => $this->updatedAt
+        ];
     }
 }

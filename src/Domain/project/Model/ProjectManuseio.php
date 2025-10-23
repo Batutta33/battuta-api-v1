@@ -1,5 +1,5 @@
 <?php
-namespace Battuta\Api\Domain\Project;
+namespace Battuta\Api\Domain\Project\Model;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
@@ -549,5 +549,31 @@ final class ProjectManuseio
     private function touch(): void
     {
         $this->updatedAt = date('Y-m-d H:i:s');
+    }
+
+    /**
+     * Converte o objeto para array.
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'idProject' => $this->idProject,
+            'idKit' => $this->idKit,
+            'description' => $this->description,
+            'quantity' => $this->quantity,
+            'costLabour' => $this->costLabour,
+            'costUnitary' => $this->costUnitary,
+            'costExtra' => $this->costExtra,
+            'costTotal' => $this->costTotal,
+            'sellingUnitary' => $this->sellingUnitary,
+            'sellingTotal' => $this->sellingTotal,
+            'resultUnitary' => $this->resultUnitary,
+            'resultTotal' => $this->resultTotal,
+            'resultCm' => $this->resultCm,
+            'status' => $this->status,
+            'registeredAt' => $this->registeredAt,
+            'updatedAt' => $this->updatedAt
+        ];
     }
 }

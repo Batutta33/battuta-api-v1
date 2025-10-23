@@ -40,22 +40,43 @@ final class EditProjectEndpoint
         $status = $request['status'] ?? null;
         $idCustomer = isset($request['idCustomer']) ? (int)$request['idCustomer'] : null;
 
+        // Extrair arrays de componentes opcionais do payload
+        $kits = $request['kits'] ?? [];
+        $manuseios = $request['manuseios'] ?? [];
+        $logisticas = $request['logisticas'] ?? [];
+        $bvovers = $request['bvovers'] ?? [];
+        $revendas = $request['revendas'] ?? [];
+
+        // Log de auditoria para componentes recebidos
+        $this->audit->info('Componentes recebidos para edição', 'Processando componentes do projeto', null, null, __FILE__, __LINE__, [
+            'phase' => 'components_processing',
+            'endpoint' => self::class,
+            'kits_count' => count($kits),
+            'manuseios_count' => count($manuseios),
+            'logisticas_count' => count($logisticas),
+            'bvovers_count' => count($bvovers),
+            'revendas_count' => count($revendas)
+        ]);
+
         // Verificar se pelo menos um campo foi fornecido para edição
-        if (!$name && !$description && !$status && !$idCustomer) {
+        if (!$name && !$description && !$status && !$idCustomer && empty($kits) && empty($manuseios) && empty($logisticas) && empty($bvovers) && empty($revendas)) {
             $this->audit->warning('Nenhum campo para edição', 'Pelo menos um campo deve ser fornecido para edição', null, null, __FILE__, __LINE__, ['phase' => 'validation', 'endpoint' => self::class]);
-            throw new MissingFieldException('Pelo menos um campo deve ser fornecido para edição: name, description, status ou idCustomer');
+            throw new MissingFieldException('Pelo menos um campo deve ser fornecido para edição: name, description, status, idCustomer ou componentes (kits, manuseios, logisticas, bvovers, revendas)');
         }
 
-        // Editar projeto usando o ProjectService
-        $result = $this->projectService->editProject($uuid, $name, $description, $status, $idCustomer);
+        // Editar projeto usando o ProjectService com componentes
+        $result = $this->projectService->editProject($uuid, $name, $description, $status, $idCustomer, $kits, $manuseios, $logisticas, $bvovers, $revendas);
+
+        // Buscar projeto completo com coleções hidratadas
+        $projectWithCollections = $this->projectService->findProject($result->uuid);
 
         $this->audit->info('Projeto editado com sucesso', 'Projeto atualizado no sistema', null, null, __FILE__, __LINE__, ['phase' => 'post-edit', 'status' => 'success', 'project_uuid' => $result->uuid, 'endpoint' => self::class]);
 
-        // Resposta com dados do projeto editado
+        // Resposta com dados completos do projeto editado (incluindo coleções)
         ApiResponse::json(200, [
             'message' => 'Projeto editado com sucesso',
             'details' => 'Projeto atualizado no sistema',
-            'payload' => $result
+            'payload' => $projectWithCollections
         ]);
     }
 }

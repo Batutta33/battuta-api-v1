@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Domain\Project\Contracts;
 
-use Battuta\Api\Domain\Project\ProjectCostExtra;
+use Battuta\Api\Domain\Project\Model\ProjectCostExtra;
 
 interface ProjectCostExtraRepository
 {

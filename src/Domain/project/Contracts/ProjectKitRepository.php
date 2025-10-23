@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Domain\Project\Contracts;
 
-use Battuta\Api\Domain\Project\ProjectKit;
+use Battuta\Api\Domain\Project\Model\ProjectKit;
 
 interface ProjectKitRepository
 {

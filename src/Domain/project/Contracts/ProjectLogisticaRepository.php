@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Domain\Project\Contracts;
 
-use Battuta\Api\Domain\Project\ProjectLogistica;
+use Battuta\Api\Domain\Project\Model\ProjectLogistica;
 
 interface ProjectLogisticaRepository
 {

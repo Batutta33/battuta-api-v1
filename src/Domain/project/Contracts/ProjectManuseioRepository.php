@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Domain\Project\Contracts;
 
-use Battuta\Api\Domain\Project\ProjectManuseio;
+use Battuta\Api\Domain\Project\Model\ProjectManuseio;
 
 interface ProjectManuseioRepository
 {

@@ -1,6 +1,5 @@
 <?php
-
-namespace Battuta\Api\Domain\Project;
+namespace Battuta\Api\Domain\Project\Model;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
@@ -443,5 +442,29 @@ final class ProjectKit
                 'KIT_INVALID_STATUS'
             );
         }
+    }
+
+    /**
+     * Converte o objeto para array.
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'idProject' => $this->idProject,
+            'idKit' => $this->idKit,
+            'name' => $this->name,
+            'quantity' => $this->quantity,
+            'cost' => $this->cost,
+            'costExtra' => $this->costExtra,
+            'costTotal' => $this->costTotal,
+            'selling' => $this->selling,
+            'resultUnitary' => $this->resultUnitary,
+            'resultTotal' => $this->resultTotal,
+            'resultCm' => $this->resultCm,
+            'status' => $this->status,
+            'registeredAt' => $this->registeredAt,
+            'updatedAt' => $this->updatedAt
+        ];
     }
 }

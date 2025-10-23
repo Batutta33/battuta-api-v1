@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Domain\Project\Contracts;
 
-use Battuta\Api\Domain\Project\ProjectRevenda;
+use Battuta\Api\Domain\Project\Model\ProjectRevenda;
 
 interface ProjectRevendaRepository
 {

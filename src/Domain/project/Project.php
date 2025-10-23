@@ -12,6 +12,12 @@ use Battuta\Api\Domain\Project\VO\Name;
 use Battuta\Api\Domain\Project\VO\Description;
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 use Battuta\Api\Domain\Project\VO\Status;
+use Battuta\Api\Domain\Project\Model\ProjectKit;
+use Battuta\Api\Domain\Project\Model\ProjectManuseio;
+use Battuta\Api\Domain\Project\Model\ProjectLogistica;
+use Battuta\Api\Domain\Project\Model\ProjectBvover;
+use Battuta\Api\Domain\Project\Model\ProjectRevenda;
+use Battuta\Api\Domain\Project\Model\ProjectCostExtra;
 
 /**
  * Aggregate root Project
@@ -48,7 +54,13 @@ final class Project
         Description $description,
         Status $status,
         string $registeredAt,
-        ?string $updatedAt
+        ?string $updatedAt,
+        array $kits = [],
+        array $manuseios = [],
+        array $logisticas = [],
+        array $bvovers = [],
+        array $revendas = [],
+        array $extraCosts = []
     ) {
         $this->id = $id;
         $this->uuid = $uuid;
@@ -58,6 +70,12 @@ final class Project
         $this->status = $status;
         $this->registeredAt = $registeredAt;
         $this->updatedAt = $updatedAt;
+        $this->kits = $kits;
+        $this->manuseios = $manuseios;
+        $this->logisticas = $logisticas;
+        $this->bvovers = $bvovers;
+        $this->revendas = $revendas;
+        $this->extraCosts = $extraCosts;
     }
 
     /**
@@ -75,7 +93,8 @@ final class Project
             $description,
             $status ?? Status::fromString(Status::PENDING),
             $now,
-            null
+            null,
+            [], [], [], [], [], []
         );
     }
 
@@ -90,9 +109,15 @@ final class Project
         Description $description,
         Status $status,
         string $registeredAt,
-        ?string $updatedAt
+        ?string $updatedAt,
+        array $kits = [],
+        array $manuseios = [],
+        array $logisticas = [],
+        array $bvovers = [],
+        array $revendas = [],
+        array $extraCosts = []
     ): self {
-        return new self($id, $uuid, $idCustomer, $name, $description, $status, $registeredAt, $updatedAt);
+        return new self($id, $uuid, $idCustomer, $name, $description, $status, $registeredAt, $updatedAt, $kits, $manuseios, $logisticas, $bvovers, $revendas, $extraCosts);
     }
 
     public function id(): ?int { return $this->id; }
@@ -131,4 +156,31 @@ final class Project
     {
         $this->updatedAt = date('Y-m-d H:i:s');
     }
+
+    /** @var ProjectKit[] */
+    private array $kits = [];
+    /** @var ProjectManuseio[] */
+    private array $manuseios = [];
+    /** @var ProjectLogistica[] */
+    private array $logisticas = [];
+    /** @var ProjectBvover[] */
+    private array $bvovers = [];
+    /** @var ProjectRevenda[] */
+    private array $revendas = [];
+    /** @var ProjectCostExtra[] */
+    private array $extraCosts = [];
+
+    public function kits(): array { return $this->kits; }
+    public function manuseios(): array { return $this->manuseios; }
+    public function logisticas(): array { return $this->logisticas; }
+    public function bvovers(): array { return $this->bvovers; }
+    public function revendas(): array { return $this->revendas; }
+    public function extraCosts(): array { return $this->extraCosts; }
+
+    public function setKits(array $kits): void { $this->kits = $kits; }
+    public function setManuseios(array $manuseios): void { $this->manuseios = $manuseios; }
+    public function setLogisticas(array $logisticas): void { $this->logisticas = $logisticas; }
+    public function setBvovers(array $bvovers): void { $this->bvovers = $bvovers; }
+    public function setRevendas(array $revendas): void { $this->revendas = $revendas; }
+    public function setExtraCosts(array $extraCosts): void { $this->extraCosts = $extraCosts; }
 }

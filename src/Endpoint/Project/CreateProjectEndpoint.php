@@ -34,16 +34,46 @@ final class CreateProjectEndpoint
         $idCustomer = isset($request['idCustomer']) ? (int)$request['idCustomer'] : null;
         $status = $request['status'] ?? null;
 
-        // Criar projeto usando o ProjectService
-        $result = $this->projectService->createProject($name, $description, $idCustomer, $status);
+        // Componentes opcionais
+        $kits = $request['kits'] ?? [];
+        $manuseios = $request['manuseios'] ?? [];
+        $logisticas = $request['logisticas'] ?? [];
+        $bvovers = $request['bvovers'] ?? [];
+        $revendas = $request['revendas'] ?? [];
+
+        $this->audit->info('Componentes recebidos para criação', 'Processando componentes do projeto', null, null, __FILE__, __LINE__, [
+            'phase' => 'components-processing',
+            'kits_count' => count($kits),
+            'manuseios_count' => count($manuseios),
+            'logisticas_count' => count($logisticas),
+            'bvovers_count' => count($bvovers),
+            'revendas_count' => count($revendas),
+            'endpoint' => self::class
+        ]);
+
+        // Criar projeto usando o ProjectService com componentes
+        $result = $this->projectService->createProject(
+            $name, 
+            $description, 
+            $idCustomer, 
+            $status,
+            $kits,
+            $manuseios,
+            $logisticas,
+            $bvovers,
+            $revendas
+        );
+
+        // Buscar projeto completo com coleções hidratadas
+        $projectWithCollections = $this->projectService->findProject($result->uuid);
 
         $this->audit->info('Projeto criado com sucesso', 'Novo projeto registrado no sistema', null, null, __FILE__, __LINE__, ['phase' => 'post-creation', 'status' => 'success', 'project_uuid' => $result->uuid, 'endpoint' => self::class]);
 
-        // Resposta com dados do projeto criado
+        // Resposta com dados completos do projeto criado (incluindo coleções)
         ApiResponse::json(201, [
             'message' => 'Projeto criado com sucesso',
             'details' => 'Projeto registrado no sistema',
-            'payload' => $result
+            'payload' => $projectWithCollections
         ]);
     }
 }

@@ -1,6 +1,6 @@
 <?php
 // VO Description do Project: texto opcional com sanitização básica e limite.
-namespace Battuta\Api\Domain\project\VO;
+namespace Battuta\Api\Domain\Project\VO;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 

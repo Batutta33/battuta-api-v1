@@ -1,6 +1,6 @@
 <?php
 
-namespace Battuta\Api\Domain\Project;
+namespace Battuta\Api\Domain\Project\Model;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 

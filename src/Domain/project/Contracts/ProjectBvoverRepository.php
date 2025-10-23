@@ -2,7 +2,7 @@
 
 namespace Battuta\Api\Domain\Project\Contracts;
 
-use Battuta\Api\Domain\Project\ProjectBvover;
+use Battuta\Api\Domain\Project\Model\ProjectBvover;
 
 interface ProjectBvoverRepository
 {

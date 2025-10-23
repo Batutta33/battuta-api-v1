@@ -1,6 +1,6 @@
 <?php
 
-namespace Battuta\Api\Domain\Project;
+namespace Battuta\Api\Domain\Project\Model;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
@@ -243,5 +243,23 @@ final class ProjectCostExtra
                 'EXTRA_COST_INVALID_TYPE'
             );
         }
+    }
+
+    /**
+     * Converte o objeto para array.
+     */
+    public function toArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'idRevenda' => $this->idRevenda,
+            'idKit' => $this->idKit,
+            'idManuseio' => $this->idManuseio,
+            'type' => $this->type,
+            'name' => $this->name,
+            'cost' => $this->cost,
+            'registeredAt' => $this->registeredAt,
+            'updatedAt' => $this->updatedAt
+        ];
     }
 }

@@ -110,24 +110,6 @@ return [
     ProjectRepository::class => create(PdoProjectRepositoryAdapter::class)
         ->constructor(get(\PDO::class)),
 
-    // Novos repositórios das entidades do projeto
-    ProjectRevendaRepository::class => create(PdoProjectRevendaRepositoryAdapter::class)
-        ->constructor(get(\PDO::class)),
-
-    ProjectBvoverRepository::class => create(PdoProjectBvoverRepositoryAdapter::class)
-        ->constructor(get(\PDO::class)),
-
-    ProjectLogisticaRepository::class => create(PdoProjectLogisticaRepositoryAdapter::class)
-        ->constructor(get(\PDO::class)),
-
-    ProjectCostExtraRepository::class => create(PdoProjectCostExtraRepositoryAdapter::class)
-        ->constructor(get(\PDO::class)),
-
-    ProjectManuseioRepository::class => create(PdoProjectManuseioRepositoryAdapter::class)
-        ->constructor(get(\PDO::class)),
-
-    ProjectKitRepository::class => create(PdoProjectKitRepositoryAdapter::class)
-        ->constructor(get(\PDO::class)),
 
     SessionRegisterPort::class => create(PdoSessionRegisterAdapter::class)
         ->constructor(get(\PDO::class)),
