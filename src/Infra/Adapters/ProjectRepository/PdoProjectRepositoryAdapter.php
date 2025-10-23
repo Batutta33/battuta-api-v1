@@ -691,21 +691,22 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
 
     /** Decide entre insert ou update seletivo. */
     public function save(Project $project): void
-    {
-        $snapshot = $this->getSnapshotFor($project);
-        
-        if ($project->id() === null) {
-            $this->create($project);
-            // Após criar o projeto, obter o ID e salvar as coleções
-            $projectId = (int)$this->pdo->lastInsertId();
-            $this->saveCollections($project, $projectId);
-            return;
-        }
-        
+{
+    $snapshot = $this->getSnapshotFor($project);
+    
+    $isNew = $project->id() === null;
+
+    if ($isNew) {
+        $this->create($project);
+        $projectId = $project->id() ?? (int)$this->pdo->lastInsertId();
+    } else {
         $this->update($project, $snapshot);
-        // Salvar as coleções também no update
-        $this->saveCollections($project, $project->id());
+        $projectId = $project->id();
     }
+
+    // Persistir coleções (kits, extras, etc.)
+    $this->saveCollections($project, $projectId);
+}
 
     /** Salva todas as coleções do projeto. */
     private function saveCollections(Project $project, int $projectId): void
