@@ -311,14 +311,10 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                  // Incluir métodos específicos dos modelos
                  in_array($methodName, ['id', 'idProject', 'idKit', 'name', 'quantity', 'cost', 'status', 'registeredAt', 'updatedAt']))) {
                 
-                try {
-                    $value = $method->invoke($object);
-                    // Converter nome do método para snake_case
-                    $key = $this->camelToSnake($methodName);
-                    $result[$key] = $value;
-                } catch (\Exception $e) {
-                    // Ignorar métodos que falham
-                }
+                $value = $method->invoke($object);
+                // Converter nome do método para snake_case
+                $key = $this->camelToSnake($methodName);
+                $result[$key] = $value;
             }
         }
         
