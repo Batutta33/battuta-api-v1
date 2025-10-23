@@ -11,6 +11,44 @@ final class ProjectLogistica
     private ?int $idProject;
     /** FK opcional associada ao kit do projeto. */
     private ?int $idKit;
+    /** Descrição da logística. */
+    private ?string $description;
+    /** Cidade de origem. */
+    private ?string $originCity;
+    /** Estado de origem. */
+    private ?string $originState;
+    /** Cidade de destino. */
+    private ?string $destinationCity;
+    /** Estado de destino. */
+    private ?string $destinationState;
+    /** Descrição da carga. */
+    private ?string $cargoDescription;
+    /** Altura da carga. */
+    private ?float $cargoHeight;
+    /** Largura da carga. */
+    private ?float $cargoWidth;
+    /** Profundidade da carga. */
+    private ?float $cargoDepth;
+    /** Peso da carga. */
+    private ?float $cargoWeight;
+    /** Custo do frete. */
+    private ?float $costFreight;
+    /** Valor de venda do frete. */
+    private ?float $sellingFreight;
+    /** Percentual de markup. */
+    private ?float $markupPercent;
+    /** Resultado unitário. */
+    private ?float $resultUnitary;
+    /** Resultado total. */
+    private ?float $resultTotal;
+    /** Resultado CM. */
+    private ?float $resultCm;
+    /** Status da logística. */
+    private string $status;
+    /** Data de registro. */
+    private string $registeredAt;
+    /** Data de atualização. */
+    private ?string $updatedAt;
 
     private function __construct(
         ?int $id,
