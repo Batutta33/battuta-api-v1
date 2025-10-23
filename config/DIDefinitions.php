@@ -1,6 +1,4 @@
 <?php
-use Battuta\Api\Application\Session\Contracts\JwtPort;
-
 use Battuta\Api\Application\Audit\AuditService;
 use Battuta\Api\Application\Audit\Contracts\AuditPort;
 use Battuta\Api\Application\Session\Contracts\SessionManagementPort;
@@ -32,19 +30,6 @@ use Battuta\Api\Infra\Adapters\ProjectRepository\PdoProjectRepositoryAdapter;
 use Battuta\Api\Domain\Role\Contracts\RoleRepository;
 use Battuta\Api\Infra\Adapters\RoleRepository\PdoRoleRepositoryAdapter;
 
-// Novos repositórios das entidades do projeto
-use Battuta\Api\Domain\Project\Contracts\ProjectRevendaRepository;
-use Battuta\Api\Infra\Adapters\ProjectRevendaRepository\PdoProjectRevendaRepositoryAdapter;
-use Battuta\Api\Domain\Project\Contracts\ProjectBvoverRepository;
-use Battuta\Api\Infra\Adapters\ProjectBvoverRepository\PdoProjectBvoverRepositoryAdapter;
-use Battuta\Api\Domain\Project\Contracts\ProjectLogisticaRepository;
-use Battuta\Api\Infra\Adapters\ProjectLogisticaRepository\PdoProjectLogisticaRepositoryAdapter;
-use Battuta\Api\Domain\Project\Contracts\ProjectCostExtraRepository;
-use Battuta\Api\Infra\Adapters\ProjectCostExtraRepository\PdoProjectCostExtraRepositoryAdapter;
-use Battuta\Api\Domain\Project\Contracts\ProjectManuseioRepository;
-use Battuta\Api\Infra\Adapters\ProjectManuseioRepository\PdoProjectManuseioRepositoryAdapter;
-use Battuta\Api\Domain\Project\Contracts\ProjectKitRepository;
-use Battuta\Api\Infra\Adapters\ProjectKitRepository\PdoProjectKitRepositoryAdapter;
 use Battuta\Api\Infra\Http\HttpServer\Parsers\JsonBodyParser;
 use Battuta\Api\Infra\Http\HttpServer\Security\EndpointGuard;
 use Battuta\Api\Infra\Jwt\JwtManagerAdapter;
@@ -56,7 +41,6 @@ use Battuta\Api\Infra\Adapters\Session\SessionTokensGeneratorAdapter;
 use Battuta\Api\Infra\Jwt\Contracts\JwtManagerPort;
 use Battuta\Api\Infra\RandomCode\Contracts\RandomCodePort;
 use Battuta\Api\Infra\RandomCode\RandomCodeAdapter;
-use PDO;
 
 use function DI\create;
 use function DI\get;
