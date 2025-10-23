@@ -38,6 +38,7 @@ final class ProjectRevenda
     public const STATUS_COMPLETED = 'COMPLETED';
     public const STATUS_CANCELLED = 'CANCELLED';
     public const STATUS_DELETED = 'DELETED';
+    public const STATUS_URGENT = 'URGENT';
 
     /** Array com todos os status válidos */
     private const VALID_STATUSES = [
@@ -46,7 +47,8 @@ final class ProjectRevenda
         self::STATUS_IN_PROGRESS,
         self::STATUS_COMPLETED,
         self::STATUS_CANCELLED,
-        self::STATUS_DELETED
+        self::STATUS_DELETED,
+        self::STATUS_URGENT
     ];
 
     /** @var int|null Identificador técnico (auto-incremento) */

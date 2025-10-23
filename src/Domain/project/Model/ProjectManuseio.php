@@ -44,12 +44,14 @@ final class ProjectManuseio
     public const STATUS_IN_PROGRESS = 'in_progress';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_URGENT = 'urgent';
     
     private const VALID_STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_IN_PROGRESS,
         self::STATUS_COMPLETED,
-        self::STATUS_CANCELLED
+        self::STATUS_CANCELLED,
+        self::STATUS_URGENT
     ];
 
     // ───────────────────────────────────────────────

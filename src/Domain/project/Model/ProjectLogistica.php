@@ -400,7 +400,7 @@ final class ProjectLogistica
     /** Atualiza o status da operação logística. */
     public function updateStatus(string $status): void
     {
-        $validStatuses = ['PENDING', 'SCHEDULED', 'IN_PROGRESS', 'DELAYED', 'PARTIALLY_COMPLETED', 'COMPLETED', 'DELETED'];
+        $validStatuses = ['PENDING', 'SCHEDULED', 'IN_PROGRESS', 'DELAYED', 'PARTIALLY_COMPLETED', 'COMPLETED', 'DELETED', 'URGENT'];
         
         if (!in_array($status, $validStatuses)) {
             throw new DomainException(

@@ -16,6 +16,7 @@ final class ProjectKit
     public const STATUS_PARTIALLY_COMPLETED = 'PARTIALLY_COMPLETED';
     public const STATUS_COMPLETED = 'COMPLETED';
     public const STATUS_DELETED = 'DELETED';
+    public const STATUS_URGENT = 'URGENT';
     
     private const VALID_STATUSES = [
         self::STATUS_PENDING,
@@ -24,7 +25,8 @@ final class ProjectKit
         self::STATUS_DELAYED,
         self::STATUS_PARTIALLY_COMPLETED,
         self::STATUS_COMPLETED,
-        self::STATUS_DELETED
+        self::STATUS_DELETED,
+        self::STATUS_URGENT
     ];
 
     // ───────────────────────────────────────────────

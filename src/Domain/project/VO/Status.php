@@ -14,6 +14,7 @@ final class Status
     public const PARTIALLY_COMPLETED = 'PARTIALLY_COMPLETED';
     public const COMPLETED = 'COMPLETED';
     public const DELETED = 'DELETED';
+    public const URGENT = 'URGENT';
 
     private const ALL = [
         self::PENDING,
@@ -22,7 +23,8 @@ final class Status
         self::DELAYED,
         self::PARTIALLY_COMPLETED,
         self::COMPLETED,
-        self::DELETED
+        self::DELETED,
+        self::URGENT
     ];
 
     private string $value;

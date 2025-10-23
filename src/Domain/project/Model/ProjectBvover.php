@@ -14,6 +14,7 @@ final class ProjectBvover
     public const STATUS_PARTIALLY_COMPLETED = 'PARTIALLY_COMPLETED';
     public const STATUS_COMPLETED = 'COMPLETED';
     public const STATUS_DELETED = 'DELETED';
+    public const STATUS_URGENT = 'URGENT';
 
     private ?int $id;
     private ?int $idProject;
@@ -407,7 +408,8 @@ final class ProjectBvover
             self::STATUS_DELAYED,
             self::STATUS_PARTIALLY_COMPLETED,
             self::STATUS_COMPLETED,
-            self::STATUS_DELETED
+            self::STATUS_DELETED,
+            self::STATUS_URGENT
         ];
 
         if (!in_array($status, $validStatuses, true)) {
