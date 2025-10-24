@@ -36,32 +36,37 @@ final class CreateProjectEndpoint
 
         // Componentes opcionais
         $kits = $request['kits'] ?? [];
-        $manuseios = $request['manuseios'] ?? [];
-        $logisticas = $request['logisticas'] ?? [];
+        $listHandling = $request['listHandling'] ?? [];
+        $listLogistcs = $request['listLogistcs'] ?? [];
         $bvovers = $request['bvovers'] ?? [];
-        $revendas = $request['revendas'] ?? [];
+        $listResale = $request['listResale'] ?? [];
+
+        $freights = $request['freights'] ?? [];
 
         $this->audit->info('Componentes recebidos para criação', 'Processando componentes do projeto', null, null, __FILE__, __LINE__, [
             'phase' => 'components-processing',
             'kits_count' => count($kits),
-            'manuseios_count' => count($manuseios),
-            'logisticas_count' => count($logisticas),
+            'listHandling_count' => count($listHandling),
+            'listLogistcs_count' => count($listLogistcs),
             'bvovers_count' => count($bvovers),
-            'revendas_count' => count($revendas),
+            'listResale_count' => count($listResale),
+
+            'freights_count' => count($freights),
             'endpoint' => self::class
         ]);
 
         // Criar projeto usando o ProjectService com componentes
         $result = $this->projectService->createProject(
-            $name, 
-            $description, 
-            $idCustomer, 
+            $name,
+            $description,
+            $idCustomer,
             $status,
             $kits,
-            $manuseios,
-            $logisticas,
+            $listHandling,
+            $listLogistcs,
             $bvovers,
-            $revendas
+            $listResale,
+            $freights
         );
 
         // Buscar projeto completo com coleções hidratadas

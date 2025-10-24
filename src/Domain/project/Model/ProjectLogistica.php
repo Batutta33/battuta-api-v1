@@ -1,9 +1,10 @@
 <?php
+
 namespace Battuta\Api\Domain\Project\Model;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
-final class ProjectLogistica
+final class ProjectLogistcs
 {
     /** Identidade técnica (auto-incremento). */
     private ?int $id;
@@ -13,26 +14,7 @@ final class ProjectLogistica
     private ?int $idKit;
     /** Descrição da logística. */
     private ?string $description;
-    /** Cidade de origem. */
-    private ?string $originCity;
-    /** Estado de origem. */
-    private ?string $originState;
-    /** Cidade de destino. */
-    private ?string $destinationCity;
-    /** Estado de destino. */
-    private ?string $destinationState;
-    /** Descrição da carga. */
-    private ?string $cargoDescription;
-    /** Altura da carga. */
-    private ?float $cargoHeight;
-    /** Largura da carga. */
-    private ?float $cargoWidth;
-    /** Profundidade da carga. */
-    private ?float $cargoDepth;
-    /** Peso da carga. */
-    private ?float $cargoWeight;
-    /** Custo do frete. */
-    private ?float $costFreight;
+
     /** Valor de venda do frete. */
     private ?float $sellingFreight;
     /** Percentual de markup. */
@@ -55,16 +37,6 @@ final class ProjectLogistica
         ?int $idProject,
         ?int $idKit,
         ?string $description,
-        ?string $originCity,
-        ?string $originState,
-        ?string $destinationCity,
-        ?string $destinationState,
-        ?string $cargoDescription,
-        ?float $cargoHeight,
-        ?float $cargoWidth,
-        ?float $cargoDepth,
-        ?float $cargoWeight,
-        ?float $costFreight,
         ?float $sellingFreight,
         ?float $markupPercent,
         ?float $resultUnitary,
@@ -78,16 +50,6 @@ final class ProjectLogistica
         $this->idProject = $idProject;
         $this->idKit = $idKit;
         $this->description = $description;
-        $this->originCity = $originCity;
-        $this->originState = $originState;
-        $this->destinationCity = $destinationCity;
-        $this->destinationState = $destinationState;
-        $this->cargoDescription = $cargoDescription;
-        $this->cargoHeight = $cargoHeight;
-        $this->cargoWidth = $cargoWidth;
-        $this->cargoDepth = $cargoDepth;
-        $this->cargoWeight = $cargoWeight;
-        $this->costFreight = $costFreight;
         $this->sellingFreight = $sellingFreight;
         $this->markupPercent = $markupPercent;
         $this->resultUnitary = $resultUnitary;
@@ -106,16 +68,6 @@ final class ProjectLogistica
         ?int $idProject,
         ?int $idKit,
         ?string $description,
-        ?string $originCity,
-        ?string $originState,
-        ?string $destinationCity,
-        ?string $destinationState,
-        ?string $cargoDescription,
-        ?float $cargoHeight,
-        ?float $cargoWidth,
-        ?float $cargoDepth,
-        ?float $cargoWeight,
-        ?float $costFreight,
         ?float $sellingFreight,
         ?float $markupPercent,
         ?float $resultUnitary,
@@ -123,50 +75,11 @@ final class ProjectLogistica
         ?float $resultCm,
         string $status = 'PENDING'
     ): self {
-        if ($cargoHeight !== null && $cargoHeight <= 0) {
-            throw new DomainException(
-                'Altura da carga deve ser positiva.',
-                'O valor informado para a altura da carga está zero ou negativo.',
-                'LOGISTICA_INVALID_HEIGHT'
-            );
-        }
-        if ($cargoWidth !== null && $cargoWidth <= 0) {
-            throw new DomainException(
-                'Largura da carga deve ser positiva.',
-                'O valor informado para a largura da carga está zero ou negativo.',
-                'LOGISTICA_INVALID_WIDTH'
-            );
-        }
-        if ($cargoDepth !== null && $cargoDepth <= 0) {
-            throw new DomainException(
-                'Profundidade da carga deve ser positiva.',
-                'O valor informado para a profundidade da carga está zero ou negativo.',
-                'LOGISTICA_INVALID_DEPTH'
-            );
-        }
-        if ($cargoWeight !== null && $cargoWeight <= 0) {
-            throw new DomainException(
-                'Peso da carga deve ser positivo.',
-                'O valor informado para o peso da carga está zero ou negativo.',
-                'LOGISTICA_INVALID_WEIGHT'
-            );
-        }
-
         $instance = new self(
             null,
             $idProject,
             $idKit,
             $description,
-            $originCity,
-            $originState,
-            $destinationCity,
-            $destinationState,
-            $cargoDescription,
-            $cargoHeight,
-            $cargoWidth,
-            $cargoDepth,
-            $cargoWeight,
-            $costFreight,
             $sellingFreight,
             $markupPercent,
             $resultUnitary ? round($resultUnitary, 2) : null,
@@ -176,7 +89,7 @@ final class ProjectLogistica
             date('Y-m-d H:i:s'),
             null
         );
-        
+
         $instance->recalculateMargin();
         return $instance;
     }
@@ -190,16 +103,6 @@ final class ProjectLogistica
         ?int $idProject,
         ?int $idKit,
         ?string $description,
-        ?string $originCity,
-        ?string $originState,
-        ?string $destinationCity,
-        ?string $destinationState,
-        ?string $cargoDescription,
-        ?float $cargoHeight,
-        ?float $cargoWidth,
-        ?float $cargoDepth,
-        ?float $cargoWeight,
-        ?float $costFreight,
         ?float $sellingFreight,
         ?float $markupPercent,
         ?float $resultUnitary,
@@ -214,16 +117,6 @@ final class ProjectLogistica
             $idProject,
             $idKit,
             $description,
-            $originCity,
-            $originState,
-            $destinationCity,
-            $destinationState,
-            $cargoDescription,
-            $cargoHeight,
-            $cargoWidth,
-            $cargoDepth,
-            $cargoWeight,
-            $costFreight,
             $sellingFreight,
             $markupPercent,
             $resultUnitary,
@@ -238,28 +131,55 @@ final class ProjectLogistica
     // ===============================
     // Getters (acesso controlado)
     // ===============================
-    public function id(): ?int { return $this->id; }
-    public function idProject(): ?int { return $this->idProject; }
-    public function idKit(): ?int { return $this->idKit; }
-    public function description(): ?string { return $this->description; }
-    public function originCity(): ?string { return $this->originCity; }
-    public function originState(): ?string { return $this->originState; }
-    public function destinationCity(): ?string { return $this->destinationCity; }
-    public function destinationState(): ?string { return $this->destinationState; }
-    public function cargoDescription(): ?string { return $this->cargoDescription; }
-    public function cargoHeight(): ?float { return $this->cargoHeight; }
-    public function cargoWidth(): ?float { return $this->cargoWidth; }
-    public function cargoDepth(): ?float { return $this->cargoDepth; }
-    public function cargoWeight(): ?float { return $this->cargoWeight; }
-    public function costFreight(): ?float { return $this->costFreight; }
-    public function sellingFreight(): ?float { return $this->sellingFreight; }
-    public function markupPercent(): ?float { return $this->markupPercent; }
-    public function resultUnitary(): ?float { return $this->resultUnitary; }
-    public function resultTotal(): ?float { return $this->resultTotal; }
-    public function resultCm(): ?float { return $this->resultCm; }
-    public function status(): string { return $this->status; }
-    public function registeredAt(): string { return $this->registeredAt; }
-    public function updatedAt(): ?string { return $this->updatedAt; }
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+    public function idProject(): ?int
+    {
+        return $this->idProject;
+    }
+    public function idKit(): ?int
+    {
+        return $this->idKit;
+    }
+    public function description(): ?string
+    {
+        return $this->description;
+    }
+
+    public function sellingFreight(): ?float
+    {
+        return $this->sellingFreight;
+    }
+    public function markupPercent(): ?float
+    {
+        return $this->markupPercent;
+    }
+    public function resultUnitary(): ?float
+    {
+        return $this->resultUnitary;
+    }
+    public function resultTotal(): ?float
+    {
+        return $this->resultTotal;
+    }
+    public function resultCm(): ?float
+    {
+        return $this->resultCm;
+    }
+    public function status(): string
+    {
+        return $this->status;
+    }
+    public function registeredAt(): string
+    {
+        return $this->registeredAt;
+    }
+    public function updatedAt(): ?string
+    {
+        return $this->updatedAt;
+    }
 
     // ===============================
     // Comportamentos (operações do domínio)
@@ -272,74 +192,11 @@ final class ProjectLogistica
         $this->touch();
     }
 
-    /** Atualiza os dados de origem da carga. */
-    public function updateOrigin(?string $city, ?string $state): void
-    {
-        $this->originCity = $city;
-        $this->originState = $state;
-        $this->touch();
-    }
 
-    /** Atualiza os dados de destino da carga. */
-    public function updateDestination(?string $city, ?string $state): void
-    {
-        $this->destinationCity = $city;
-        $this->destinationState = $state;
-        $this->touch();
-    }
 
-    /** Atualiza as dimensões físicas e peso da carga. */
-    public function updateCargoDimensions(?float $height, ?float $width, ?float $depth, ?float $weight): void
+    /** Atualiza o valor de venda do frete e recalcula resultados. */
+    public function updateSellingFreight(?float $sellingFreight): void
     {
-        if ($height !== null && $height <= 0)
-            throw new DomainException(
-                'Altura da carga deve ser positiva.',
-                'O valor informado para a altura da carga está zero ou negativo.',
-                'LOGISTICA_INVALID_HEIGHT'
-            );
-        if ($width !== null && $width <= 0)
-            throw new DomainException(
-                'Largura da carga deve ser positiva.',
-                'O valor informado para a largura da carga está zero ou negativo.',
-                'LOGISTICA_INVALID_WIDTH'
-            );
-        if ($depth !== null && $depth <= 0)
-            throw new DomainException(
-                'Profundidade da carga deve ser positiva.',
-                'O valor informado para a profundidade da carga está zero ou negativo.',
-                'LOGISTICA_INVALID_DEPTH'
-            );
-        if ($weight !== null && $weight <= 0)
-            throw new DomainException(
-                'Peso da carga deve ser positivo.',
-                'O valor informado para o peso da carga está zero ou negativo.',
-                'LOGISTICA_INVALID_WEIGHT'
-            );
-
-        $this->cargoHeight = $height;
-        $this->cargoWidth = $width;
-        $this->cargoDepth = $depth;
-        $this->cargoWeight = $weight;
-        $this->touch();
-    }
-
-    /** Atualiza a descrição da carga. */
-    public function updateCargoDescription(?string $cargoDescription): void
-    {
-        $this->cargoDescription = $cargoDescription;
-        $this->touch();
-    }
-
-    /** Atualiza os custos de frete e recalcula resultados. */
-    public function updateFreightCosts(?float $costFreight, ?float $sellingFreight): void
-    {
-        if ($costFreight !== null && $costFreight < 0) {
-            throw new DomainException(
-                'Custo do frete não pode ser negativo.',
-                'O valor informado para o custo do frete é inválido.',
-                'LOGISTICA_INVALID_COST_FREIGHT'
-            );
-        }
         if ($sellingFreight !== null && $sellingFreight < 0) {
             throw new DomainException(
                 'Valor de venda do frete não pode ser negativo.',
@@ -348,14 +205,7 @@ final class ProjectLogistica
             );
         }
 
-        $this->costFreight = $costFreight;
         $this->sellingFreight = $sellingFreight;
-        
-        // Recalcula resultado unitário se ambos os valores estão presentes
-        if ($this->costFreight !== null && $this->sellingFreight !== null) {
-            $this->resultUnitary = round($this->sellingFreight - $this->costFreight, 2);
-        }
-        
         $this->recalculateMargin();
         $this->touch();
     }
@@ -386,14 +236,14 @@ final class ProjectLogistica
 
     /** 
      * Recalcula automaticamente a margem de contribuição (result_cm).
-     * Fórmula: (Resultado Unitário / Custo do Frete) × 100
+     * Fórmula: (Resultado Unitário / Valor de Venda do Frete) × 100
      */
     private function recalculateMargin(): void
     {
         $this->resultCm = null;
-        
-        if ($this->resultUnitary !== null && $this->costFreight !== null && $this->costFreight > 0) {
-            $this->resultCm = round(($this->resultUnitary / $this->costFreight) * 100, 2);
+
+        if ($this->resultUnitary !== null && $this->sellingFreight !== null && $this->sellingFreight > 0) {
+            $this->resultCm = round(($this->resultUnitary / $this->sellingFreight) * 100, 2);
         }
     }
 
@@ -401,7 +251,7 @@ final class ProjectLogistica
     public function updateStatus(string $status): void
     {
         $validStatuses = ['PENDING', 'SCHEDULED', 'IN_PROGRESS', 'DELAYED', 'PARTIALLY_COMPLETED', 'COMPLETED', 'DELETED', 'URGENT'];
-        
+
         if (!in_array($status, $validStatuses)) {
             throw new DomainException(
                 'Status inválido.',
@@ -416,14 +266,16 @@ final class ProjectLogistica
 
     /**
      * Calcula o volume da carga (m³), se todas as dimensões estiverem presentes.
+     * NOTA: Este método foi removido pois as propriedades de carga (cargoHeight, cargoWidth, cargoDepth)
+     * não existem na classe ProjectLogistcs. Essas propriedades estão na classe ProjectFreight.
      */
-    public function calculateVolume(): ?float
-    {
-        if ($this->cargoHeight && $this->cargoWidth && $this->cargoDepth) {
-            return round($this->cargoHeight * $this->cargoWidth * $this->cargoDepth, 3);
-        }
-        return null;
-    }
+    // public function calculateVolume(): ?float
+    // {
+    //     if ($this->cargoHeight && $this->cargoWidth && $this->cargoDepth) {
+    //         return round($this->cargoHeight * $this->cargoWidth * $this->cargoDepth, 3);
+    //     }
+    //     return null;
+    // }
 
     /** Atualiza a marca temporal de modificação. */
     private function touch(): void
@@ -441,16 +293,6 @@ final class ProjectLogistica
             'idProject' => $this->idProject,
             'idKit' => $this->idKit,
             'description' => $this->description,
-            'originCity' => $this->originCity,
-            'originState' => $this->originState,
-            'destinationCity' => $this->destinationCity,
-            'destinationState' => $this->destinationState,
-            'cargoDescription' => $this->cargoDescription,
-            'cargoHeight' => $this->cargoHeight,
-            'cargoWidth' => $this->cargoWidth,
-            'cargoDepth' => $this->cargoDepth,
-            'cargoWeight' => $this->cargoWeight,
-            'costFreight' => $this->costFreight,
             'sellingFreight' => $this->sellingFreight,
             'markupPercent' => $this->markupPercent,
             'resultUnitary' => $this->resultUnitary,

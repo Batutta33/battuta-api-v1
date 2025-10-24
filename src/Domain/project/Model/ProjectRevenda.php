@@ -1,12 +1,13 @@
 <?php
+
 namespace Battuta\Api\Domain\Project\Model;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
 /**
- * Aggregate Root: ProjectRevenda
+ * Aggregate Root: ProjectResale
  *
- * Representa uma revenda vinculada a um projeto no domínio de "Projetos".
+ * Representa uma resale vinculada a um projeto no domínio de "Projetos".
  *
  * Responsabilidades:
  * - Garantir consistência interna dos cálculos de custo, configuração e resultado.
@@ -21,7 +22,7 @@ use Battuta\Api\Domain\Shared\Exception\DomainException;
  * Observação: Esta classe não conhece infraestrutura (sem ORM ou SQL).
  *
  * Mapeamento com schema:
- *   Tabela: project_revenda
+ *   Tabela: project_resale
  *   Campos:
  *     id, id_project, quantity,
  *     cost_unitary, cost_total,
@@ -29,7 +30,7 @@ use Battuta\Api\Domain\Shared\Exception\DomainException;
  *     result_unitary, result_total,
  *     registered_at, updated_at
  */
-final class ProjectRevenda
+final class ProjectResale
 {
     // Constantes para os valores válidos do enum status
     public const STATUS_PENDING = 'PENDING';
@@ -89,7 +90,7 @@ final class ProjectRevenda
     private ?float $resultTotal;
     /** @var float|null Margem de contribuição (result_cm) */
     private ?float $resultCm;
-    /** @var string|null Status da revenda */
+    /** @var string|null Status da resale */
     private ?string $status;
     /** @var string Data e hora de registro inicial */
     private string $registeredAt;
@@ -150,7 +151,7 @@ final class ProjectRevenda
     }
 
     /**
-     * Cria uma nova instância de revenda de projeto.
+     * Cria uma nova instância de resale de projeto.
      * Calcula automaticamente os totais e resultados baseados nos valores fornecidos.
      *
      * @throws DomainException Se algum valor violar as invariantes do domínio
@@ -175,58 +176,58 @@ final class ProjectRevenda
             throw new DomainException(
                 'Projeto obrigatório.',
                 'ID do projeto não foi informado ou é inválido.',
-                'REVENDA_INVALID_PROJECT_ID'
+                'Resale_INVALID_PROJECT_ID'
             );
         }
         if ($quantity !== null && $quantity <= 0) {
             throw new DomainException(
                 'Quantidade deve ser maior que zero',
                 'O valor informado para quantidade foi zero ou negativo.',
-                'REVENDA_INVALID_QUANTITY'
+                'Resale_INVALID_QUANTITY'
             );
         }
         if ($quantityExtra !== null && $quantityExtra < 0) {
             throw new DomainException(
                 'Quantidade extra deve ser não negativa',
                 'O valor informado para quantidade extra foi negativo.',
-                'REVENDA_INVALID_QUANTITY_EXTRA'
+                'Resale_INVALID_QUANTITY_EXTRA'
             );
         }
         if ($costUnitary !== null && $costUnitary < 0) {
             throw new DomainException(
                 'Custo unitário deve ser não negativo',
                 'O custo unitário informado foi negativo.',
-                'REVENDA_INVALID_COST_UNITARY'
+                'Resale_INVALID_COST_UNITARY'
             );
         }
         if ($sellingUnitary !== null && $sellingUnitary < 0) {
             throw new DomainException(
                 'Valor unitário de venda deve ser não negativo',
                 'O valor unitário de venda informado foi negativo.',
-                'REVENDA_INVALID_SELLING_UNITARY'
+                'Resale_INVALID_SELLING_UNITARY'
             );
         }
 
         $now = date('Y-m-d H:i:s');
-        
+
         // Calcula totais automaticamente se os valores necessários estiverem disponíveis
         $costTotal = null;
         $sellingTotal = null;
         $resultUnitary = null;
         $resultTotal = null;
-        
+
         if ($costUnitary !== null && $quantity !== null) {
             $costTotal = round($costUnitary * $quantity, 2);
         }
-        
+
         if ($sellingUnitary !== null && $quantity !== null) {
             $sellingTotal = round($sellingUnitary * $quantity, 2);
         }
-        
+
         if ($sellingUnitary !== null && $costUnitary !== null) {
             $resultUnitary = round($sellingUnitary - $costUnitary, 2);
         }
-        
+
         if ($sellingTotal !== null && $costTotal !== null) {
             $resultTotal = round($sellingTotal - $costTotal, 2);
         }
@@ -255,10 +256,10 @@ final class ProjectRevenda
             $now,
             null
         );
-        
+
         // Calcula automaticamente a margem de contribuição
         $instance->recalculateMargin();
-        
+
         return $instance;
     }
 
@@ -434,18 +435,18 @@ final class ProjectRevenda
 
 
     /**
-     * Atualiza o status da revenda.
+     * Atualiza o status da resale.
      */
     public function updateStatus(string $status): void
     {
         if (!in_array($status, self::VALID_STATUSES)) {
             throw new DomainException(
                 'Status inválido',
-                'O status informado não é válido para revendas. Valores aceitos: ' . implode(', ', self::VALID_STATUSES),
-                'REVENDA_INVALID_STATUS'
+                'O status informado não é válido para listResale. Valores aceitos: ' . implode(', ', self::VALID_STATUSES),
+                'Resale_INVALID_STATUS'
             );
         }
-        
+
         $this->status = $status;
         $this->touch();
     }
@@ -459,18 +460,18 @@ final class ProjectRevenda
             throw new DomainException(
                 'Custo de frete de entrada deve ser não negativo',
                 'O valor informado para custo de frete de entrada foi negativo.',
-                'REVENDA_INVALID_COST_FREIGHT_IN'
+                'Resale_INVALID_COST_FREIGHT_IN'
             );
         }
-        
+
         if ($costFreightInPercent !== null && ($costFreightInPercent < 0 || $costFreightInPercent > 100)) {
             throw new DomainException(
                 'Percentual de frete de entrada deve estar entre 0 e 100',
                 'O percentual informado está fora do intervalo válido.',
-                'REVENDA_INVALID_COST_FREIGHT_IN_PERCENT'
+                'Resale_INVALID_COST_FREIGHT_IN_PERCENT'
             );
         }
-        
+
         $this->costFreightIn = $costFreightIn;
         $this->costFreightInPercent = $costFreightInPercent;
         $this->touch();
@@ -485,18 +486,18 @@ final class ProjectRevenda
             throw new DomainException(
                 'Custo de impostos deve ser não negativo',
                 'O valor informado para custo de impostos foi negativo.',
-                'REVENDA_INVALID_COST_TAXES'
+                'Resale_INVALID_COST_TAXES'
             );
         }
-        
+
         if ($costExtra !== null && $costExtra < 0) {
             throw new DomainException(
                 'Custo extra deve ser não negativo',
                 'O valor informado para custo extra foi negativo.',
-                'REVENDA_INVALID_COST_EXTRA'
+                'Resale_INVALID_COST_EXTRA'
             );
         }
-        
+
         $this->costTaxes = $costTaxes;
         $this->costExtra = $costExtra;
         $this->touch();
@@ -511,52 +512,52 @@ final class ProjectRevenda
             throw new DomainException(
                 'Valor unitário de venda deve ser não negativo',
                 'O valor unitário de venda informado foi negativo.',
-                'REVENDA_INVALID_SELLING_UNITARY'
+                'Resale_INVALID_SELLING_UNITARY'
             );
         }
-        
+
         if ($sellingFreightOut !== null && $sellingFreightOut < 0) {
             throw new DomainException(
                 'Custo de frete de saída deve ser não negativo',
                 'O valor informado para frete de saída foi negativo.',
-                'REVENDA_INVALID_SELLING_FREIGHT_OUT'
+                'Resale_INVALID_SELLING_FREIGHT_OUT'
             );
         }
-        
+
         if ($sellingFreightOutPercent !== null && ($sellingFreightOutPercent < 0 || $sellingFreightOutPercent > 100)) {
             throw new DomainException(
                 'Percentual de frete de saída deve estar entre 0 e 100',
                 'O percentual informado está fora do intervalo válido.',
-                'REVENDA_INVALID_SELLING_FREIGHT_OUT_PERCENT'
+                'Resale_INVALID_SELLING_FREIGHT_OUT_PERCENT'
             );
         }
-        
+
         if ($sellingTaxes !== null && $sellingTaxes < 0) {
             throw new DomainException(
                 'Impostos de venda devem ser não negativos',
                 'O valor informado para impostos de venda foi negativo.',
-                'REVENDA_INVALID_SELLING_TAXES'
+                'Resale_INVALID_SELLING_TAXES'
             );
         }
-        
+
         $this->sellingUnitary = $sellingUnitary;
         $this->sellingFreightOut = $sellingFreightOut;
         $this->sellingFreightOutPercent = $sellingFreightOutPercent;
         $this->sellingTaxes = $sellingTaxes;
-        
+
         // Recalcula o total de venda se temos valores unitários e quantidade
         if ($this->sellingUnitary !== null && $this->quantity !== null) {
             $this->sellingTotal = round($this->sellingUnitary * $this->quantity, 2);
         }
-        
+
         // Recalcula resultado unitário se temos valores de venda e custo
         if ($this->sellingUnitary !== null && $this->costUnitary !== null) {
             $this->resultUnitary = round($this->sellingUnitary - $this->costUnitary, 2);
         }
-        
+
         // Recalcula automaticamente a margem de contribuição
         $this->recalculateMargin();
-        
+
         $this->touch();
     }
 
@@ -571,30 +572,30 @@ final class ProjectRevenda
             throw new DomainException(
                 'Custo unitário deve ser não negativo',
                 'O custo unitário informado foi negativo.',
-                'REVENDA_INVALID_COST_UNITARY'
+                'Resale_INVALID_COST_UNITARY'
             );
         }
-        
+
         $this->costUnitary = $costUnitary;
-        
+
         // Recalcula custo total se temos quantidade
         if ($this->costUnitary !== null && $this->quantity !== null) {
             $this->costTotal = round($this->costUnitary * $this->quantity, 2);
         }
-        
+
         // Recalcula resultado unitário se temos valor de venda
         if ($this->sellingUnitary !== null && $this->costUnitary !== null) {
             $this->resultUnitary = round($this->sellingUnitary - $this->costUnitary, 2);
         }
-        
+
         // Recalcula resultado total se temos totais
         if ($this->sellingTotal !== null && $this->costTotal !== null) {
             $this->resultTotal = round($this->sellingTotal - $this->costTotal, 2);
         }
-        
+
         // Recalcula automaticamente a margem de contribuição
         $this->recalculateMargin();
-        
+
         $this->touch();
     }
 
@@ -607,42 +608,42 @@ final class ProjectRevenda
             throw new DomainException(
                 'Quantidade deve ser maior que zero',
                 'O valor informado para quantidade foi zero ou negativo.',
-                'REVENDA_INVALID_QUANTITY'
+                'Resale_INVALID_QUANTITY'
             );
         }
-        
+
         if ($quantityExtra !== null && $quantityExtra < 0) {
             throw new DomainException(
                 'Quantidade extra deve ser não negativa',
                 'O valor informado para quantidade extra foi negativo.',
-                'REVENDA_INVALID_QUANTITY_EXTRA'
+                'Resale_INVALID_QUANTITY_EXTRA'
             );
         }
-        
+
         $this->quantity = $quantity;
         $this->quantityExtra = $quantityExtra;
-        
+
         // Recalcula totais se temos valores unitários
         if ($this->costUnitary !== null && $this->quantity !== null) {
             $this->costTotal = round($this->costUnitary * $this->quantity, 2);
         }
-        
+
         if ($this->sellingUnitary !== null && $this->quantity !== null) {
             $this->sellingTotal = round($this->sellingUnitary * $this->quantity, 2);
         }
-        
+
         // Recalcula resultados se temos totais
         if ($this->sellingTotal !== null && $this->costTotal !== null) {
             $this->resultTotal = round($this->sellingTotal - $this->costTotal, 2);
         }
-        
+
         if ($this->sellingUnitary !== null && $this->costUnitary !== null) {
             $this->resultUnitary = round($this->sellingUnitary - $this->costUnitary, 2);
         }
-        
+
         // Recalcula automaticamente a margem de contribuição
         $this->recalculateMargin();
-        
+
         $this->touch();
     }
 

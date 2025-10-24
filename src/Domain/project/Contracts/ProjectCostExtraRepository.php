@@ -7,11 +7,11 @@ use Battuta\Api\Domain\Project\Model\ProjectCostExtra;
 interface ProjectCostExtraRepository
 {
     /** 
-     * Lista custos extras por manuseio.
-     * @param int $manuseioId ID do manuseio
+     * Lista custos extras por handling.
+     * @param int $handlingId ID do handling
      * @return ProjectCostExtra[] 
      */
-    public function listByManuseio(int $manuseioId): array;
+    public function listByHandling(int $handlingId): array;
 
     /** 
      * Lista todos os custos extras.

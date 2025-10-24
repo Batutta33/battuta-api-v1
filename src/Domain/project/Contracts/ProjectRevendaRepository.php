@@ -2,33 +2,33 @@
 
 namespace Battuta\Api\Domain\Project\Contracts;
 
-use Battuta\Api\Domain\Project\Model\ProjectRevenda;
+use Battuta\Api\Domain\Project\Model\ProjectResale;
 
-interface ProjectRevendaRepository
+interface ProjectResaleRepository
 {
     /** 
-     * Lista revendas de projeto por projeto.
+     * Lista listResale de projeto por projeto.
      * @param int $projectId ID do projeto
-     * @return ProjectRevenda[] 
+     * @return ProjectResale[] 
      */
     public function listByProject(int $projectId): array;
 
     /** 
-     * Busca revenda por identificador.
-     * @param int $id ID da revenda
-     * @return ProjectRevenda|null
+     * Busca resale por identificador.
+     * @param int $id ID da resale
+     * @return ProjectResale|null
      */
-    public function findById(int $id): ?ProjectRevenda;
+    public function findById(int $id): ?ProjectResale;
 
     /** 
      * Persiste o agregado (insert ou update seletivo).
-     * @param ProjectRevenda $projectRevenda Agregado a ser persistido
+     * @param ProjectResale $projectResale Agregado a ser persistido
      */
-    public function save(ProjectRevenda $projectRevenda): void;
+    public function save(ProjectResale $projectResale): void;
 
     /** 
-     * Remove revenda por ID.
-     * @param int $id ID da revenda
+     * Remove resale por ID.
+     * @param int $id ID da resale
      */
     public function deleteById(int $id): void;
 }

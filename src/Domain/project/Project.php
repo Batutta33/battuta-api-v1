@@ -13,10 +13,11 @@ use Battuta\Api\Domain\Project\VO\Description;
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 use Battuta\Api\Domain\Project\VO\Status;
 use Battuta\Api\Domain\Project\Model\ProjectKit;
-use Battuta\Api\Domain\Project\Model\ProjectManuseio;
-use Battuta\Api\Domain\Project\Model\ProjectLogistica;
+use Battuta\Api\Domain\Project\Model\ProjectHandling;
+use Battuta\Api\Domain\Project\Model\ProjectLogistcs;
+use Battuta\Api\Domain\Project\Model\ProjectFreight;
 use Battuta\Api\Domain\Project\Model\ProjectBvover;
-use Battuta\Api\Domain\Project\Model\ProjectRevenda;
+use Battuta\Api\Domain\Project\Model\ProjectResale;
 use Battuta\Api\Domain\Project\Model\ProjectCostExtra;
 
 /**
@@ -56,10 +57,12 @@ final class Project
         string $registeredAt,
         ?string $updatedAt,
         array $kits = [],
-        array $manuseios = [],
-        array $logisticas = [],
+        array $listHandling = [],
+        array $handlings = [],
+        array $listLogistcs = [],
+        array $freights = [],
         array $bvovers = [],
-        array $revendas = [],
+        array $listResale = [],
         array $extraCosts = []
     ) {
         $this->id = $id;
@@ -71,10 +74,12 @@ final class Project
         $this->registeredAt = $registeredAt;
         $this->updatedAt = $updatedAt;
         $this->kits = $kits;
-        $this->manuseios = $manuseios;
-        $this->logisticas = $logisticas;
+        $this->listHandling = $listHandling;
+        $this->handlings = $handlings;
+        $this->listLogistcs = $listLogistcs;
+        $this->freights = $freights;
         $this->bvovers = $bvovers;
-        $this->revendas = $revendas;
+        $this->listResale = $listResale;
         $this->extraCosts = $extraCosts;
     }
 
@@ -94,7 +99,14 @@ final class Project
             $status ?? Status::fromString(Status::PENDING),
             $now,
             null,
-            [], [], [], [], [], []
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
         );
     }
 
@@ -111,23 +123,49 @@ final class Project
         string $registeredAt,
         ?string $updatedAt,
         array $kits = [],
-        array $manuseios = [],
-        array $logisticas = [],
+        array $listHandling = [],
+        array $handlings = [],
+        array $listLogistcs = [],
+        array $freights = [],
         array $bvovers = [],
-        array $revendas = [],
+        array $listResale = [],
         array $extraCosts = []
     ): self {
-        return new self($id, $uuid, $idCustomer, $name, $description, $status, $registeredAt, $updatedAt, $kits, $manuseios, $logisticas, $bvovers, $revendas, $extraCosts);
+        return new self($id, $uuid, $idCustomer, $name, $description, $status, $registeredAt, $updatedAt, $kits, $listHandling, $handlings, $listLogistcs, $freights, $bvovers, $listResale, $extraCosts);
     }
 
-    public function id(): ?int { return $this->id; }
-    public function uuid(): Uuid { return $this->uuid; }
-    public function idCustomer(): ?int { return $this->idCustomer; }
-    public function name(): Name { return $this->name; }
-    public function description(): ?Description { return $this->description; }
-    public function status(): Status { return $this->status; }
-    public function registeredAt(): string { return $this->registeredAt; }
-    public function updatedAt(): ?string { return $this->updatedAt; }
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+    public function uuid(): Uuid
+    {
+        return $this->uuid;
+    }
+    public function idCustomer(): ?int
+    {
+        return $this->idCustomer;
+    }
+    public function name(): Name
+    {
+        return $this->name;
+    }
+    public function description(): ?Description
+    {
+        return $this->description;
+    }
+    public function status(): Status
+    {
+        return $this->status;
+    }
+    public function registeredAt(): string
+    {
+        return $this->registeredAt;
+    }
+    public function updatedAt(): ?string
+    {
+        return $this->updatedAt;
+    }
 
     /** Altera o nome do projeto e atualiza timestamp. */
     public function rename(Name $name): void
@@ -159,28 +197,84 @@ final class Project
 
     /** @var ProjectKit[] */
     private array $kits = [];
-    /** @var ProjectManuseio[] */
-    private array $manuseios = [];
-    /** @var ProjectLogistica[] */
-    private array $logisticas = [];
+    /** @var ProjectHandling[] */
+    private array $listHandling = [];
+    /** @var ProjectHandling[] */
+    private array $handlings = [];
+    /** @var ProjectLogistcs[] */
+    private array $listLogistcs = [];
+    /** @var ProjectFreight[] */
+    private array $freights = [];
     /** @var ProjectBvover[] */
     private array $bvovers = [];
-    /** @var ProjectRevenda[] */
-    private array $revendas = [];
+    /** @var ProjectResale[] */
+    private array $listResale = [];
     /** @var ProjectCostExtra[] */
     private array $extraCosts = [];
 
-    public function kits(): array { return $this->kits; }
-    public function manuseios(): array { return $this->manuseios; }
-    public function logisticas(): array { return $this->logisticas; }
-    public function bvovers(): array { return $this->bvovers; }
-    public function revendas(): array { return $this->revendas; }
-    public function extraCosts(): array { return $this->extraCosts; }
+    public function kits(): array
+    {
+        return $this->kits;
+    }
+    public function listHandling(): array
+    {
+        return $this->listHandling;
+    }
+    public function handlings(): array
+    {
+        return $this->handlings;
+    }
+    public function listLogistcs(): array
+    {
+        return $this->listLogistcs;
+    }
+    public function freights(): array
+    {
+        return $this->freights;
+    }
+    public function bvovers(): array
+    {
+        return $this->bvovers;
+    }
+    public function listResale(): array
+    {
+        return $this->listResale;
+    }
+    public function extraCosts(): array
+    {
+        return $this->extraCosts;
+    }
 
-    public function setKits(array $kits): void { $this->kits = $kits; }
-    public function setManuseios(array $manuseios): void { $this->manuseios = $manuseios; }
-    public function setLogisticas(array $logisticas): void { $this->logisticas = $logisticas; }
-    public function setBvovers(array $bvovers): void { $this->bvovers = $bvovers; }
-    public function setRevendas(array $revendas): void { $this->revendas = $revendas; }
-    public function setExtraCosts(array $extraCosts): void { $this->extraCosts = $extraCosts; }
+    public function setKits(array $kits): void
+    {
+        $this->kits = $kits;
+    }
+    public function setListHandling(array $listHandling): void
+    {
+        $this->listHandling = $listHandling;
+    }
+    public function setHandlings(array $handlings): void
+    {
+        $this->handlings = $handlings;
+    }
+    public function setlistLogistcs(array $listLogistcs): void
+    {
+        $this->listLogistcs = $listLogistcs;
+    }
+    public function setFreights(array $freights): void
+    {
+        $this->freights = $freights;
+    }
+    public function setBvovers(array $bvovers): void
+    {
+        $this->bvovers = $bvovers;
+    }
+    public function setListResale(array $listResale): void
+    {
+        $this->listResale = $listResale;
+    }
+    public function setExtraCosts(array $extraCosts): void
+    {
+        $this->extraCosts = $extraCosts;
+    }
 }

@@ -16,10 +16,11 @@ use Battuta\Api\Domain\Project\VO\Name as ProjectName;
 use Battuta\Api\Domain\Project\VO\Description as ProjectDescription;
 use Battuta\Api\Domain\Project\VO\Status as ProjectStatus;
 use Battuta\Api\Domain\Project\Model\ProjectKit;
-use Battuta\Api\Domain\Project\Model\ProjectManuseio;
-use Battuta\Api\Domain\Project\Model\ProjectLogistica;
+use Battuta\Api\Domain\Project\Model\ProjectHandling;
+use Battuta\Api\Domain\Project\Model\ProjectLogistcs;
+use Battuta\Api\Domain\Project\Model\ProjectFreight;
 use Battuta\Api\Domain\Project\Model\ProjectBvover;
-use Battuta\Api\Domain\Project\Model\ProjectRevenda;
+use Battuta\Api\Domain\Project\Model\ProjectResale;
 use Battuta\Api\Domain\Project\Model\ProjectCostExtra;
 
 /**
@@ -32,9 +33,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
 {
     private array $snapshots = [];
 
-    public function __construct(private PDO $pdo)
-    {
-    }
+    public function __construct(private PDO $pdo) {}
 
     /**
      * Lista projetos com filtros opcionais.
@@ -194,7 +193,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             $st = $this->pdo->prepare($sql);
             $st->bindValue(':uuid', $identifier, PDO::PARAM_STR);
         }
-        
+
         $st->execute();
         $row = $st->fetch(PDO::FETCH_ASSOC);
         return $row ? $this->hydrate($row) : null;
@@ -215,16 +214,18 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         $projectId = (int)$r['id'];
         // Carrega coleções do agregado
         $kits = $this->loadKits($projectId);
-        $manuseios = $this->loadManuseios($projectId);
-        $logisticas = $this->loadLogisticas($projectId);
+        $listHandling = $this->loadListHandling($projectId);
+        $handlings = $this->loadHandlings($projectId);
+        $listLogistcs = $this->loadlistLogistcs($projectId);
+        $freights = $this->loadFreights($projectId);
         $bvovers = $this->loadBvovers($projectId);
-        $revendas = $this->loadRevendas($projectId);
+        $listResale = $this->loadListResale($projectId);
 
         // IDs para custos extras
         $kitIds = array_values(array_filter(array_map(fn($k) => method_exists($k, 'id') ? $k->id() : null, $kits), fn($v) => $v !== null));
-        $manuseioIds = array_values(array_filter(array_map(fn($m) => method_exists($m, 'id') ? $m->id() : null, $manuseios), fn($v) => $v !== null));
-        $revendaIds = array_values(array_filter(array_map(fn($r) => method_exists($r, 'getId') ? $r->getId() : (method_exists($r, 'id') ? $r->id() : null), $revendas), fn($v) => $v !== null));
-        $extraCosts = $this->loadExtraCostsFor($kitIds, $manuseioIds, $revendaIds);
+        $handlingIds = array_values(array_filter(array_map(fn($m) => method_exists($m, 'id') ? $m->id() : null, $listHandling), fn($v) => $v !== null));
+        $resaleIds = array_values(array_filter(array_map(fn($r) => method_exists($r, 'getId') ? $r->getId() : (method_exists($r, 'id') ? $r->id() : null), $listResale), fn($v) => $v !== null));
+        $extraCosts = $this->loadExtraCostsFor($kitIds, $handlingIds, $resaleIds);
 
         $aggregate = Project::rehydrate(
             id: $projectId,
@@ -236,10 +237,10 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             registeredAt: $r['registered_at'],
             updatedAt: $r['updated_at'] ?? null,
             kits: $kits,
-            manuseios: $manuseios,
-            logisticas: $logisticas,
+            listHandling: $listHandling,
+            listLogistcs: $listLogistcs,
             bvovers: $bvovers,
-            revendas: $revendas,
+            listResale: $listResale,
             extraCosts: $extraCosts
         );
 
@@ -261,10 +262,10 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             'registered_at' => $p->registeredAt(),
             'updated_at' => $p->updatedAt(),
             'kits' => $this->serializeCollection($p->kits()),
-            'manuseios' => $this->serializeCollection($p->manuseios()),
-            'logisticas' => $this->serializeCollection($p->logisticas()),
+            'listHandling' => $this->serializeCollection($p->listHandling()),
+            'listLogistcs' => $this->serializeCollection($p->listLogistcs()),
             'bvovers' => $this->serializeCollection($p->bvovers()),
-            'revendas' => $this->serializeCollection($p->revendas()),
+            'listResale' => $this->serializeCollection($p->listResale()),
             'extraCosts' => $this->serializeCollection($p->extraCosts()),
         ];
     }
@@ -293,31 +294,33 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
 
         $result = [];
         $reflection = new \ReflectionClass($object);
-        
+
         // Obter propriedades públicas
         foreach ($reflection->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
             $result[$property->getName()] = $property->getValue($object);
         }
-        
+
         // Tentar obter dados através de métodos getter
         foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
             $methodName = $method->getName();
-            
+
             // Verificar se é um getter (sem parâmetros e começa com get/is/has)
-            if ($method->getNumberOfParameters() === 0 && 
-                (strpos($methodName, 'get') === 0 || 
-                 strpos($methodName, 'is') === 0 || 
-                 strpos($methodName, 'has') === 0 ||
-                 // Incluir métodos específicos dos modelos
-                 in_array($methodName, ['id', 'idProject', 'idKit', 'name', 'quantity', 'cost', 'status', 'registeredAt', 'updatedAt']))) {
-                
+            if (
+                $method->getNumberOfParameters() === 0 &&
+                (strpos($methodName, 'get') === 0 ||
+                    strpos($methodName, 'is') === 0 ||
+                    strpos($methodName, 'has') === 0 ||
+                    // Incluir métodos específicos dos modelos
+                    in_array($methodName, ['id', 'idProject', 'idKit', 'name', 'quantity', 'cost', 'status', 'registeredAt', 'updatedAt']))
+            ) {
+
                 $value = $method->invoke($object);
                 // Converter nome do método para snake_case
                 $key = $this->camelToSnake($methodName);
                 $result[$key] = $value;
             }
         }
-        
+
         return $result;
     }
 
@@ -326,7 +329,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     {
         // Remove prefixos get/is/has
         $input = preg_replace('/^(get|is|has)/', '', $input);
-        
+
         // Converte para snake_case
         return strtolower(preg_replace('/([a-z])([A-Z])/', '$1_$2', $input));
     }
@@ -347,7 +350,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     /** Sanitiza ORDER BY para evitar injection; permite apenas colunas conhecidas e direções ASC/DESC. */
     private function sanitizeOrderBy(string $orderBy): string
     {
-        $allowedColumns = ['id','uuid','id_customer','name','status','registered_at','updated_at'];
+        $allowedColumns = ['id', 'uuid', 'id_customer', 'name', 'status', 'registered_at', 'updated_at'];
         $parts = preg_split('/\s+/', trim($orderBy));
         $col = $parts[0] ?? 'registered_at';
         $dir = strtoupper($parts[1] ?? 'DESC');
@@ -403,18 +406,52 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         return $out;
     }
 
-    /** Carrega manuseios do projeto. */
-    private function loadManuseios(int $projectId): array
+    /** Carrega listHandling do projeto. */
+    private function loadListHandling(int $projectId): array
     {
         $st = $this->pdo->prepare(
-            "SELECT * FROM project_manuseio WHERE id_project = :pid ORDER BY registered_at ASC"
+            "SELECT * FROM project_handling WHERE id_project = :pid ORDER BY registered_at ASC"
         );
         $st->bindValue(':pid', $projectId, PDO::PARAM_INT);
         $st->execute();
         $rows = $st->fetchAll(PDO::FETCH_ASSOC);
         $out = [];
         foreach ($rows as $r) {
-            $out[] = ProjectManuseio::rehydrate(
+            $out[] = ProjectHandling::rehydrate(
+                $this->col($r, 'id'),
+                $this->col($r, 'id_project'),
+                $this->col($r, 'id_kit'),
+                $this->col($r, 'description'),
+                $this->col($r, 'quantity'),
+                $this->col($r, 'cost_labour'),
+                $this->col($r, 'cost_unitary'),
+                $this->col($r, 'cost_extra'),
+                $this->col($r, 'cost_total'),
+                $this->col($r, 'selling_unitary'),
+                $this->col($r, 'selling_total'),
+                $this->col($r, 'result_unitary'),
+                $this->col($r, 'result_total'),
+                $this->col($r, 'result_cm'),
+                (string)($this->col($r, 'status') ?? 'PENDING'),
+                (string)$this->col($r, 'registered_at'),
+                $this->col($r, 'updated_at')
+            );
+        }
+        return $out;
+    }
+
+    /** Carrega handlings do projeto. */
+    private function loadHandlings(int $projectId): array
+    {
+        $st = $this->pdo->prepare(
+            "SELECT * FROM project_handling WHERE id_project = :pid ORDER BY registered_at ASC"
+        );
+        $st->bindValue(':pid', $projectId, PDO::PARAM_INT);
+        $st->execute();
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+        $out = [];
+        foreach ($rows as $r) {
+            $out[] = ProjectHandling::rehydrate(
                 $this->col($r, 'id'),
                 $this->col($r, 'id_project'),
                 $this->col($r, 'id_kit'),
@@ -438,37 +475,62 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     }
 
     /** Carrega logísticas do projeto. */
-    private function loadLogisticas(int $projectId): array
+    private function loadlistLogistcs(int $projectId): array
     {
         $st = $this->pdo->prepare(
-            "SELECT * FROM project_logistica WHERE id_project = :pid ORDER BY registered_at ASC"
+            "SELECT * FROM project_logistics WHERE id_project = :pid ORDER BY registered_at ASC"
         );
         $st->bindValue(':pid', $projectId, PDO::PARAM_INT);
         $st->execute();
         $rows = $st->fetchAll(PDO::FETCH_ASSOC);
         $out = [];
         foreach ($rows as $r) {
-            $out[] = ProjectLogistica::rehydrate(
+            $out[] = ProjectLogistcs::rehydrate(
                 $this->col($r, 'id'),
                 $this->col($r, 'id_project'),
                 $this->col($r, 'id_kit'),
                 $this->col($r, 'description'),
+                $this->col($r, 'selling_freight'),
+                $this->col($r, 'markup_percent'),
+                $this->col($r, 'result_unitary'),
+                $this->col($r, 'result_total'),
+                $this->col($r, 'result_cm'),
+                (string)($this->col($r, 'status') ?? 'PENDING'),
+                (string)$this->col($r, 'registered_at'),
+                $this->col($r, 'updated_at')
+            );
+        }
+        return $out;
+    }
+
+    /** Carrega freights do projeto. */
+    private function loadFreights(int $projectId): array
+    {
+        $st = $this->pdo->prepare(
+            "SELECT * FROM project_freight WHERE id_project = :pid ORDER BY registered_at ASC"
+        );
+        $st->bindValue(':pid', $projectId, PDO::PARAM_INT);
+        $st->execute();
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+        $out = [];
+        foreach ($rows as $r) {
+            $out[] = ProjectFreight::rehydrate(
+                $this->col($r, 'id'),
+                $this->col($r, 'id_logistics'),
+                $this->col($r, 'id_resale'),
+                $this->col($r, 'description'),
                 $this->col($r, 'origin_city'),
                 $this->col($r, 'origin_state'),
+                $this->col($r, 'origin_zip'),
                 $this->col($r, 'destination_city'),
                 $this->col($r, 'destination_state'),
+                $this->col($r, 'destination_zip'),
                 $this->col($r, 'cargo_description'),
                 $this->col($r, 'cargo_height'),
                 $this->col($r, 'cargo_width'),
                 $this->col($r, 'cargo_depth'),
                 $this->col($r, 'cargo_weight'),
                 $this->col($r, 'cost_freight'),
-                $this->col($r, 'selling_freight'),
-                $this->col($r, 'markup_percent'),
-                $this->col($r, 'result_unitary', 'unitary_result'),
-                $this->col($r, 'result_total', 'total_result'),
-                $this->col($r, 'result_cm'),
-                (string)($this->col($r, 'status') ?? 'PENDING'),
                 (string)$this->col($r, 'registered_at'),
                 $this->col($r, 'updated_at')
             );
@@ -512,18 +574,18 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         return $out;
     }
 
-    /** Carrega revendas do projeto. */
-    private function loadRevendas(int $projectId): array
+    /** Carrega listResale do projeto. */
+    private function loadListResale(int $projectId): array
     {
         $st = $this->pdo->prepare(
-            "SELECT * FROM project_revenda WHERE id_project = :pid ORDER BY registered_at ASC"
+            "SELECT * FROM project_resale WHERE id_project = :pid ORDER BY registered_at ASC"
         );
         $st->bindValue(':pid', $projectId, PDO::PARAM_INT);
         $st->execute();
         $rows = $st->fetchAll(PDO::FETCH_ASSOC);
         $out = [];
         foreach ($rows as $r) {
-            $out[] = ProjectRevenda::rehydrate(
+            $out[] = ProjectResale::rehydrate(
                 $this->col($r, 'id'),
                 (int)$this->col($r, 'id_project'),
                 $this->col($r, 'id_kit'),
@@ -551,8 +613,8 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         return $out;
     }
 
-    /** Carrega custos extras relacionados a kits/manuseios/revendas do projeto. */
-    private function loadExtraCostsFor(array $kitIds, array $manuseioIds, array $revendaIds): array
+    /** Carrega custos extras relacionados a kits/listHandling/listResale do projeto. */
+    private function loadExtraCostsFor(array $kitIds, array $handlingIds, array $resaleIds): array
     {
         $conditions = [];
         $params = [];
@@ -565,28 +627,28 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             }
             $conditions[] = 'id_kit IN (' . implode(',', $placeholders) . ')';
         }
-        if (!empty($manuseioIds)) {
+        if (!empty($handlingIds)) {
             $placeholders = [];
-            foreach ($manuseioIds as $i => $id) {
-                $ph = ":manuseio_$i";
+            foreach ($handlingIds as $i => $id) {
+                $ph = ":handling_$i";
                 $placeholders[] = $ph;
                 $params[$ph] = $id;
             }
-            $conditions[] = 'id_manuseio IN (' . implode(',', $placeholders) . ')';
+            $conditions[] = 'id_handling IN (' . implode(',', $placeholders) . ')';
         }
-        if (!empty($revendaIds)) {
+        if (!empty($resaleIds)) {
             $placeholders = [];
-            foreach ($revendaIds as $i => $id) {
-                $ph = ":revenda_$i";
+            foreach ($resaleIds as $i => $id) {
+                $ph = ":resale_$i";
                 $placeholders[] = $ph;
                 $params[$ph] = $id;
             }
-            $conditions[] = 'id_revenda IN (' . implode(',', $placeholders) . ')';
+            $conditions[] = 'id_resale IN (' . implode(',', $placeholders) . ')';
         }
         if (empty($conditions)) {
             return [];
         }
-        $sql = 'SELECT id, id_revenda, id_kit, id_manuseio, type, name, cost, registered_at, updated_at FROM project_cost_extra WHERE ' . implode(' OR ', $conditions) . ' ORDER BY registered_at ASC';
+        $sql = 'SELECT id, id_resale, id_kit, id_handling, type, name, cost, registered_at, updated_at FROM project_cost_extra WHERE ' . implode(' OR ', $conditions) . ' ORDER BY registered_at ASC';
         $st = $this->pdo->prepare($sql);
         foreach ($params as $k => $v) {
             $st->bindValue($k, (int)$v, PDO::PARAM_INT);
@@ -597,9 +659,9 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         foreach ($rows as $r) {
             $out[] = ProjectCostExtra::rehydrate(
                 $this->col($r, 'id'),
-                $this->col($r, 'id_revenda'),
+                $this->col($r, 'id_resale'),
                 $this->col($r, 'id_kit'),
-                $this->col($r, 'id_manuseio'),
+                $this->col($r, 'id_handling'),
                 $this->col($r, 'type'),
                 (string)$this->col($r, 'name'),
                 (float)$this->col($r, 'cost'),
@@ -609,9 +671,9 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         }
         return $out;
     }
- 
-     /** Inserção de novo projeto. */
-     private function create(Project $p): void
+
+    /** Inserção de novo projeto. */
+    private function create(Project $p): void
     {
         $st = $this->pdo->prepare(
             "INSERT INTO projects (uuid, id_customer, name, description, status, registered_at, updated_at)
@@ -636,13 +698,13 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         $st->execute();
 
         $id = (int)$this->pdo->lastInsertId();
-        
+
         // Definir o ID no projeto para poder criar o snapshot completo
         $reflection = new \ReflectionClass($p);
         $idProperty = $reflection->getProperty('id');
         $idProperty->setAccessible(true);
         $idProperty->setValue($p, $id);
-        
+
         // Criar snapshot completo incluindo coleções
         $this->storeSnapshot($p);
     }
@@ -652,7 +714,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     {
         // Forçar update simples sem verificação de mudanças
         $id = (int)$p->id();
-        
+
         $sql = 'UPDATE projects SET 
                     id_customer = :id_customer, 
                     name = :name, 
@@ -660,29 +722,29 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                     status = :status, 
                     updated_at = :updated_at 
                 WHERE id = :id';
-        
+
         $st = $this->pdo->prepare($sql);
-        
+
         // Bind cada parâmetro individualmente
         if ($p->idCustomer() === null) {
             $st->bindValue(':id_customer', null, PDO::PARAM_NULL);
         } else {
             $st->bindValue(':id_customer', $p->idCustomer(), PDO::PARAM_INT);
         }
-        
+
         $st->bindValue(':name', $p->name()->value(), PDO::PARAM_STR);
-        
+
         $desc = $p->description()?->value();
         if ($desc === null) {
             $st->bindValue(':description', null, PDO::PARAM_NULL);
         } else {
             $st->bindValue(':description', $desc, PDO::PARAM_STR);
         }
-        
+
         $st->bindValue(':status', $p->status()->value(), PDO::PARAM_STR);
         $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
         $st->bindValue(':id', $id, PDO::PARAM_INT);
-        
+
         $st->execute();
 
         // Atualizar snapshot completo incluindo coleções
@@ -693,14 +755,14 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     public function save(Project $project): void
     {
         $snapshot = $this->getSnapshotFor($project);
-        
+
         if ($project->id() === null) {
             $this->create($project);
             // Após criar o projeto, o ID já foi definido no objeto pelo método create()
             $this->saveCollections($project, $project->id());
             return;
         }
-        
+
         $this->update($project, $snapshot);
         // Salvar as coleções também no update
         $this->saveCollections($project, $project->id());
@@ -710,10 +772,12 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     private function saveCollections(Project $project, int $projectId): void
     {
         $this->saveKits($project->kits(), $projectId);
-        $this->saveManuseios($project->manuseios(), $projectId);
-        $this->saveLogisticas($project->logisticas(), $projectId);
+        $this->saveListHandling($project->listHandling(), $projectId);
+        $this->saveHandlings($project->handlings(), $projectId);
+        $this->savelistLogistcs($project->listLogistcs(), $projectId);
+        $this->saveFreights($project->freights(), $projectId);
         $this->saveBvovers($project->bvovers(), $projectId);
-        $this->saveRevendas($project->revendas(), $projectId);
+        $this->saveListResale($project->listResale(), $projectId);
         $this->saveExtraCosts($project->extraCosts(), $projectId);
     }
 
@@ -766,53 +830,53 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         }
     }
 
-    /** Salva manuseios do projeto. */
-    private function saveManuseios(array $manuseios, int $projectId): void
+    /** Salva listHandling do projeto. */
+    private function saveListHandling(array $listHandling, int $projectId): void
     {
-        foreach ($manuseios as $manuseio) {
-            if ($manuseio->id() === null) {
-                // Insert novo manuseio
+        foreach ($listHandling as $handling) {
+            if ($handling->id() === null) {
+                // Insert novo handling
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_manuseio (id_project, id_kit, description, quantity, cost_labour, cost_unitary, cost_extra, cost_total, selling_unitary, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
+                    "INSERT INTO project_handling (id_project, id_kit, description, quantity, cost_labour, cost_unitary, cost_extra, cost_total, selling_unitary, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
                      VALUES (:id_project, :id_kit, :description, :quantity, :cost_labour, :cost_unitary, :cost_extra, :cost_total, :selling_unitary, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updated_at)"
                 );
                 $st->bindValue(':id_project', $projectId, PDO::PARAM_INT);
-                $st->bindValue(':id_kit', $manuseio->idKit(), PDO::PARAM_INT);
-                $st->bindValue(':description', $manuseio->description(), PDO::PARAM_STR);
-                $st->bindValue(':quantity', $manuseio->quantity(), PDO::PARAM_INT);
-                $st->bindValue(':cost_labour', $manuseio->costLabour(), PDO::PARAM_STR);
-                $st->bindValue(':cost_unitary', $manuseio->costUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':cost_extra', $manuseio->costExtra(), PDO::PARAM_STR);
-                $st->bindValue(':cost_total', $manuseio->costTotal(), PDO::PARAM_STR);
-                $st->bindValue(':selling_unitary', $manuseio->sellingUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':selling_total', $manuseio->sellingTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_unitary', $manuseio->resultUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':result_total', $manuseio->resultTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_cm', $manuseio->resultCm(), PDO::PARAM_STR);
-                $st->bindValue(':status', $manuseio->status(), PDO::PARAM_STR);
-                $st->bindValue(':registered_at', $manuseio->registeredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $manuseio->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':id_kit', $handling->idKit(), PDO::PARAM_INT);
+                $st->bindValue(':description', $handling->description(), PDO::PARAM_STR);
+                $st->bindValue(':quantity', $handling->quantity(), PDO::PARAM_INT);
+                $st->bindValue(':cost_labour', $handling->costLabour(), PDO::PARAM_STR);
+                $st->bindValue(':cost_unitary', $handling->costUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':cost_extra', $handling->costExtra(), PDO::PARAM_STR);
+                $st->bindValue(':cost_total', $handling->costTotal(), PDO::PARAM_STR);
+                $st->bindValue(':selling_unitary', $handling->sellingUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':selling_total', $handling->sellingTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_unitary', $handling->resultUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':result_total', $handling->resultTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_cm', $handling->resultCm(), PDO::PARAM_STR);
+                $st->bindValue(':status', $handling->status(), PDO::PARAM_STR);
+                $st->bindValue(':registered_at', $handling->registeredAt(), PDO::PARAM_STR);
+                $st->bindValue(':updated_at', $handling->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
             } else {
-                // Update manuseio existente
+                // Update handling existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_manuseio SET id_kit = :id_kit, description = :description, quantity = :quantity, cost_labour = :cost_labour, cost_unitary = :cost_unitary, cost_extra = :cost_extra, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
+                    "UPDATE project_handling SET id_kit = :id_kit, description = :description, quantity = :quantity, cost_labour = :cost_labour, cost_unitary = :cost_unitary, cost_extra = :cost_extra, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
                      WHERE id = :id"
                 );
-                $st->bindValue(':id', $manuseio->id(), PDO::PARAM_INT);
-                $st->bindValue(':id_kit', $manuseio->idKit(), PDO::PARAM_INT);
-                $st->bindValue(':description', $manuseio->description(), PDO::PARAM_STR);
-                $st->bindValue(':quantity', $manuseio->quantity(), PDO::PARAM_INT);
-                $st->bindValue(':cost_labour', $manuseio->costLabour(), PDO::PARAM_STR);
-                $st->bindValue(':cost_unitary', $manuseio->costUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':cost_extra', $manuseio->costExtra(), PDO::PARAM_STR);
-                $st->bindValue(':cost_total', $manuseio->costTotal(), PDO::PARAM_STR);
-                $st->bindValue(':selling_unitary', $manuseio->sellingUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':selling_total', $manuseio->sellingTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_unitary', $manuseio->resultUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':result_total', $manuseio->resultTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_cm', $manuseio->resultCm(), PDO::PARAM_STR);
-                $st->bindValue(':status', $manuseio->status(), PDO::PARAM_STR);
+                $st->bindValue(':id', $handling->id(), PDO::PARAM_INT);
+                $st->bindValue(':id_kit', $handling->idKit(), PDO::PARAM_INT);
+                $st->bindValue(':description', $handling->description(), PDO::PARAM_STR);
+                $st->bindValue(':quantity', $handling->quantity(), PDO::PARAM_INT);
+                $st->bindValue(':cost_labour', $handling->costLabour(), PDO::PARAM_STR);
+                $st->bindValue(':cost_unitary', $handling->costUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':cost_extra', $handling->costExtra(), PDO::PARAM_STR);
+                $st->bindValue(':cost_total', $handling->costTotal(), PDO::PARAM_STR);
+                $st->bindValue(':selling_unitary', $handling->sellingUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':selling_total', $handling->sellingTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_unitary', $handling->resultUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':result_total', $handling->resultTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_cm', $handling->resultCm(), PDO::PARAM_STR);
+                $st->bindValue(':status', $handling->status(), PDO::PARAM_STR);
                 $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
                 $st->execute();
             }
@@ -820,43 +884,43 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     }
 
     /** Salva logísticas do projeto. */
-    private function saveLogisticas(array $logisticas, int $projectId): void
+    private function savelistLogistcs(array $listLogistcs, int $projectId): void
     {
-        foreach ($logisticas as $logistica) {
-            if ($logistica->id() === null) {
+        foreach ($listLogistcs as $logistcs) {
+            if ($logistcs->id() === null) {
                 // Insert nova logística
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_logistica (id_project, id_kit, description, cost_freight, selling_freight, markup_percent, result_unitary, result_total, result_cm, status, registered_at, updated_at)
+                    "INSERT INTO project_logistcs (id_project, id_kit, description, cost_freight, selling_freight, markup_percent, result_unitary, result_total, result_cm, status, registered_at, updated_at)
                      VALUES (:id_project, :id_kit, :description, :cost_freight, :selling_freight, :markup_percent, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updated_at)"
                 );
                 $st->bindValue(':id_project', $projectId, PDO::PARAM_INT);
-                $st->bindValue(':id_kit', $logistica->idKit(), PDO::PARAM_INT);
-                $st->bindValue(':description', $logistica->description(), PDO::PARAM_STR);
-                $st->bindValue(':cost_freight', $logistica->costFreight(), PDO::PARAM_STR);
-                $st->bindValue(':selling_freight', $logistica->sellingFreight(), PDO::PARAM_STR);
-                $st->bindValue(':markup_percent', $logistica->markupPercent(), PDO::PARAM_STR);
-                $st->bindValue(':result_unitary', $logistica->resultUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':result_total', $logistica->resultTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_cm', $logistica->resultCm(), PDO::PARAM_STR);
-                $st->bindValue(':status', $logistica->status(), PDO::PARAM_STR);
-                $st->bindValue(':registered_at', $logistica->registeredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $logistica->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':id_kit', $logistcs->idKit(), PDO::PARAM_INT);
+                $st->bindValue(':description', $logistcs->description(), PDO::PARAM_STR);
+                $st->bindValue(':cost_freight', $logistcs->costFreight(), PDO::PARAM_STR);
+                $st->bindValue(':selling_freight', $logistcs->sellingFreight(), PDO::PARAM_STR);
+                $st->bindValue(':markup_percent', $logistcs->markupPercent(), PDO::PARAM_STR);
+                $st->bindValue(':result_unitary', $logistcs->resultUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':result_total', $logistcs->resultTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_cm', $logistcs->resultCm(), PDO::PARAM_STR);
+                $st->bindValue(':status', $logistcs->status(), PDO::PARAM_STR);
+                $st->bindValue(':registered_at', $logistcs->registeredAt(), PDO::PARAM_STR);
+                $st->bindValue(':updated_at', $logistcs->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
             } else {
                 // Update logística existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_logistica SET description = :description, cost_freight = :cost_freight, selling_freight = :selling_freight, markup_percent = :markup_percent, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
+                    "UPDATE project_logistcs SET description = :description, cost_freight = :cost_freight, selling_freight = :selling_freight, markup_percent = :markup_percent, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
                      WHERE id = :id"
                 );
-                $st->bindValue(':id', $logistica->id(), PDO::PARAM_INT);
-                $st->bindValue(':description', $logistica->description(), PDO::PARAM_STR);
-                $st->bindValue(':cost_freight', $logistica->costFreight(), PDO::PARAM_STR);
-                $st->bindValue(':selling_freight', $logistica->sellingFreight(), PDO::PARAM_STR);
-                $st->bindValue(':markup_percent', $logistica->markupPercent(), PDO::PARAM_STR);
-                $st->bindValue(':result_unitary', $logistica->resultUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':result_total', $logistica->resultTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_cm', $logistica->resultCm(), PDO::PARAM_STR);
-                $st->bindValue(':status', $logistica->status(), PDO::PARAM_STR);
+                $st->bindValue(':id', $logistcs->id(), PDO::PARAM_INT);
+                $st->bindValue(':description', $logistcs->description(), PDO::PARAM_STR);
+                $st->bindValue(':cost_freight', $logistcs->costFreight(), PDO::PARAM_STR);
+                $st->bindValue(':selling_freight', $logistcs->sellingFreight(), PDO::PARAM_STR);
+                $st->bindValue(':markup_percent', $logistcs->markupPercent(), PDO::PARAM_STR);
+                $st->bindValue(':result_unitary', $logistcs->resultUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':result_total', $logistcs->resultTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_cm', $logistcs->resultCm(), PDO::PARAM_STR);
+                $st->bindValue(':status', $logistcs->status(), PDO::PARAM_STR);
                 $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
                 $st->execute();
             }
@@ -920,63 +984,63 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         }
     }
 
-    /** Salva revendas do projeto. */
-    private function saveRevendas(array $revendas, int $projectId): void
+    /** Salva listResale do projeto. */
+    private function saveListResale(array $listResale, int $projectId): void
     {
-        foreach ($revendas as $revenda) {
-            if ($revenda->getId() === null) {
-                // Insert nova revenda
+        foreach ($listResale as $resale) {
+            if ($resale->getId() === null) {
+                // Insert nova resale
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_revenda (id_project, id_kit, quantity, quantity_extra, cost_unitary, cost_freight_in, cost_freight_in_percent, cost_taxes, cost_extra, cost_total, selling_unitary, selling_freight_out, selling_freight_out_percent, selling_taxes, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
+                    "INSERT INTO project_resale (id_project, id_kit, quantity, quantity_extra, cost_unitary, cost_freight_in, cost_freight_in_percent, cost_taxes, cost_extra, cost_total, selling_unitary, selling_freight_out, selling_freight_out_percent, selling_taxes, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
                      VALUES (:id_project, :id_kit, :quantity, :quantity_extra, :cost_unitary, :cost_freight_in, :cost_freight_in_percent, :cost_taxes, :cost_extra, :cost_total, :selling_unitary, :selling_freight_out, :selling_freight_out_percent, :selling_taxes, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updated_at)"
                 );
                 $st->bindValue(':id_project', $projectId, PDO::PARAM_INT);
-                $st->bindValue(':id_kit', $revenda->getIdKit(), PDO::PARAM_INT);
-                $st->bindValue(':quantity', $revenda->getQuantity(), PDO::PARAM_INT);
-                $st->bindValue(':quantity_extra', $revenda->getQuantityExtra(), PDO::PARAM_INT);
-                $st->bindValue(':cost_unitary', $revenda->getCostUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':cost_freight_in', $revenda->getCostFreightIn(), PDO::PARAM_STR);
-                $st->bindValue(':cost_freight_in_percent', $revenda->getCostFreightInPercent(), PDO::PARAM_STR);
-                $st->bindValue(':cost_taxes', $revenda->getCostTaxes(), PDO::PARAM_STR);
-                $st->bindValue(':cost_extra', $revenda->getCostExtra(), PDO::PARAM_STR);
-                $st->bindValue(':cost_total', $revenda->getCostTotal(), PDO::PARAM_STR);
-                $st->bindValue(':selling_unitary', $revenda->getSellingUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':selling_freight_out', $revenda->getSellingFreightOut(), PDO::PARAM_STR);
-                $st->bindValue(':selling_freight_out_percent', $revenda->getSellingFreightOutPercent(), PDO::PARAM_STR);
-                $st->bindValue(':selling_taxes', $revenda->getSellingTaxes(), PDO::PARAM_STR);
-                $st->bindValue(':selling_total', $revenda->getSellingTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_unitary', $revenda->getResultUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':result_total', $revenda->getResultTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_cm', $revenda->getResultCm(), PDO::PARAM_STR);
-                $st->bindValue(':status', $revenda->getStatus(), PDO::PARAM_STR);
-                $st->bindValue(':registered_at', $revenda->getRegisteredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $revenda->getUpdatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':id_kit', $resale->getIdKit(), PDO::PARAM_INT);
+                $st->bindValue(':quantity', $resale->getQuantity(), PDO::PARAM_INT);
+                $st->bindValue(':quantity_extra', $resale->getQuantityExtra(), PDO::PARAM_INT);
+                $st->bindValue(':cost_unitary', $resale->getCostUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':cost_freight_in', $resale->getCostFreightIn(), PDO::PARAM_STR);
+                $st->bindValue(':cost_freight_in_percent', $resale->getCostFreightInPercent(), PDO::PARAM_STR);
+                $st->bindValue(':cost_taxes', $resale->getCostTaxes(), PDO::PARAM_STR);
+                $st->bindValue(':cost_extra', $resale->getCostExtra(), PDO::PARAM_STR);
+                $st->bindValue(':cost_total', $resale->getCostTotal(), PDO::PARAM_STR);
+                $st->bindValue(':selling_unitary', $resale->getSellingUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':selling_freight_out', $resale->getSellingFreightOut(), PDO::PARAM_STR);
+                $st->bindValue(':selling_freight_out_percent', $resale->getSellingFreightOutPercent(), PDO::PARAM_STR);
+                $st->bindValue(':selling_taxes', $resale->getSellingTaxes(), PDO::PARAM_STR);
+                $st->bindValue(':selling_total', $resale->getSellingTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_unitary', $resale->getResultUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':result_total', $resale->getResultTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_cm', $resale->getResultCm(), PDO::PARAM_STR);
+                $st->bindValue(':status', $resale->getStatus(), PDO::PARAM_STR);
+                $st->bindValue(':registered_at', $resale->getRegisteredAt(), PDO::PARAM_STR);
+                $st->bindValue(':updated_at', $resale->getUpdatedAt(), PDO::PARAM_STR);
                 $st->execute();
             } else {
-                // Update revenda existente
+                // Update resale existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_revenda SET id_kit = :id_kit, quantity = :quantity, quantity_extra = :quantity_extra, cost_unitary = :cost_unitary, cost_freight_in = :cost_freight_in, cost_freight_in_percent = :cost_freight_in_percent, cost_taxes = :cost_taxes, cost_extra = :cost_extra, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_freight_out = :selling_freight_out, selling_freight_out_percent = :selling_freight_out_percent, selling_taxes = :selling_taxes, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
+                    "UPDATE project_resale SET id_kit = :id_kit, quantity = :quantity, quantity_extra = :quantity_extra, cost_unitary = :cost_unitary, cost_freight_in = :cost_freight_in, cost_freight_in_percent = :cost_freight_in_percent, cost_taxes = :cost_taxes, cost_extra = :cost_extra, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_freight_out = :selling_freight_out, selling_freight_out_percent = :selling_freight_out_percent, selling_taxes = :selling_taxes, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
                      WHERE id = :id"
                 );
-                $st->bindValue(':id', $revenda->getId(), PDO::PARAM_INT);
-                $st->bindValue(':id_kit', $revenda->getIdKit(), PDO::PARAM_INT);
-                $st->bindValue(':quantity', $revenda->getQuantity(), PDO::PARAM_INT);
-                $st->bindValue(':quantity_extra', $revenda->getQuantityExtra(), PDO::PARAM_INT);
-                $st->bindValue(':cost_unitary', $revenda->getCostUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':cost_freight_in', $revenda->getCostFreightIn(), PDO::PARAM_STR);
-                $st->bindValue(':cost_freight_in_percent', $revenda->getCostFreightInPercent(), PDO::PARAM_STR);
-                $st->bindValue(':cost_taxes', $revenda->getCostTaxes(), PDO::PARAM_STR);
-                $st->bindValue(':cost_extra', $revenda->getCostExtra(), PDO::PARAM_STR);
-                $st->bindValue(':cost_total', $revenda->getCostTotal(), PDO::PARAM_STR);
-                $st->bindValue(':selling_unitary', $revenda->getSellingUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':selling_freight_out', $revenda->getSellingFreightOut(), PDO::PARAM_STR);
-                $st->bindValue(':selling_freight_out_percent', $revenda->getSellingFreightOutPercent(), PDO::PARAM_STR);
-                $st->bindValue(':selling_taxes', $revenda->getSellingTaxes(), PDO::PARAM_STR);
-                $st->bindValue(':selling_total', $revenda->getSellingTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_unitary', $revenda->getResultUnitary(), PDO::PARAM_STR);
-                $st->bindValue(':result_total', $revenda->getResultTotal(), PDO::PARAM_STR);
-                $st->bindValue(':result_cm', $revenda->getResultCm(), PDO::PARAM_STR);
-                $st->bindValue(':status', $revenda->getStatus(), PDO::PARAM_STR);
+                $st->bindValue(':id', $resale->getId(), PDO::PARAM_INT);
+                $st->bindValue(':id_kit', $resale->getIdKit(), PDO::PARAM_INT);
+                $st->bindValue(':quantity', $resale->getQuantity(), PDO::PARAM_INT);
+                $st->bindValue(':quantity_extra', $resale->getQuantityExtra(), PDO::PARAM_INT);
+                $st->bindValue(':cost_unitary', $resale->getCostUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':cost_freight_in', $resale->getCostFreightIn(), PDO::PARAM_STR);
+                $st->bindValue(':cost_freight_in_percent', $resale->getCostFreightInPercent(), PDO::PARAM_STR);
+                $st->bindValue(':cost_taxes', $resale->getCostTaxes(), PDO::PARAM_STR);
+                $st->bindValue(':cost_extra', $resale->getCostExtra(), PDO::PARAM_STR);
+                $st->bindValue(':cost_total', $resale->getCostTotal(), PDO::PARAM_STR);
+                $st->bindValue(':selling_unitary', $resale->getSellingUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':selling_freight_out', $resale->getSellingFreightOut(), PDO::PARAM_STR);
+                $st->bindValue(':selling_freight_out_percent', $resale->getSellingFreightOutPercent(), PDO::PARAM_STR);
+                $st->bindValue(':selling_taxes', $resale->getSellingTaxes(), PDO::PARAM_STR);
+                $st->bindValue(':selling_total', $resale->getSellingTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_unitary', $resale->getResultUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':result_total', $resale->getResultTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_cm', $resale->getResultCm(), PDO::PARAM_STR);
+                $st->bindValue(':status', $resale->getStatus(), PDO::PARAM_STR);
                 $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
                 $st->execute();
             }
@@ -990,12 +1054,12 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($extraCost->id() === null) {
                 // Insert novo custo extra
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_cost_extra (id_kit, id_manuseio, id_revenda, description, cost, registered_at, updated_at)
-                     VALUES (:id_kit, :id_manuseio, :id_revenda, :description, :cost, :registered_at, :updated_at)"
+                    "INSERT INTO project_cost_extra (id_kit, id_handling, id_resale, description, cost, registered_at, updated_at)
+                     VALUES (:id_kit, :id_handling, :id_resale, :description, :cost, :registered_at, :updated_at)"
                 );
                 $st->bindValue(':id_kit', $extraCost->idKit(), PDO::PARAM_INT);
-                $st->bindValue(':id_manuseio', $extraCost->idManuseio(), PDO::PARAM_INT);
-                $st->bindValue(':id_revenda', $extraCost->idRevenda(), PDO::PARAM_INT);
+                $st->bindValue(':id_handling', $extraCost->idHandling(), PDO::PARAM_INT);
+                $st->bindValue(':id_resale', $extraCost->idResale(), PDO::PARAM_INT);
                 $st->bindValue(':description', $extraCost->description(), PDO::PARAM_STR);
                 $st->bindValue(':cost', $extraCost->cost(), PDO::PARAM_STR);
                 $st->bindValue(':registered_at', $extraCost->registeredAt(), PDO::PARAM_STR);
@@ -1004,15 +1068,125 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             } else {
                 // Update custo extra existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_cost_extra SET id_kit = :id_kit, id_manuseio = :id_manuseio, id_revenda = :id_revenda, description = :description, cost = :cost, updated_at = :updated_at
+                    "UPDATE project_cost_extra SET id_kit = :id_kit, id_handling = :id_handling, id_resale = :id_resale, description = :description, cost = :cost, updated_at = :updated_at
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $extraCost->id(), PDO::PARAM_INT);
                 $st->bindValue(':id_kit', $extraCost->idKit(), PDO::PARAM_INT);
-                $st->bindValue(':id_manuseio', $extraCost->idManuseio(), PDO::PARAM_INT);
-                $st->bindValue(':id_revenda', $extraCost->idRevenda(), PDO::PARAM_INT);
+                $st->bindValue(':id_handling', $extraCost->idHandling(), PDO::PARAM_INT);
+                $st->bindValue(':id_resale', $extraCost->idResale(), PDO::PARAM_INT);
                 $st->bindValue(':description', $extraCost->description(), PDO::PARAM_STR);
                 $st->bindValue(':cost', $extraCost->cost(), PDO::PARAM_STR);
+                $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
+                $st->execute();
+            }
+        }
+    }
+
+    /** Salva handlings do projeto. */
+    private function saveHandlings(array $handlings, int $projectId): void
+    {
+        foreach ($handlings as $handling) {
+            if ($handling->id() === null) {
+                // Insert novo handling
+                $st = $this->pdo->prepare(
+                    "INSERT INTO project_handling (id_project, id_kit, description, quantity, cost_labour, cost_unitary, cost_extra, cost_total, selling_unitary, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
+                     VALUES (:id_project, :id_kit, :description, :quantity, :cost_labour, :cost_unitary, :cost_extra, :cost_total, :selling_unitary, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updated_at)"
+                );
+                $st->bindValue(':id_project', $projectId, PDO::PARAM_INT);
+                $st->bindValue(':id_kit', $handling->idKit(), PDO::PARAM_INT);
+                $st->bindValue(':description', $handling->description(), PDO::PARAM_STR);
+                $st->bindValue(':quantity', $handling->quantity(), PDO::PARAM_INT);
+                $st->bindValue(':cost_labour', $handling->costLabour(), PDO::PARAM_STR);
+                $st->bindValue(':cost_unitary', $handling->costUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':cost_extra', $handling->costExtra(), PDO::PARAM_STR);
+                $st->bindValue(':cost_total', $handling->costTotal(), PDO::PARAM_STR);
+                $st->bindValue(':selling_unitary', $handling->sellingUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':selling_total', $handling->sellingTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_unitary', $handling->resultUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':result_total', $handling->resultTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_cm', $handling->resultCm(), PDO::PARAM_STR);
+                $st->bindValue(':status', $handling->status(), PDO::PARAM_STR);
+                $st->bindValue(':registered_at', $handling->registeredAt(), PDO::PARAM_STR);
+                $st->bindValue(':updated_at', $handling->updatedAt(), PDO::PARAM_STR);
+                $st->execute();
+            } else {
+                // Update handling existente
+                $st = $this->pdo->prepare(
+                    "UPDATE project_handling SET id_kit = :id_kit, description = :description, quantity = :quantity, cost_labour = :cost_labour, cost_unitary = :cost_unitary, cost_extra = :cost_extra, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
+                     WHERE id = :id"
+                );
+                $st->bindValue(':id', $handling->id(), PDO::PARAM_INT);
+                $st->bindValue(':id_kit', $handling->idKit(), PDO::PARAM_INT);
+                $st->bindValue(':description', $handling->description(), PDO::PARAM_STR);
+                $st->bindValue(':quantity', $handling->quantity(), PDO::PARAM_INT);
+                $st->bindValue(':cost_labour', $handling->costLabour(), PDO::PARAM_STR);
+                $st->bindValue(':cost_unitary', $handling->costUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':cost_extra', $handling->costExtra(), PDO::PARAM_STR);
+                $st->bindValue(':cost_total', $handling->costTotal(), PDO::PARAM_STR);
+                $st->bindValue(':selling_unitary', $handling->sellingUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':selling_total', $handling->sellingTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_unitary', $handling->resultUnitary(), PDO::PARAM_STR);
+                $st->bindValue(':result_total', $handling->resultTotal(), PDO::PARAM_STR);
+                $st->bindValue(':result_cm', $handling->resultCm(), PDO::PARAM_STR);
+                $st->bindValue(':status', $handling->status(), PDO::PARAM_STR);
+                $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
+                $st->execute();
+            }
+        }
+    }
+
+    /** Salva freights do projeto. */
+    private function saveFreights(array $freights, int $projectId): void
+    {
+        foreach ($freights as $freight) {
+            if ($freight->id() === null) {
+                // Insert novo freight
+                $st = $this->pdo->prepare(
+                    "INSERT INTO project_freight (id_project, id_logistics, id_resale, description, origin_city, origin_state, origin_zip, destination_city, destination_state, destination_zip, cargo_description, cargo_height, cargo_width, cargo_depth, cargo_weight, cost_freight, registered_at, updated_at)
+                     VALUES (:id_project, :id_logistics, :id_resale, :description, :origin_city, :origin_state, :origin_zip, :destination_city, :destination_state, :destination_zip, :cargo_description, :cargo_height, :cargo_width, :cargo_depth, :cargo_weight, :cost_freight, :registered_at, :updated_at)"
+                );
+                $st->bindValue(':id_project', $projectId, PDO::PARAM_INT);
+                $st->bindValue(':id_logistics', $freight->idLogistics(), PDO::PARAM_INT);
+                $st->bindValue(':id_resale', $freight->idResale(), PDO::PARAM_INT);
+                $st->bindValue(':description', $freight->description(), PDO::PARAM_STR);
+                $st->bindValue(':origin_city', $freight->originCity(), PDO::PARAM_STR);
+                $st->bindValue(':origin_state', $freight->originState(), PDO::PARAM_STR);
+                $st->bindValue(':origin_zip', $freight->originZip(), PDO::PARAM_STR);
+                $st->bindValue(':destination_city', $freight->destinationCity(), PDO::PARAM_STR);
+                $st->bindValue(':destination_state', $freight->destinationState(), PDO::PARAM_STR);
+                $st->bindValue(':destination_zip', $freight->destinationZip(), PDO::PARAM_STR);
+                $st->bindValue(':cargo_description', $freight->cargoDescription(), PDO::PARAM_STR);
+                $st->bindValue(':cargo_height', $freight->cargoHeight());
+                $st->bindValue(':cargo_width', $freight->cargoWidth());
+                $st->bindValue(':cargo_depth', $freight->cargoDepth());
+                $st->bindValue(':cargo_weight', $freight->cargoWeight());
+                $st->bindValue(':cost_freight', $freight->costFreight());
+                $st->bindValue(':registered_at', $freight->registeredAt(), PDO::PARAM_STR);
+                $st->bindValue(':updated_at', $freight->updatedAt(), PDO::PARAM_STR);
+                $st->execute();
+            } else {
+                // Update freight existente
+                $st = $this->pdo->prepare(
+                    "UPDATE project_freight SET id_logistics = :id_logistics, id_resale = :id_resale, description = :description, origin_city = :origin_city, origin_state = :origin_state, origin_zip = :origin_zip, destination_city = :destination_city, destination_state = :destination_state, destination_zip = :destination_zip, cargo_description = :cargo_description, cargo_height = :cargo_height, cargo_width = :cargo_width, cargo_depth = :cargo_depth, cargo_weight = :cargo_weight, cost_freight = :cost_freight, updated_at = :updated_at
+                     WHERE id = :id"
+                );
+                $st->bindValue(':id', $freight->id(), PDO::PARAM_INT);
+                $st->bindValue(':id_logistics', $freight->idLogistics(), PDO::PARAM_INT);
+                $st->bindValue(':id_resale', $freight->idResale(), PDO::PARAM_INT);
+                $st->bindValue(':description', $freight->description(), PDO::PARAM_STR);
+                $st->bindValue(':origin_city', $freight->originCity(), PDO::PARAM_STR);
+                $st->bindValue(':origin_state', $freight->originState(), PDO::PARAM_STR);
+                $st->bindValue(':origin_zip', $freight->originZip(), PDO::PARAM_STR);
+                $st->bindValue(':destination_city', $freight->destinationCity(), PDO::PARAM_STR);
+                $st->bindValue(':destination_state', $freight->destinationState(), PDO::PARAM_STR);
+                $st->bindValue(':destination_zip', $freight->destinationZip(), PDO::PARAM_STR);
+                $st->bindValue(':cargo_description', $freight->cargoDescription(), PDO::PARAM_STR);
+                $st->bindValue(':cargo_height', $freight->cargoHeight());
+                $st->bindValue(':cargo_width', $freight->cargoWidth());
+                $st->bindValue(':cargo_depth', $freight->cargoDepth());
+                $st->bindValue(':cargo_weight', $freight->cargoWeight());
+                $st->bindValue(':cost_freight', $freight->costFreight());
                 $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
                 $st->execute();
             }

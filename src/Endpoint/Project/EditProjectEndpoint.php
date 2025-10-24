@@ -24,7 +24,7 @@ final class EditProjectEndpoint
 
         // Obter dados da requisição
         $request = JsonBodyParser::fromRequest();
-        
+
         // Campo obrigatório para identificar o projeto
         $uuid = $request['uuid'] ?? null;
 
@@ -42,30 +42,34 @@ final class EditProjectEndpoint
 
         // Extrair arrays de componentes opcionais do payload
         $kits = $request['kits'] ?? [];
-        $manuseios = $request['manuseios'] ?? [];
-        $logisticas = $request['logisticas'] ?? [];
+        $listHandling = $request['listHandling'] ?? [];
+        $listLogistcs = $request['listLogistcs'] ?? [];
         $bvovers = $request['bvovers'] ?? [];
-        $revendas = $request['revendas'] ?? [];
+        $listResale = $request['listResale'] ?? [];
+
+        $freights = $request['freights'] ?? [];
 
         // Log de auditoria para componentes recebidos
         $this->audit->info('Componentes recebidos para edição', 'Processando componentes do projeto', null, null, __FILE__, __LINE__, [
             'phase' => 'components_processing',
             'endpoint' => self::class,
             'kits_count' => count($kits),
-            'manuseios_count' => count($manuseios),
-            'logisticas_count' => count($logisticas),
+            'listHandling_count' => count($listHandling),
+            'listLogistcs_count' => count($listLogistcs),
             'bvovers_count' => count($bvovers),
-            'revendas_count' => count($revendas)
+            'listResale_count' => count($listResale),
+
+            'freights_count' => count($freights)
         ]);
 
         // Verificar se pelo menos um campo foi fornecido para edição
-        if (!$name && !$description && !$status && !$idCustomer && empty($kits) && empty($manuseios) && empty($logisticas) && empty($bvovers) && empty($revendas)) {
+        if (!$name && !$description && !$status && !$idCustomer && empty($kits) && empty($listHandling) && empty($listLogistcs) && empty($bvovers) && empty($listResale) && empty($handlings) && empty($freights)) {
             $this->audit->warning('Nenhum campo para edição', 'Pelo menos um campo deve ser fornecido para edição', null, null, __FILE__, __LINE__, ['phase' => 'validation', 'endpoint' => self::class]);
-            throw new MissingFieldException('Pelo menos um campo deve ser fornecido para edição: name, description, status, idCustomer ou componentes (kits, manuseios, logisticas, bvovers, revendas)');
+            throw new MissingFieldException('Pelo menos um campo deve ser fornecido para edição: name, description, status, idCustomer ou componentes (kits, listHandling, listLogistcs, bvovers, listResale, handlings, freights)');
         }
 
         // Editar projeto usando o ProjectService com componentes
-        $result = $this->projectService->editProject($uuid, $name, $description, $status, $idCustomer, $kits, $manuseios, $logisticas, $bvovers, $revendas);
+        $result = $this->projectService->editProject($uuid, $name, $description, $status, $idCustomer, $kits, $listHandling, $listLogistcs, $bvovers, $listResale, $freights);
 
         // Buscar projeto completo com coleções hidratadas
         $projectWithCollections = $this->projectService->findProject($result->uuid);

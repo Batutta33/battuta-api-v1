@@ -10,10 +10,11 @@ use Battuta\Api\Domain\Project\VO\Name as ProjectName;
 use Battuta\Api\Domain\Project\VO\Description as ProjectDescription;
 use Battuta\Api\Domain\Project\VO\Status as ProjectStatus;
 use Battuta\Api\Domain\Project\Model\ProjectKit;
-use Battuta\Api\Domain\Project\Model\ProjectManuseio;
-use Battuta\Api\Domain\Project\Model\ProjectLogistica;
+use Battuta\Api\Domain\Project\Model\ProjectHandling;
+use Battuta\Api\Domain\Project\Model\ProjectLogistcs;
 use Battuta\Api\Domain\Project\Model\ProjectBvover;
-use Battuta\Api\Domain\Project\Model\ProjectRevenda;
+use Battuta\Api\Domain\Project\Model\ProjectResale;
+use Battuta\Api\Domain\Project\Model\ProjectFreight;
 use Battuta\Api\Application\Project\DTO\CreateProjectOK;
 use Battuta\Api\Application\Project\DTO\EditProjectOK;
 use Battuta\Api\Application\Shared\Contracts\ClockPort;
@@ -38,10 +39,12 @@ final class ProjectService
      * @param int|null $idCustomer ID do cliente (opcional)
      * @param string|null $status Status inicial (padrão: PENDING)
      * @param array $kits Array de dados para criação de kits (opcional)
-     * @param array $manuseios Array de dados para criação de manuseios (opcional)
-     * @param array $logisticas Array de dados para criação de logísticas (opcional)
+     * @param array $listHandling Array de dados para criação de listHandling (opcional)
+     * @param array $listLogistcs Array de dados para criação de logísticas (opcional)
      * @param array $bvovers Array de dados para criação de bvovers (opcional)
-     * @param array $revendas Array de dados para criação de revendas (opcional)
+     * @param array $listResale Array de dados para criação de listResale (opcional)
+     * @param array $handlings Array de dados para criação de handlings (opcional)
+     * @param array $freights Array de dados para criação de freights (opcional)
      * @return CreateProjectOK Dados do projeto criado
      */
     public function createProject(
@@ -50,10 +53,12 @@ final class ProjectService
         ?int $idCustomer = null,
         ?string $status = null,
         array $kits = [],
-        array $manuseios = [],
-        array $logisticas = [],
+        array $listHandling = [],
+        array $listLogistcs = [],
         array $bvovers = [],
-        array $revendas = []
+        array $listResale = [],
+        array $handlings = [],
+        array $freights = []
     ): CreateProjectOK {
         // Criar Value Objects
         $projectName = ProjectName::fromString($name);
@@ -72,7 +77,7 @@ final class ProjectService
         $this->projectRepository->save($project);
 
         // Criar e adicionar componentes se fornecidos
-        $this->addComponentsToProject($project, $kits, $manuseios, $logisticas, $bvovers, $revendas);
+        $this->addComponentsToProject($project, $kits, $listHandling, $listLogistcs, $bvovers, $listResale, $handlings, $freights);
 
         return new CreateProjectOK(
             uuid: $project->uuid()->value(),
@@ -93,7 +98,7 @@ final class ProjectService
     public function listProjects(?ProjectFilter $filter = null): array
     {
         $projects = $this->projectRepository->list($filter);
-        
+
         $result = [];
         foreach ($projects as $project) {
             $result[] = [
@@ -106,11 +111,13 @@ final class ProjectService
                 'registeredAt' => $project->registeredAt(),
                 'updatedAt' => $project->updatedAt(),
                 'kits' => $this->serializeCollection($project->kits()),
-                'manuseios' => $this->serializeCollection($project->manuseios()),
-                'logisticas' => $this->serializeCollection($project->logisticas()),
+                'listHandling' => $this->serializeCollection($project->listHandling()),
+                'listLogistcs' => $this->serializeCollection($project->listLogistcs()),
                 'bvovers' => $this->serializeCollection($project->bvovers()),
-                'revendas' => $this->serializeCollection($project->revendas()),
-                'extraCosts' => $this->serializeCollection($project->extraCosts())
+                'listResale' => $this->serializeCollection($project->listResale()),
+                'extraCosts' => $this->serializeCollection($project->extraCosts()),
+                'handlings' => $this->serializeCollection($project->handlings()),
+                'freights' => $this->serializeCollection($project->freights())
             ];
         }
 
@@ -126,10 +133,12 @@ final class ProjectService
      * @param string|null $status Novo status (opcional)
      * @param int|null $idCustomer Novo ID do cliente (opcional)
      * @param array $kits Array de dados para atualização de kits (opcional)
-     * @param array $manuseios Array de dados para atualização de manuseios (opcional)
-     * @param array $logisticas Array de dados para atualização de logísticas (opcional)
+     * @param array $listHandling Array de dados para atualização de listHandling (opcional)
+     * @param array $listLogistcs Array de dados para atualização de logísticas (opcional)
      * @param array $bvovers Array de dados para atualização de bvovers (opcional)
-     * @param array $revendas Array de dados para atualização de revendas (opcional)
+     * @param array $listResale Array de dados para atualização de listResale (opcional)
+     * @param array $handlings Array de dados para atualização de handlings (opcional)
+     * @param array $freights Array de dados para atualização de freights (opcional)
      * @return EditProjectOK Dados do projeto editado
      * @throws ApplicationException Se projeto não encontrado
      */
@@ -140,10 +149,12 @@ final class ProjectService
         ?string $status = null,
         ?int $idCustomer = null,
         array $kits = [],
-        array $manuseios = [],
-        array $logisticas = [],
+        array $listHandling = [],
+        array $listLogistcs = [],
         array $bvovers = [],
-        array $revendas = []
+        array $listResale = [],
+        array $handlings = [],
+        array $freights = []
     ): EditProjectOK {
         // Buscar projeto
         $project = $this->projectRepository->findByIdentifier($identifier);
@@ -177,7 +188,7 @@ final class ProjectService
         $this->projectRepository->save($project);
 
         // Atualizar componentes se fornecidos
-        $this->updateComponentsInProject($project, $kits, $manuseios, $logisticas, $bvovers, $revendas);
+        $this->updateComponentsInProject($project, $kits, $listHandling, $listLogistcs, $bvovers, $listResale, $handlings, $freights);
 
         return new EditProjectOK(
             uuid: $project->uuid()->value(),
@@ -198,7 +209,7 @@ final class ProjectService
     public function findProject(string $identifier): ?array
     {
         $project = $this->projectRepository->findByIdentifier($identifier);
-        
+
         if (!$project) {
             return null;
         }
@@ -213,10 +224,10 @@ final class ProjectService
             'registeredAt' => $project->registeredAt(),
             'updatedAt' => $project->updatedAt(),
             'kits' => $this->serializeCollection($project->kits()),
-            'manuseios' => $this->serializeCollection($project->manuseios()),
-            'logisticas' => $this->serializeCollection($project->logisticas()),
+            'listHandling' => $this->serializeCollection($project->listHandling()),
+            'listLogistcs' => $this->serializeCollection($project->listLogistcs()),
             'bvovers' => $this->serializeCollection($project->bvovers()),
-            'revendas' => $this->serializeCollection($project->revendas()),
+            'listResale' => $this->serializeCollection($project->listResale()),
             'extraCosts' => $this->serializeCollection($project->extraCosts())
         ];
     }
@@ -226,18 +237,22 @@ final class ProjectService
      *
      * @param Project $project Projeto criado
      * @param array $kits Dados dos kits
-     * @param array $manuseios Dados dos manuseios
-     * @param array $logisticas Dados das logísticas
+     * @param array $listHandling Dados dos listHandling
+     * @param array $listLogistcs Dados das logísticas
      * @param array $bvovers Dados dos bvovers
-     * @param array $revendas Dados das revendas
+     * @param array $listResale Dados das listResale
+     * @param array $handlings Dados dos handlings
+     * @param array $freights Dados dos freights
      */
     private function addComponentsToProject(
         Project $project,
         array $kits,
-        array $manuseios,
-        array $logisticas,
+        array $listHandling,
+        array $listLogistcs,
         array $bvovers,
-        array $revendas
+        array $listResale,
+        array $handlings,
+        array $freights
     ): void {
         $projectId = $project->id();
         $componentsToAdd = [];
@@ -257,46 +272,46 @@ final class ProjectService
             $componentsToAdd['kits'][] = $kit;
         }
 
-        // Criar manuseios
-        foreach ($manuseios as $manuseioData) {
-            $manuseio = ProjectManuseio::create(
+        // Criar listHandling
+        foreach ($listHandling as $handlingData) {
+            $handling = ProjectHandling::create(
                 $projectId,
-                $manuseioData['idKit'] ?? null,
-                $manuseioData['description'] ?? null,
-                $manuseioData['quantity'] ?? null,
-                $manuseioData['costLabour'] ?? null,
-                $manuseioData['costUnitary'] ?? null,
-                $manuseioData['costExtra'] ?? null,
-                $manuseioData['sellingUnitary'] ?? null,
-                $manuseioData['status'] ?? ProjectManuseio::STATUS_PENDING
+                $handlingData['idKit'] ?? null,
+                $handlingData['description'] ?? null,
+                $handlingData['quantity'] ?? null,
+                $handlingData['costLabour'] ?? null,
+                $handlingData['costUnitary'] ?? null,
+                $handlingData['costExtra'] ?? null,
+                $handlingData['sellingUnitary'] ?? null,
+                $handlingData['status'] ?? ProjectHandling::STATUS_PENDING
             );
-            $componentsToAdd['manuseios'][] = $manuseio;
+            $componentsToAdd['listHandling'][] = $handling;
         }
 
         // Criar logísticas
-        foreach ($logisticas as $logisticaData) {
-            $logistica = ProjectLogistica::create(
+        foreach ($listLogistcs as $logistcsData) {
+            $logistcs = ProjectLogistcs::create(
                 $projectId,
-                $logisticaData['idKit'] ?? null,
-                $logisticaData['description'] ?? null,
-                $logisticaData['originCity'] ?? null,
-                $logisticaData['originState'] ?? null,
-                $logisticaData['destinationCity'] ?? null,
-                $logisticaData['destinationState'] ?? null,
-                $logisticaData['cargoDescription'] ?? null,
-                $logisticaData['cargoHeight'] ?? null,
-                $logisticaData['cargoWidth'] ?? null,
-                $logisticaData['cargoDepth'] ?? null,
-                $logisticaData['cargoWeight'] ?? null,
-                $logisticaData['costFreight'] ?? null,
-                $logisticaData['sellingFreight'] ?? null,
-                $logisticaData['markupPercent'] ?? null,
-                $logisticaData['resultUnitary'] ?? null,
-                $logisticaData['resultTotal'] ?? null,
-                $logisticaData['resultCm'] ?? null,
-                $logisticaData['status'] ?? 'PENDING'
+                $logistcsData['idKit'] ?? null,
+                $logistcsData['description'] ?? null,
+                $logistcsData['originCity'] ?? null,
+                $logistcsData['originState'] ?? null,
+                $logistcsData['destinationCity'] ?? null,
+                $logistcsData['destinationState'] ?? null,
+                $logistcsData['cargoDescription'] ?? null,
+                $logistcsData['cargoHeight'] ?? null,
+                $logistcsData['cargoWidth'] ?? null,
+                $logistcsData['cargoDepth'] ?? null,
+                $logistcsData['cargoWeight'] ?? null,
+                $logistcsData['costFreight'] ?? null,
+                $logistcsData['sellingFreight'] ?? null,
+                $logistcsData['markupPercent'] ?? null,
+                $logistcsData['resultUnitary'] ?? null,
+                $logistcsData['resultTotal'] ?? null,
+                $logistcsData['resultCm'] ?? null,
+                $logistcsData['status'] ?? 'PENDING'
             );
-            $componentsToAdd['logisticas'][] = $logistica;
+            $componentsToAdd['listLogistcs'][] = $logistcs;
         }
 
         // Criar bvovers
@@ -317,42 +332,87 @@ final class ProjectService
             $componentsToAdd['bvovers'][] = $bvover;
         }
 
-        // Criar revendas
-        foreach ($revendas as $revendaData) {
-            $revenda = ProjectRevenda::create(
+        // Criar listResale
+        foreach ($listResale as $resaleData) {
+            $resale = ProjectResale::create(
                 $projectId,
-                $revendaData['idKit'] ?? null,
-                $revendaData['quantity'] ?? null,
-                $revendaData['quantityExtra'] ?? null,
-                $revendaData['costUnitary'] ?? null,
-                $revendaData['costFreightIn'] ?? null,
-                $revendaData['costFreightInPercent'] ?? null,
-                $revendaData['costTaxes'] ?? null,
-                $revendaData['costExtra'] ?? null,
-                $revendaData['sellingUnitary'] ?? null,
-                $revendaData['sellingFreightOut'] ?? null,
-                $revendaData['sellingFreightOutPercent'] ?? null,
-                $revendaData['sellingTaxes'] ?? null,
-                $revendaData['status'] ?? ProjectRevenda::STATUS_PENDING
+                $resaleData['idKit'] ?? null,
+                $resaleData['quantity'] ?? null,
+                $resaleData['quantityExtra'] ?? null,
+                $resaleData['costUnitary'] ?? null,
+                $resaleData['costFreightIn'] ?? null,
+                $resaleData['costFreightInPercent'] ?? null,
+                $resaleData['costTaxes'] ?? null,
+                $resaleData['costExtra'] ?? null,
+                $resaleData['sellingUnitary'] ?? null,
+                $resaleData['sellingFreightOut'] ?? null,
+                $resaleData['sellingFreightOutPercent'] ?? null,
+                $resaleData['sellingTaxes'] ?? null,
+                $resaleData['status'] ?? ProjectResale::STATUS_PENDING
             );
-            $componentsToAdd['revendas'][] = $revenda;
+            $componentsToAdd['listResale'][] = $resale;
+        }
+
+        // Criar handlings
+        foreach ($handlings as $handlingData) {
+            $handling = ProjectHandling::create(
+                $projectId,
+                $handlingData['idKit'] ?? null,
+                $handlingData['description'] ?? null,
+                $handlingData['quantity'] ?? null,
+                $handlingData['costLabour'] ?? null,
+                $handlingData['costExtra'] ?? null,
+                $handlingData['costUnitary'] ?? null,
+                $handlingData['costTotal'] ?? null,
+                $handlingData['sellingUnitary'] ?? null,
+                $handlingData['sellingTotal'] ?? null,
+                $handlingData['status'] ?? ProjectHandling::STATUS_PENDING
+            );
+            $componentsToAdd['handlings'][] = $handling;
+        }
+
+        // Criar freights
+        foreach ($freights as $freightData) {
+            $freight = ProjectFreight::create(
+                $projectId,
+                $freightData['idLogistics'] ?? null,
+                $freightData['idResale'] ?? null,
+                $freightData['originCity'] ?? null,
+                $freightData['originState'] ?? null,
+                $freightData['destinationCity'] ?? null,
+                $freightData['destinationState'] ?? null,
+                $freightData['cargoDescription'] ?? null,
+                $freightData['cargoHeight'] ?? null,
+                $freightData['cargoWidth'] ?? null,
+                $freightData['cargoDepth'] ?? null,
+                $freightData['cargoWeight'] ?? null,
+                $freightData['costFreight'] ?? null,
+                $freightData['status'] ?? ProjectFreight::STATUS_PENDING
+            );
+            $componentsToAdd['freights'][] = $freight;
         }
 
         // Adicionar componentes ao projeto
         if (!empty($componentsToAdd['kits'])) {
             $project->setKits($componentsToAdd['kits']);
         }
-        if (!empty($componentsToAdd['manuseios'])) {
-            $project->setManuseios($componentsToAdd['manuseios']);
+        if (!empty($componentsToAdd['listHandling'])) {
+            $project->setListHandling($componentsToAdd['listHandling']);
         }
-        if (!empty($componentsToAdd['logisticas'])) {
-            $project->setLogisticas($componentsToAdd['logisticas']);
+        if (!empty($componentsToAdd['listLogistcs'])) {
+            $project->setlistLogistcs($componentsToAdd['listLogistcs']);
         }
         if (!empty($componentsToAdd['bvovers'])) {
             $project->setBvovers($componentsToAdd['bvovers']);
         }
-        if (!empty($componentsToAdd['revendas'])) {
-            $project->setRevendas($componentsToAdd['revendas']);
+        if (!empty($componentsToAdd['listResale'])) {
+            $project->setListResale($componentsToAdd['listResale']);
+        }
+        if (!empty($componentsToAdd['handlings'])) {
+            $project->setHandlings($componentsToAdd['handlings']);
+        }
+        if (!empty($componentsToAdd['freights'])) {
+            $project->setFreights($componentsToAdd['freights']);
         }
 
         // Persistir o projeto com os componentes
@@ -366,21 +426,25 @@ final class ProjectService
      *
      * @param Project $project Projeto a ser atualizado
      * @param array $kits Dados dos kits
-     * @param array $manuseios Dados dos manuseios
-     * @param array $logisticas Dados das logísticas
+     * @param array $listHandling Dados dos listHandling
+     * @param array $listLogistcs Dados das logísticas
      * @param array $bvovers Dados dos bvovers
-     * @param array $revendas Dados das revendas
+     * @param array $listResale Dados das listResale
+     * @param array $handlings Dados dos handlings
+     * @param array $freights Dados dos freights
      */
     private function updateComponentsInProject(
         Project $project,
         array $kits,
-        array $manuseios,
-        array $logisticas,
+        array $listHandling,
+        array $listLogistcs,
         array $bvovers,
-        array $revendas
+        array $listResale,
+        array $handlings,
+        array $freights
     ): void {
         // Se não há componentes para atualizar, não faz nada
-        if (empty($kits) && empty($manuseios) && empty($logisticas) && empty($bvovers) && empty($revendas)) {
+        if (empty($kits) && empty($listHandling) && empty($listLogistcs) && empty($bvovers) && empty($listResale) && empty($handlings) && empty($freights)) {
             return;
         }
 
@@ -404,39 +468,39 @@ final class ProjectService
             }
         }
 
-        // Criar novos manuseios (substitui os existentes)
-        if (!empty($manuseios)) {
-            foreach ($manuseios as $manuseioData) {
-                $manuseio = ProjectManuseio::create(
+        // Criar novos listHandling (substitui os existentes)
+        if (!empty($listHandling)) {
+            foreach ($listHandling as $handlingData) {
+                $handling = ProjectHandling::create(
                     $projectId,
-                    $manuseioData['idKit'] ?? null,
-                    $manuseioData['description'] ?? null,
-                    $manuseioData['quantity'] ?? null,
-                    $manuseioData['costLabour'] ?? null,
-                    $manuseioData['costUnitary'] ?? null,
-                    $manuseioData['costExtra'] ?? null,
-                    $manuseioData['sellingUnitary'] ?? null,
-                    $manuseioData['status'] ?? ProjectManuseio::STATUS_PENDING
+                    $handlingData['idKit'] ?? null,
+                    $handlingData['description'] ?? null,
+                    $handlingData['quantity'] ?? null,
+                    $handlingData['costLabour'] ?? null,
+                    $handlingData['costUnitary'] ?? null,
+                    $handlingData['costExtra'] ?? null,
+                    $handlingData['sellingUnitary'] ?? null,
+                    $handlingData['status'] ?? ProjectHandling::STATUS_PENDING
                 );
-                $componentsToUpdate['manuseios'][] = $manuseio;
+                $componentsToUpdate['listHandling'][] = $handling;
             }
         }
 
         // Criar novas logísticas (substitui as existentes)
-        if (!empty($logisticas)) {
-            foreach ($logisticas as $logisticaData) {
-                $logistica = ProjectLogistica::create(
+        if (!empty($listLogistcs)) {
+            foreach ($listLogistcs as $logistcsData) {
+                $logistcs = ProjectLogistcs::create(
                     $projectId,
-                    $logisticaData['idKit'] ?? null,
-                    $logisticaData['description'] ?? null,
-                    $logisticaData['quantity'] ?? null,
-                    $logisticaData['costLabour'] ?? null,
-                    $logisticaData['costUnitary'] ?? null,
-                    $logisticaData['costExtra'] ?? null,
-                    $logisticaData['sellingUnitary'] ?? null,
-                    $logisticaData['status'] ?? ProjectLogistica::STATUS_PENDING
+                    $logistcsData['idKit'] ?? null,
+                    $logistcsData['description'] ?? null,
+                    $logistcsData['quantity'] ?? null,
+                    $logistcsData['costLabour'] ?? null,
+                    $logistcsData['costUnitary'] ?? null,
+                    $logistcsData['costExtra'] ?? null,
+                    $logistcsData['sellingUnitary'] ?? null,
+                    $logistcsData['status'] ?? ProjectLogistcs::STATUS_PENDING
                 );
-                $componentsToUpdate['logisticas'][] = $logistica;
+                $componentsToUpdate['listLogistcs'][] = $logistcs;
             }
         }
 
@@ -458,21 +522,64 @@ final class ProjectService
             }
         }
 
-        // Criar novas revendas (substitui as existentes)
-        if (!empty($revendas)) {
-            foreach ($revendas as $revendaData) {
-                $revenda = ProjectRevenda::create(
+        // Criar novas listResale (substitui as existentes)
+        if (!empty($listResale)) {
+            foreach ($listResale as $resaleData) {
+                $resale = ProjectResale::create(
                     $projectId,
-                    $revendaData['idKit'] ?? null,
-                    $revendaData['description'] ?? null,
-                    $revendaData['quantity'] ?? null,
-                    $revendaData['costLabour'] ?? null,
-                    $revendaData['costUnitary'] ?? null,
-                    $revendaData['costExtra'] ?? null,
-                    $revendaData['sellingUnitary'] ?? null,
-                    $revendaData['status'] ?? ProjectRevenda::STATUS_PENDING
+                    $resaleData['idKit'] ?? null,
+                    $resaleData['description'] ?? null,
+                    $resaleData['quantity'] ?? null,
+                    $resaleData['costLabour'] ?? null,
+                    $resaleData['costUnitary'] ?? null,
+                    $resaleData['costExtra'] ?? null,
+                    $resaleData['sellingUnitary'] ?? null,
+                    $resaleData['status'] ?? ProjectResale::STATUS_PENDING
                 );
-                $componentsToUpdate['revendas'][] = $revenda;
+                $componentsToUpdate['listResale'][] = $resale;
+            }
+        }
+
+        // Criar novos handlings (substitui os existentes)
+        if (!empty($handlings)) {
+            foreach ($handlings as $handlingData) {
+                $handling = ProjectHandling::create(
+                    $projectId,
+                    $handlingData['idKit'] ?? null,
+                    $handlingData['description'] ?? null,
+                    $handlingData['quantity'] ?? null,
+                    $handlingData['costLabour'] ?? null,
+                    $handlingData['costExtra'] ?? null,
+                    $handlingData['costUnitary'] ?? null,
+                    $handlingData['costTotal'] ?? null,
+                    $handlingData['sellingUnitary'] ?? null,
+                    $handlingData['sellingTotal'] ?? null,
+                    $handlingData['status'] ?? ProjectHandling::STATUS_PENDING
+                );
+                $componentsToUpdate['handlings'][] = $handling;
+            }
+        }
+
+        // Criar novos freights (substitui os existentes)
+        if (!empty($freights)) {
+            foreach ($freights as $freightData) {
+                $freight = ProjectFreight::create(
+                    $projectId,
+                    $freightData['idLogistics'] ?? null,
+                    $freightData['idResale'] ?? null,
+                    $freightData['originCity'] ?? null,
+                    $freightData['originState'] ?? null,
+                    $freightData['destinationCity'] ?? null,
+                    $freightData['destinationState'] ?? null,
+                    $freightData['cargoDescription'] ?? null,
+                    $freightData['cargoHeight'] ?? null,
+                    $freightData['cargoWidth'] ?? null,
+                    $freightData['cargoDepth'] ?? null,
+                    $freightData['cargoWeight'] ?? null,
+                    $freightData['costFreight'] ?? null,
+                    $freightData['status'] ?? ProjectFreight::STATUS_PENDING
+                );
+                $componentsToUpdate['freights'][] = $freight;
             }
         }
 
@@ -480,17 +587,23 @@ final class ProjectService
         if (!empty($componentsToUpdate['kits'])) {
             $project->setKits($componentsToUpdate['kits']);
         }
-        if (!empty($componentsToUpdate['manuseios'])) {
-            $project->setManuseios($componentsToUpdate['manuseios']);
+        if (!empty($componentsToUpdate['listHandling'])) {
+            $project->setListHandling($componentsToUpdate['listHandling']);
         }
-        if (!empty($componentsToUpdate['logisticas'])) {
-            $project->setLogisticas($componentsToUpdate['logisticas']);
+        if (!empty($componentsToUpdate['listLogistcs'])) {
+            $project->setlistLogistcs($componentsToUpdate['listLogistcs']);
         }
         if (!empty($componentsToUpdate['bvovers'])) {
             $project->setBvovers($componentsToUpdate['bvovers']);
         }
-        if (!empty($componentsToUpdate['revendas'])) {
-            $project->setRevendas($componentsToUpdate['revendas']);
+        if (!empty($componentsToUpdate['listResale'])) {
+            $project->setListResale($componentsToUpdate['listResale']);
+        }
+        if (!empty($componentsToUpdate['handlings'])) {
+            $project->setHandlings($componentsToUpdate['handlings']);
+        }
+        if (!empty($componentsToUpdate['freights'])) {
+            $project->setFreights($componentsToUpdate['freights']);
         }
 
         // Persistir o projeto com os componentes atualizados

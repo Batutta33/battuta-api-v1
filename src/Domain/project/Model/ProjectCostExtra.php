@@ -9,10 +9,10 @@ final class ProjectCostExtra
     // ───────────────────────────────────────────────
     // Constantes de Type (ENUM)
     // ───────────────────────────────────────────────
-    
+
     public const TYPE_UNITARY = 'UNITARY';
     public const TYPE_GLOBAL = 'GLOBAL';
-    
+
     private const VALID_TYPES = [
         self::TYPE_UNITARY,
         self::TYPE_GLOBAL
@@ -21,15 +21,15 @@ final class ProjectCostExtra
     // ───────────────────────────────────────────────
     // Propriedades
     // ───────────────────────────────────────────────
-    
+
     /** @var int|null Identificador técnico (auto-incremento) */
     private ?int $id;
-    /** @var int|null Identificador da revenda associada (FK opcional) */
-    private ?int $idRevenda;
+    /** @var int|null Identificador da resale associada (FK opcional) */
+    private ?int $idResale;
     /** @var int|null Identificador do kit associado (FK opcional) */
     private ?int $idKit;
-    /** @var int|null Identificador do manuseio associado (FK opcional) */
-    private ?int $idManuseio;
+    /** @var int|null Identificador do handling associado (FK opcional) */
+    private ?int $idHandling;
     /** @var string|null Tipo do custo extra (enum: UNITARY, GLOBAL) */
     private ?string $type;
     /** @var string Nome do custo extra */
@@ -46,9 +46,9 @@ final class ProjectCostExtra
      */
     private function __construct(
         ?int $id,
-        ?int $idRevenda,
+        ?int $idResale,
         ?int $idKit,
-        ?int $idManuseio,
+        ?int $idHandling,
         ?string $type,
         string $name,
         float $cost,
@@ -56,9 +56,9 @@ final class ProjectCostExtra
         ?string $updatedAt
     ) {
         $this->id = $id;
-        $this->idRevenda = $idRevenda;
+        $this->idResale = $idResale;
         $this->idKit = $idKit;
-        $this->idManuseio = $idManuseio;
+        $this->idHandling = $idHandling;
         $this->type = $type;
         $this->name = $name;
         $this->cost = $cost;
@@ -70,9 +70,9 @@ final class ProjectCostExtra
      * Fábrica para criação de novo custo extra.
      */
     public static function create(
-        ?int $idRevenda,
+        ?int $idResale,
         ?int $idKit,
-        ?int $idManuseio,
+        ?int $idHandling,
         ?string $type,
         string $name,
         float $cost
@@ -84,7 +84,7 @@ final class ProjectCostExtra
                 'EXTRA_COST_NAME_REQUIRED'
             );
         }
-        
+
         if ($cost < 0) {
             throw new DomainException(
                 'Custo deve ser não negativo',
@@ -99,9 +99,9 @@ final class ProjectCostExtra
 
         return new self(
             null,
-            $idRevenda,
+            $idResale,
             $idKit,
-            $idManuseio,
+            $idHandling,
             $type,
             trim($name),
             round($cost, 2),
@@ -115,9 +115,9 @@ final class ProjectCostExtra
      */
     public static function rehydrate(
         ?int $id,
-        ?int $idRevenda,
+        ?int $idResale,
         ?int $idKit,
-        ?int $idManuseio,
+        ?int $idHandling,
         ?string $type,
         string $name,
         float $cost,
@@ -126,9 +126,9 @@ final class ProjectCostExtra
     ): self {
         return new self(
             $id,
-            $idRevenda,
+            $idResale,
             $idKit,
-            $idManuseio,
+            $idHandling,
             $type,
             $name,
             $cost,
@@ -141,24 +141,51 @@ final class ProjectCostExtra
     // Getters
     // ───────────────────────────────────────────────
 
-    public function id(): ?int { return $this->id; }
-    public function idRevenda(): ?int { return $this->idRevenda; }
-    public function idKit(): ?int { return $this->idKit; }
-    public function idManuseio(): ?int { return $this->idManuseio; }
-    public function type(): ?string { return $this->type; }
-    public function name(): string { return $this->name; }
-    public function cost(): float { return $this->cost; }
-    public function registeredAt(): string { return $this->registeredAt; }
-    public function updatedAt(): ?string { return $this->updatedAt; }
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+    public function idResale(): ?int
+    {
+        return $this->idResale;
+    }
+    public function idKit(): ?int
+    {
+        return $this->idKit;
+    }
+    public function idHandling(): ?int
+    {
+        return $this->idHandling;
+    }
+    public function type(): ?string
+    {
+        return $this->type;
+    }
+    public function name(): string
+    {
+        return $this->name;
+    }
+    public function cost(): float
+    {
+        return $this->cost;
+    }
+    public function registeredAt(): string
+    {
+        return $this->registeredAt;
+    }
+    public function updatedAt(): ?string
+    {
+        return $this->updatedAt;
+    }
 
     // ───────────────────────────────────────────────
     // Comportamentos (mutações controladas)
     // ───────────────────────────────────────────────
 
-    /** Atualiza a associação com revenda. */
-    public function updateRevenda(?int $idRevenda): void
+    /** Atualiza a associação com resale. */
+    public function updateResale(?int $idResale): void
     {
-        $this->idRevenda = $idRevenda;
+        $this->idResale = $idResale;
         $this->touch();
     }
 
@@ -169,10 +196,10 @@ final class ProjectCostExtra
         $this->touch();
     }
 
-    /** Atualiza a associação com manuseio. */
-    public function updateManuseio(?int $idManuseio): void
+    /** Atualiza a associação com handling. */
+    public function updateHandling(?int $idHandling): void
     {
-        $this->idManuseio = $idManuseio;
+        $this->idHandling = $idHandling;
         $this->touch();
     }
 
@@ -252,9 +279,9 @@ final class ProjectCostExtra
     {
         return [
             'id' => $this->id,
-            'idRevenda' => $this->idRevenda,
+            'idResale' => $this->idResale,
             'idKit' => $this->idKit,
-            'idManuseio' => $this->idManuseio,
+            'idHandling' => $this->idHandling,
             'type' => $this->type,
             'name' => $this->name,
             'cost' => $this->cost,

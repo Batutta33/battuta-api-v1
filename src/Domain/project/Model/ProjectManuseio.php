@@ -1,21 +1,22 @@
 <?php
+
 namespace Battuta\Api\Domain\Project\Model;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
 /**
- * Aggregate Root: ProjectManuseio
+ * Aggregate Root: ProjectHandling
  *
- * Representa um item de **manuseio** vinculado a um projeto.
+ * Representa um item de **handling** vinculado a um projeto.
  *
- * O manuseio envolve atividades operacionais que possuem custo de mão de obra,
+ * O handling envolve atividades operacionais que possuem custo de mão de obra,
  * custo unitário, custo extra e valor de venda (selling).
  *
  * Responsabilidades:
  * - Garantir consistência entre custos, vendas e resultados.
  * - Manter invariantes de integridade (quantidade > 0, valores ≥ 0).
  * - Calcular automaticamente totais, margem de contribuição e resultados derivados.
- * - Controlar o status do workflow do manuseio.
+ * - Controlar o status do workflow do handling.
  *
  * Regras de domínio:
  * - `id_project` pode ser nullable (FK opcional).
@@ -25,7 +26,7 @@ use Battuta\Api\Domain\Shared\Exception\DomainException;
  * - Status deve ser um valor válido do enum.
  * - Margem de contribuição (result_cm) é calculada automaticamente.
  *
- * Mapeamento de schema (tabela `project_manuseio`):
+ * Mapeamento de schema (tabela `project_handling`):
  *   id, id_project, id_kit, description, quantity,
  *   cost_labour, cost_unitary, cost_extra, cost_total,
  *   selling_unitary, selling_total,
@@ -34,18 +35,18 @@ use Battuta\Api\Domain\Shared\Exception\DomainException;
  *
  * Observação: não conhece infraestrutura (sem SQL, ORM, etc.).
  */
-final class ProjectManuseio
+final class ProjectHandling
 {
     // ───────────────────────────────────────────────
     // Constantes de Status (ENUM)
     // ───────────────────────────────────────────────
-    
+
     public const STATUS_PENDING = 'pending';
     public const STATUS_IN_PROGRESS = 'in_progress';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELLED = 'cancelled';
     public const STATUS_URGENT = 'urgent';
-    
+
     private const VALID_STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_IN_PROGRESS,
@@ -57,14 +58,14 @@ final class ProjectManuseio
     // ───────────────────────────────────────────────
     // Propriedades
     // ───────────────────────────────────────────────
-    
+
     /** @var int|null Identificador técnico (auto-incremento) */
     private ?int $id;
     /** @var int|null Identificador do projeto associado (FK opcional) */
     private ?int $idProject;
     /** @var int|null Identificador do kit associado (FK opcional) */
     private ?int $idKit;
-    /** @var string|null Descrição textual do item de manuseio */
+    /** @var string|null Descrição textual do item de handling */
     private ?string $description;
     /** @var int|null Quantidade de unidades ou horas aplicadas */
     private ?int $quantity;
@@ -86,7 +87,7 @@ final class ProjectManuseio
     private ?float $resultTotal;
     /** @var float|null Margem de contribuição (result_cm) */
     private ?float $resultCm;
-    /** @var string Status do manuseio (enum) */
+    /** @var string Status do handling (enum) */
     private string $status;
     /** @var string Data/hora de registro da entidade */
     private string $registeredAt;
@@ -136,7 +137,7 @@ final class ProjectManuseio
     }
 
     /**
-     * Cria uma nova instância de manuseio de projeto.
+     * Cria uma nova instância de handling de projeto.
      *
      * Calcula automaticamente:
      * - costTotal = (costUnitary + costLabour + costExtra) * quantity
@@ -215,21 +216,21 @@ final class ProjectManuseio
                 'MANUSEIO_INVALID_SELLING_UNITARY'
             );
         }
-        
+
         self::validateStatus($status);
 
         $now = date('Y-m-d H:i:s');
-        
+
         // Cálculos automáticos (apenas se todos os valores necessários estiverem presentes)
         $costTotal = null;
         $sellingTotal = null;
         $resultUnitary = null;
         $resultTotal = null;
-        
+
         if ($quantity !== null && $costUnitary !== null && $costLabour !== null) {
             $totalCostBase = $costUnitary + $costLabour + ($costExtra ?? 0);
             $costTotal = round($totalCostBase * $quantity, 2);
-            
+
             if ($sellingUnitary !== null) {
                 $sellingTotal = round($sellingUnitary * $quantity, 2);
                 $resultUnitary = round($sellingUnitary - $totalCostBase, 2);
@@ -256,10 +257,10 @@ final class ProjectManuseio
             $now,
             null
         );
-        
+
         // Calcula automaticamente a margem de contribuição
         $instance->recalculateMargin();
-        
+
         return $instance;
     }
 
@@ -311,28 +312,79 @@ final class ProjectManuseio
     // Getters
     // ───────────────────────────────────────────────
 
-    public function id(): ?int { return $this->id; }
-    public function idProject(): ?int { return $this->idProject; }
-    public function idKit(): ?int { return $this->idKit; }
-    public function description(): ?string { return $this->description; }
-    public function quantity(): ?int { return $this->quantity; }
-    public function costLabour(): ?float { return $this->costLabour; }
-    public function costUnitary(): ?float { return $this->costUnitary; }
-    public function costExtra(): ?float { return $this->costExtra; }
-    public function costTotal(): ?float { return $this->costTotal; }
-    public function sellingUnitary(): ?float { return $this->sellingUnitary; }
-    public function sellingTotal(): ?float { return $this->sellingTotal; }
-    public function resultUnitary(): ?float { return $this->resultUnitary; }
-    public function resultTotal(): ?float { return $this->resultTotal; }
-    public function resultCm(): ?float { return $this->resultCm; }
-    public function status(): string { return $this->status; }
-    public function registeredAt(): string { return $this->registeredAt; }
-    public function updatedAt(): ?string { return $this->updatedAt; }
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+    public function idProject(): ?int
+    {
+        return $this->idProject;
+    }
+    public function idKit(): ?int
+    {
+        return $this->idKit;
+    }
+    public function description(): ?string
+    {
+        return $this->description;
+    }
+    public function quantity(): ?int
+    {
+        return $this->quantity;
+    }
+    public function costLabour(): ?float
+    {
+        return $this->costLabour;
+    }
+    public function costUnitary(): ?float
+    {
+        return $this->costUnitary;
+    }
+    public function costExtra(): ?float
+    {
+        return $this->costExtra;
+    }
+    public function costTotal(): ?float
+    {
+        return $this->costTotal;
+    }
+    public function sellingUnitary(): ?float
+    {
+        return $this->sellingUnitary;
+    }
+    public function sellingTotal(): ?float
+    {
+        return $this->sellingTotal;
+    }
+    public function resultUnitary(): ?float
+    {
+        return $this->resultUnitary;
+    }
+    public function resultTotal(): ?float
+    {
+        return $this->resultTotal;
+    }
+    public function resultCm(): ?float
+    {
+        return $this->resultCm;
+    }
+    public function status(): string
+    {
+        return $this->status;
+    }
+    public function registeredAt(): string
+    {
+        return $this->registeredAt;
+    }
+    public function updatedAt(): ?string
+    {
+        return $this->updatedAt;
+    }
 
     // ───────────────────────────────────────────────
     // Validação de Status
     // ───────────────────────────────────────────────
-    
+
     /**
      * Valida se o status é válido.
      * 
@@ -448,11 +500,11 @@ final class ProjectManuseio
         $this->touch();
     }
 
-    /** Atualiza o status do manuseio. */
+    /** Atualiza o status do handling. */
     public function updateStatus(string $status): void
     {
         self::validateStatus($status);
-        
+
         $this->status = $status;
         $this->touch();
     }
@@ -461,32 +513,41 @@ final class ProjectManuseio
     // Formatações
     // ───────────────────────────────────────────────
 
-    public function formattedCostLabour(): string { 
-        return $this->costLabour ? number_format($this->costLabour, 2, ',', '.') : '0,00'; 
+    public function formattedCostLabour(): string
+    {
+        return $this->costLabour ? number_format($this->costLabour, 2, ',', '.') : '0,00';
     }
-    public function formattedCostUnitary(): string { 
-        return $this->costUnitary ? number_format($this->costUnitary, 2, ',', '.') : '0,00'; 
+    public function formattedCostUnitary(): string
+    {
+        return $this->costUnitary ? number_format($this->costUnitary, 2, ',', '.') : '0,00';
     }
-    public function formattedCostExtra(): string { 
-        return $this->costExtra ? number_format($this->costExtra, 2, ',', '.') : '0,00'; 
+    public function formattedCostExtra(): string
+    {
+        return $this->costExtra ? number_format($this->costExtra, 2, ',', '.') : '0,00';
     }
-    public function formattedCostTotal(): string { 
-        return $this->costTotal ? number_format($this->costTotal, 2, ',', '.') : '0,00'; 
+    public function formattedCostTotal(): string
+    {
+        return $this->costTotal ? number_format($this->costTotal, 2, ',', '.') : '0,00';
     }
-    public function formattedSellingUnitary(): string { 
-        return $this->sellingUnitary ? number_format($this->sellingUnitary, 2, ',', '.') : '0,00'; 
+    public function formattedSellingUnitary(): string
+    {
+        return $this->sellingUnitary ? number_format($this->sellingUnitary, 2, ',', '.') : '0,00';
     }
-    public function formattedSellingTotal(): string { 
-        return $this->sellingTotal ? number_format($this->sellingTotal, 2, ',', '.') : '0,00'; 
+    public function formattedSellingTotal(): string
+    {
+        return $this->sellingTotal ? number_format($this->sellingTotal, 2, ',', '.') : '0,00';
     }
-    public function formattedResultUnitary(): string { 
-        return $this->resultUnitary ? number_format($this->resultUnitary, 2, ',', '.') : '0,00'; 
+    public function formattedResultUnitary(): string
+    {
+        return $this->resultUnitary ? number_format($this->resultUnitary, 2, ',', '.') : '0,00';
     }
-    public function formattedResultTotal(): string { 
-        return $this->resultTotal ? number_format($this->resultTotal, 2, ',', '.') : '0,00'; 
+    public function formattedResultTotal(): string
+    {
+        return $this->resultTotal ? number_format($this->resultTotal, 2, ',', '.') : '0,00';
     }
-    public function formattedResultCm(): string { 
-        return $this->resultCm ? number_format($this->resultCm, 2, ',', '.') . '%' : '0,00%'; 
+    public function formattedResultCm(): string
+    {
+        return $this->resultCm ? number_format($this->resultCm, 2, ',', '.') . '%' : '0,00%';
     }
 
     // ───────────────────────────────────────────────
@@ -507,19 +568,19 @@ final class ProjectManuseio
         $this->resultUnitary = null;
         $this->resultTotal = null;
         $this->resultCm = null;
-        
+
         // Só calcula se tiver os valores mínimos necessários
         if ($this->quantity !== null && $this->costUnitary !== null && $this->costLabour !== null) {
             $totalCostBase = $this->costUnitary + $this->costLabour + ($this->costExtra ?? 0);
             $this->costTotal = round($totalCostBase * $this->quantity, 2);
-            
+
             if ($this->sellingUnitary !== null) {
                 $this->sellingTotal = round($this->sellingUnitary * $this->quantity, 2);
                 $this->resultUnitary = round($this->sellingUnitary - $totalCostBase, 2);
                 $this->resultTotal = round($this->sellingTotal - $this->costTotal, 2);
             }
         }
-        
+
         // Recalcula automaticamente a margem de contribuição
         $this->recalculateMargin();
     }
@@ -534,13 +595,15 @@ final class ProjectManuseio
     private function recalculateMargin(): void
     {
         $this->resultCm = null;
-        
-        if ($this->resultUnitary !== null && 
-            $this->costUnitary !== null && 
-            $this->costLabour !== null) {
-            
+
+        if (
+            $this->resultUnitary !== null &&
+            $this->costUnitary !== null &&
+            $this->costLabour !== null
+        ) {
+
             $totalCostBase = $this->costUnitary + $this->costLabour + ($this->costExtra ?? 0);
-            
+
             if ($totalCostBase > 0) {
                 $this->resultCm = round(($this->resultUnitary / $totalCostBase) * 100, 2);
             }
