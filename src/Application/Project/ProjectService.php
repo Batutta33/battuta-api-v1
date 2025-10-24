@@ -5,7 +5,6 @@ namespace Battuta\Api\Application\Project;
 use Battuta\Api\Domain\Project\Contracts\ProjectRepository;
 use Battuta\Api\Domain\Project\Project;
 use Battuta\Api\Domain\Project\DTO\ProjectFilter;
-use Battuta\Api\Domain\Project\VO\Uuid as ProjectUuid;
 use Battuta\Api\Domain\Project\VO\Name as ProjectName;
 use Battuta\Api\Domain\Project\VO\Description as ProjectDescription;
 use Battuta\Api\Domain\Project\VO\Status as ProjectStatus;
@@ -294,16 +293,6 @@ final class ProjectService
                 $projectId,
                 $logistcsData['idKit'] ?? null,
                 $logistcsData['description'] ?? null,
-                $logistcsData['originCity'] ?? null,
-                $logistcsData['originState'] ?? null,
-                $logistcsData['destinationCity'] ?? null,
-                $logistcsData['destinationState'] ?? null,
-                $logistcsData['cargoDescription'] ?? null,
-                $logistcsData['cargoHeight'] ?? null,
-                $logistcsData['cargoWidth'] ?? null,
-                $logistcsData['cargoDepth'] ?? null,
-                $logistcsData['cargoWeight'] ?? null,
-                $logistcsData['costFreight'] ?? null,
                 $logistcsData['sellingFreight'] ?? null,
                 $logistcsData['markupPercent'] ?? null,
                 $logistcsData['resultUnitary'] ?? null,
@@ -363,9 +352,7 @@ final class ProjectService
                 $handlingData['costLabour'] ?? null,
                 $handlingData['costExtra'] ?? null,
                 $handlingData['costUnitary'] ?? null,
-                $handlingData['costTotal'] ?? null,
                 $handlingData['sellingUnitary'] ?? null,
-                $handlingData['sellingTotal'] ?? null,
                 $handlingData['status'] ?? ProjectHandling::STATUS_PENDING
             );
             $componentsToAdd['handlings'][] = $handling;
@@ -386,8 +373,7 @@ final class ProjectService
                 $freightData['cargoWidth'] ?? null,
                 $freightData['cargoDepth'] ?? null,
                 $freightData['cargoWeight'] ?? null,
-                $freightData['costFreight'] ?? null,
-                $freightData['status'] ?? ProjectFreight::STATUS_PENDING
+                $freightData['costFreight'] ?? null
             );
             $componentsToAdd['freights'][] = $freight;
         }
@@ -493,12 +479,12 @@ final class ProjectService
                     $projectId,
                     $logistcsData['idKit'] ?? null,
                     $logistcsData['description'] ?? null,
-                    $logistcsData['quantity'] ?? null,
-                    $logistcsData['costLabour'] ?? null,
-                    $logistcsData['costUnitary'] ?? null,
-                    $logistcsData['costExtra'] ?? null,
-                    $logistcsData['sellingUnitary'] ?? null,
-                    $logistcsData['status'] ?? ProjectLogistcs::STATUS_PENDING
+                    $logistcsData['sellingFreight'] ?? null,
+                    $logistcsData['markupPercent'] ?? null,
+                    $logistcsData['resultUnitary'] ?? null,
+                    $logistcsData['resultTotal'] ?? null,
+                    $logistcsData['resultCm'] ?? null,
+                    $logistcsData['status'] ?? 'PENDING'
                 );
                 $componentsToUpdate['listLogistcs'][] = $logistcs;
             }
@@ -510,12 +496,14 @@ final class ProjectService
                 $bvover = ProjectBvover::create(
                     $projectId,
                     $bvoverData['idKit'] ?? null,
-                    $bvoverData['description'] ?? null,
+                    $bvoverData['productName'] ?? null,
+                    $bvoverData['productDetails'] ?? null,
                     $bvoverData['quantity'] ?? null,
-                    $bvoverData['costLabour'] ?? null,
                     $bvoverData['costUnitary'] ?? null,
-                    $bvoverData['costExtra'] ?? null,
+                    $bvoverData['costBvPercent'] ?? null,
+                    $bvoverData['sellingOver'] ?? null,
                     $bvoverData['sellingUnitary'] ?? null,
+                    $bvoverData['sellingRetentionPercent'] ?? null,
                     $bvoverData['status'] ?? ProjectBvover::STATUS_PENDING
                 );
                 $componentsToUpdate['bvovers'][] = $bvover;
@@ -528,12 +516,17 @@ final class ProjectService
                 $resale = ProjectResale::create(
                     $projectId,
                     $resaleData['idKit'] ?? null,
-                    $resaleData['description'] ?? null,
                     $resaleData['quantity'] ?? null,
-                    $resaleData['costLabour'] ?? null,
+                    $resaleData['quantityExtra'] ?? null,
                     $resaleData['costUnitary'] ?? null,
+                    $resaleData['costFreightIn'] ?? null,
+                    $resaleData['costFreightInPercent'] ?? null,
+                    $resaleData['costTaxes'] ?? null,
                     $resaleData['costExtra'] ?? null,
                     $resaleData['sellingUnitary'] ?? null,
+                    $resaleData['sellingFreightOut'] ?? null,
+                    $resaleData['sellingFreightOutPercent'] ?? null,
+                    $resaleData['sellingTaxes'] ?? null,
                     $resaleData['status'] ?? ProjectResale::STATUS_PENDING
                 );
                 $componentsToUpdate['listResale'][] = $resale;
@@ -549,11 +542,9 @@ final class ProjectService
                     $handlingData['description'] ?? null,
                     $handlingData['quantity'] ?? null,
                     $handlingData['costLabour'] ?? null,
-                    $handlingData['costExtra'] ?? null,
                     $handlingData['costUnitary'] ?? null,
-                    $handlingData['costTotal'] ?? null,
+                    $handlingData['costExtra'] ?? null,
                     $handlingData['sellingUnitary'] ?? null,
-                    $handlingData['sellingTotal'] ?? null,
                     $handlingData['status'] ?? ProjectHandling::STATUS_PENDING
                 );
                 $componentsToUpdate['handlings'][] = $handling;
@@ -564,21 +555,20 @@ final class ProjectService
         if (!empty($freights)) {
             foreach ($freights as $freightData) {
                 $freight = ProjectFreight::create(
-                    $projectId,
-                    $freightData['idLogistics'] ?? null,
-                    $freightData['idResale'] ?? null,
-                    $freightData['originCity'] ?? null,
-                    $freightData['originState'] ?? null,
-                    $freightData['destinationCity'] ?? null,
-                    $freightData['destinationState'] ?? null,
-                    $freightData['cargoDescription'] ?? null,
-                    $freightData['cargoHeight'] ?? null,
-                    $freightData['cargoWidth'] ?? null,
-                    $freightData['cargoDepth'] ?? null,
-                    $freightData['cargoWeight'] ?? null,
-                    $freightData['costFreight'] ?? null,
-                    $freightData['status'] ?? ProjectFreight::STATUS_PENDING
-                );
+                     $projectId,
+                     $freightData['idLogistics'] ?? null,
+                     $freightData['idResale'] ?? null,
+                     $freightData['originCity'] ?? null,
+                     $freightData['originState'] ?? null,
+                     $freightData['destinationCity'] ?? null,
+                     $freightData['destinationState'] ?? null,
+                     $freightData['cargoDescription'] ?? null,
+                     $freightData['cargoHeight'] ?? null,
+                     $freightData['cargoWidth'] ?? null,
+                     $freightData['cargoDepth'] ?? null,
+                     $freightData['cargoWeight'] ?? null,
+                     $freightData['costFreight'] ?? null
+                 );
                 $componentsToUpdate['freights'][] = $freight;
             }
         }

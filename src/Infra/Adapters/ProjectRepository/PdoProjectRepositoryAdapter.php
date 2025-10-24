@@ -507,9 +507,15 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     private function loadFreights(int $projectId): array
     {
         $st = $this->pdo->prepare(
-            "SELECT * FROM project_freight WHERE id_project = :pid ORDER BY registered_at ASC"
+            "SELECT f.* FROM project_freight f 
+             WHERE (
+                f.id_logistics IN (SELECT l.id FROM project_logistics l WHERE l.id_project = :pid_l)
+                OR f.id_resale IN (SELECT r.id FROM project_resale r WHERE r.id_project = :pid_r)
+             )
+             ORDER BY f.registered_at ASC"
         );
-        $st->bindValue(':pid', $projectId, PDO::PARAM_INT);
+        $st->bindValue(':pid_l', $projectId, PDO::PARAM_INT);
+        $st->bindValue(':pid_r', $projectId, PDO::PARAM_INT);
         $st->execute();
         $rows = $st->fetchAll(PDO::FETCH_ASSOC);
         $out = [];
