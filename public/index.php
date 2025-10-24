@@ -28,7 +28,7 @@ use Battuta\Api\Endpoint\User\EnableUserEndpoint;
 use Battuta\Api\Endpoint\User\UpdateUserRolesEndpoint;
 use Battuta\Api\Endpoint\User\FindUserByIdEndpoint;
 use Battuta\Api\Endpoint\User\ListUsersEndpoint;
-use Battuta\Api\Endpoint\Role\AllRoleListEndpoint;
+use Battuta\Api\Endpoint\Role\ListRolesEndpoint;
 
 use Battuta\Api\Endpoint\Project\CreateProjectEndpoint;
 use Battuta\Api\Endpoint\Project\ListProjectsEndpoint;
@@ -48,25 +48,24 @@ $routes = [
     new Route('/v1/auth/refresh', SessionRefreshEndpoint::class, ['authorization' => false, 'device_control' => false, 'roles' => [], 'methods' => ['POST'],]),
     new Route('/v1/auth/logout', LogoutEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => [], 'methods' => ['POST'],]),
 
-//    // Rotas de Usuário
-    // Listagem unificada por list status: all|active|inactive
-    new Route('/v1/users/list/:status', ListUsersEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
+    //    // Rotas de Usuário
     new Route('/v1/users', CreateUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ["USER:ROOT", "USER:WRITE"], 'methods' => ['POST'],]),
-    
-
+    // Listagem unificada por status: all|active|inactive
+    new Route('/v1/users/list/:status', ListUsersEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
     new Route('/v1/users/:id', FindUserByIdEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
     new Route('/v1/users/:id/disable', DisableUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
     new Route('/v1/users/:id/enable', EnableUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
     new Route('/v1/users/:id/roles', UpdateUserRolesEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
-//    new Route('/v1/users/:id', UpdateUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['PUT'],]),
+    //    new Route('/v1/users/:id', UpdateUserEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:WRITE'], 'methods' => ['POST'],]),
 
     // Rotas de Role
-    new Route('/v1/roles', AllRoleListEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
+    new Route('/v1/roles', ListRolesEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'USER:READ'], 'methods' => ['GET'],]),
 
     // Rotas de Projeto
-    new Route('/v1/projects/create', CreateProjectEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],]),
-    new Route('/v1/projects/list', ListProjectsEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:READ'], 'methods' => ['GET'],]),
-    new Route('/v1/projects/edit', EditProjectEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],])
+    new Route('/v1/projects', CreateProjectEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],]),
+    new Route('/v1/projects/list/:filters', ListProjectsEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:READ'], 'methods' => ['GET'],]),
+    new Route('/v1/projects/:id', EditProjectEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],]),
+    // new Route('/v1/projects/:id', FindProjectById::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['GET'],])
 ];
 
 //instancia roteador simples (casamento por path; método validado no Guard)

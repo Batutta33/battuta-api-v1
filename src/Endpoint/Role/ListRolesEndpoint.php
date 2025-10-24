@@ -7,7 +7,7 @@ use Battuta\Api\Application\Role\RoleService;
 use Battuta\Api\Util\ApiResponse;
 
 
-final class AllRoleListEndpoint
+final class ListRolesEndpoint
 {
     public function __construct(
         private RoleService $roleService,

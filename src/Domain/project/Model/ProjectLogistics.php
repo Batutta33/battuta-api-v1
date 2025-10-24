@@ -4,7 +4,7 @@ namespace Battuta\Api\Domain\Project\Model;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
-final class ProjectLogistcs
+final class ProjectLogistics
 {
     /** Identidade técnica (auto-incremento). */
     private ?int $id;

@@ -32,8 +32,11 @@ final class ListProjectsEndpoint
         // Resposta de sucesso
         ApiResponse::json(200, [
             'message' => 'Projetos listados com sucesso',
-            'data' => $projects,
-            'total' => count($projects)
+            'details' => 'Lista de projetos obtida com sucesso',
+            'payload' => [
+                'projects' => $projects,
+                'total' => count($projects)
+            ]
         ]);
     }
 
@@ -46,6 +49,9 @@ final class ListProjectsEndpoint
         if (empty($params)) {
             return null;
         }
+
+        //dev.api.battuta.com.br/projects/list/2285/vinicius
+        //dev.api.battuta.com.br/projects/list?idsIn=1,2,3&statusIn=active,completed&limit=10&offset=0
 
         return new ProjectFilter(
             id: isset($params['id']) ? (int)$params['id'] : null,

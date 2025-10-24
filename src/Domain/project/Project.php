@@ -14,7 +14,7 @@ use Battuta\Api\Domain\Shared\Exception\DomainException;
 use Battuta\Api\Domain\Project\VO\Status;
 use Battuta\Api\Domain\Project\Model\ProjectKit;
 use Battuta\Api\Domain\Project\Model\ProjectHandling;
-use Battuta\Api\Domain\Project\Model\ProjectLogistcs;
+use Battuta\Api\Domain\Project\Model\ProjectLogistics;
 use Battuta\Api\Domain\Project\Model\ProjectFreight;
 use Battuta\Api\Domain\Project\Model\ProjectBvover;
 use Battuta\Api\Domain\Project\Model\ProjectResale;
@@ -58,8 +58,7 @@ final class Project
         ?string $updatedAt,
         array $kits = [],
         array $listHandling = [],
-        array $handlings = [],
-        array $listLogistcs = [],
+        array $listLogistics = [],
         array $freights = [],
         array $bvovers = [],
         array $listResale = [],
@@ -75,8 +74,7 @@ final class Project
         $this->updatedAt = $updatedAt;
         $this->kits = $kits;
         $this->listHandling = $listHandling;
-        $this->handlings = $handlings;
-        $this->listLogistcs = $listLogistcs;
+        $this->listLogistics = $listLogistics;
         $this->freights = $freights;
         $this->bvovers = $bvovers;
         $this->listResale = $listResale;
@@ -124,14 +122,13 @@ final class Project
         ?string $updatedAt,
         array $kits = [],
         array $listHandling = [],
-        array $handlings = [],
-        array $listLogistcs = [],
+        array $listLogistics = [],
         array $freights = [],
         array $bvovers = [],
         array $listResale = [],
         array $extraCosts = []
     ): self {
-        return new self($id, $uuid, $idCustomer, $name, $description, $status, $registeredAt, $updatedAt, $kits, $listHandling, $handlings, $listLogistcs, $freights, $bvovers, $listResale, $extraCosts);
+        return new self($id, $uuid, $idCustomer, $name, $description, $status, $registeredAt, $updatedAt, $kits, $listHandling, $listLogistics, $freights, $bvovers, $listResale, $extraCosts);
     }
 
     public function id(): ?int
@@ -199,10 +196,8 @@ final class Project
     private array $kits = [];
     /** @var ProjectHandling[] */
     private array $listHandling = [];
-    /** @var ProjectHandling[] */
-    private array $handlings = [];
-    /** @var ProjectLogistcs[] */
-    private array $listLogistcs = [];
+    /** @var ProjectLogistics[] */
+    private array $listLogistics = [];
     /** @var ProjectFreight[] */
     private array $freights = [];
     /** @var ProjectBvover[] */
@@ -220,13 +215,9 @@ final class Project
     {
         return $this->listHandling;
     }
-    public function handlings(): array
+    public function listLogistics(): array
     {
-        return $this->handlings;
-    }
-    public function listLogistcs(): array
-    {
-        return $this->listLogistcs;
+        return $this->listLogistics;
     }
     public function freights(): array
     {
@@ -253,13 +244,10 @@ final class Project
     {
         $this->listHandling = $listHandling;
     }
-    public function setHandlings(array $handlings): void
+
+    public function setListLogistics(array $listLogistics): void
     {
-        $this->handlings = $handlings;
-    }
-    public function setlistLogistcs(array $listLogistcs): void
-    {
-        $this->listLogistcs = $listLogistcs;
+        $this->listLogistics = $listLogistics;
     }
     public function setFreights(array $freights): void
     {

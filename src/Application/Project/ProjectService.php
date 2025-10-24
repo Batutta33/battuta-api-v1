@@ -10,7 +10,7 @@ use Battuta\Api\Domain\Project\VO\Description as ProjectDescription;
 use Battuta\Api\Domain\Project\VO\Status as ProjectStatus;
 use Battuta\Api\Domain\Project\Model\ProjectKit;
 use Battuta\Api\Domain\Project\Model\ProjectHandling;
-use Battuta\Api\Domain\Project\Model\ProjectLogistcs;
+use Battuta\Api\Domain\Project\Model\ProjectLogistics;
 use Battuta\Api\Domain\Project\Model\ProjectBvover;
 use Battuta\Api\Domain\Project\Model\ProjectResale;
 use Battuta\Api\Domain\Project\Model\ProjectFreight;
@@ -39,10 +39,10 @@ final class ProjectService
      * @param string|null $status Status inicial (padrão: PENDING)
      * @param array $kits Array de dados para criação de kits (opcional)
      * @param array $listHandling Array de dados para criação de listHandling (opcional)
-     * @param array $listLogistcs Array de dados para criação de logísticas (opcional)
+     * @param array $listLogistics Array de dados para criação de logísticas (opcional)
      * @param array $bvovers Array de dados para criação de bvovers (opcional)
      * @param array $listResale Array de dados para criação de listResale (opcional)
-     * @param array $handlings Array de dados para criação de handlings (opcional)
+
      * @param array $freights Array de dados para criação de freights (opcional)
      * @return CreateProjectOK Dados do projeto criado
      */
@@ -53,10 +53,9 @@ final class ProjectService
         ?string $status = null,
         array $kits = [],
         array $listHandling = [],
-        array $listLogistcs = [],
+        array $listLogistics = [],
         array $bvovers = [],
         array $listResale = [],
-        array $handlings = [],
         array $freights = []
     ): CreateProjectOK {
         // Criar Value Objects
@@ -72,11 +71,11 @@ final class ProjectService
             $projectStatus
         );
 
+        // Criar e adicionar componentes se fornecidos
+        $this->addComponentsToProject($project, $kits, $listHandling, $listLogistics, $bvovers, $listResale, $freights);
+
         // Persistir o projeto primeiro para obter o ID
         $this->projectRepository->save($project);
-
-        // Criar e adicionar componentes se fornecidos
-        $this->addComponentsToProject($project, $kits, $listHandling, $listLogistcs, $bvovers, $listResale, $handlings, $freights);
 
         return new CreateProjectOK(
             uuid: $project->uuid()->value(),
@@ -111,11 +110,10 @@ final class ProjectService
                 'updatedAt' => $project->updatedAt(),
                 'kits' => $this->serializeCollection($project->kits()),
                 'listHandling' => $this->serializeCollection($project->listHandling()),
-                'listLogistcs' => $this->serializeCollection($project->listLogistcs()),
+                'listLogistics' => $this->serializeCollection($project->listLogistics()),
                 'bvovers' => $this->serializeCollection($project->bvovers()),
                 'listResale' => $this->serializeCollection($project->listResale()),
                 'extraCosts' => $this->serializeCollection($project->extraCosts()),
-                'handlings' => $this->serializeCollection($project->handlings()),
                 'freights' => $this->serializeCollection($project->freights())
             ];
         }
@@ -133,10 +131,10 @@ final class ProjectService
      * @param int|null $idCustomer Novo ID do cliente (opcional)
      * @param array $kits Array de dados para atualização de kits (opcional)
      * @param array $listHandling Array de dados para atualização de listHandling (opcional)
-     * @param array $listLogistcs Array de dados para atualização de logísticas (opcional)
+     * @param array $listLogistics Array de dados para atualização de logísticas (opcional)
      * @param array $bvovers Array de dados para atualização de bvovers (opcional)
      * @param array $listResale Array de dados para atualização de listResale (opcional)
-     * @param array $handlings Array de dados para atualização de handlings (opcional)
+
      * @param array $freights Array de dados para atualização de freights (opcional)
      * @return EditProjectOK Dados do projeto editado
      * @throws ApplicationException Se projeto não encontrado
@@ -149,10 +147,9 @@ final class ProjectService
         ?int $idCustomer = null,
         array $kits = [],
         array $listHandling = [],
-        array $listLogistcs = [],
+        array $listLogistics = [],
         array $bvovers = [],
         array $listResale = [],
-        array $handlings = [],
         array $freights = []
     ): EditProjectOK {
         // Buscar projeto
@@ -167,27 +164,25 @@ final class ProjectService
 
         // Atualizar campos se fornecidos
         if ($name !== null) {
-            $project->rename(ProjectName::fromString($name));
+            $project->rename(ProjectName::fromString($name)); //changeName
         }
 
         if ($description !== null) {
-            $project->changeDescription(
-                $description === '' ? ProjectDescription::fromString('') : ProjectDescription::fromString($description)
-            );
+            $project->changeDescription(ProjectDescription::fromString($description));
         }
 
         if ($status !== null) {
-            $project->setStatus(ProjectStatus::fromString($status));
+            $project->setStatus(ProjectStatus::fromString($status)); //changeStatus
         }
 
         // Nota: changeCustomer não existe na entidade Project
         // TODO: Implementar método para alterar customer se necessário
 
+        // Atualizar componentes se fornecidos
+        $this->updateComponentsInProject($project, $kits, $listHandling, $listLogistics, $bvovers, $listResale, $freights);
+
         // Persistir alterações básicas do projeto primeiro
         $this->projectRepository->save($project);
-
-        // Atualizar componentes se fornecidos
-        $this->updateComponentsInProject($project, $kits, $listHandling, $listLogistcs, $bvovers, $listResale, $handlings, $freights);
 
         return new EditProjectOK(
             uuid: $project->uuid()->value(),
@@ -224,7 +219,7 @@ final class ProjectService
             'updatedAt' => $project->updatedAt(),
             'kits' => $this->serializeCollection($project->kits()),
             'listHandling' => $this->serializeCollection($project->listHandling()),
-            'listLogistcs' => $this->serializeCollection($project->listLogistcs()),
+            'listLogistics' => $this->serializeCollection($project->listLogistics()),
             'bvovers' => $this->serializeCollection($project->bvovers()),
             'listResale' => $this->serializeCollection($project->listResale()),
             'extraCosts' => $this->serializeCollection($project->extraCosts())
@@ -237,20 +232,19 @@ final class ProjectService
      * @param Project $project Projeto criado
      * @param array $kits Dados dos kits
      * @param array $listHandling Dados dos listHandling
-     * @param array $listLogistcs Dados das logísticas
+     * @param array $listLogistics Dados das logísticas
      * @param array $bvovers Dados dos bvovers
      * @param array $listResale Dados das listResale
-     * @param array $handlings Dados dos handlings
+
      * @param array $freights Dados dos freights
      */
     private function addComponentsToProject(
         Project $project,
         array $kits,
         array $listHandling,
-        array $listLogistcs,
+        array $listLogistics,
         array $bvovers,
         array $listResale,
-        array $handlings,
         array $freights
     ): void {
         $projectId = $project->id();
@@ -288,19 +282,19 @@ final class ProjectService
         }
 
         // Criar logísticas
-        foreach ($listLogistcs as $logistcsData) {
-            $logistcs = ProjectLogistcs::create(
+        foreach ($listLogistics as $logisticsData) {
+            $logistics = ProjectLogistics::create(
                 $projectId,
-                $logistcsData['idKit'] ?? null,
-                $logistcsData['description'] ?? null,
-                $logistcsData['sellingFreight'] ?? null,
-                $logistcsData['markupPercent'] ?? null,
-                $logistcsData['resultUnitary'] ?? null,
-                $logistcsData['resultTotal'] ?? null,
-                $logistcsData['resultCm'] ?? null,
-                $logistcsData['status'] ?? 'PENDING'
+                $logisticsData['idKit'] ?? null,
+                $logisticsData['description'] ?? null,
+                $logisticsData['sellingFreight'] ?? null,
+                $logisticsData['markupPercent'] ?? null,
+                $logisticsData['resultUnitary'] ?? null,
+                $logisticsData['resultTotal'] ?? null,
+                $logisticsData['resultCm'] ?? null,
+                $logisticsData['status'] ?? 'PENDING'
             );
-            $componentsToAdd['listLogistcs'][] = $logistcs;
+            $componentsToAdd['listLogistics'][] = $logistics;
         }
 
         // Criar bvovers
@@ -342,21 +336,7 @@ final class ProjectService
             $componentsToAdd['listResale'][] = $resale;
         }
 
-        // Criar handlings
-        foreach ($handlings as $handlingData) {
-            $handling = ProjectHandling::create(
-                $projectId,
-                $handlingData['idKit'] ?? null,
-                $handlingData['description'] ?? null,
-                $handlingData['quantity'] ?? null,
-                $handlingData['costLabour'] ?? null,
-                $handlingData['costExtra'] ?? null,
-                $handlingData['costUnitary'] ?? null,
-                $handlingData['sellingUnitary'] ?? null,
-                $handlingData['status'] ?? ProjectHandling::STATUS_PENDING
-            );
-            $componentsToAdd['handlings'][] = $handling;
-        }
+
 
         // Criar freights
         foreach ($freights as $freightData) {
@@ -385,8 +365,8 @@ final class ProjectService
         if (!empty($componentsToAdd['listHandling'])) {
             $project->setListHandling($componentsToAdd['listHandling']);
         }
-        if (!empty($componentsToAdd['listLogistcs'])) {
-            $project->setlistLogistcs($componentsToAdd['listLogistcs']);
+        if (!empty($componentsToAdd['listLogistics'])) {
+            $project->setListLogistics($componentsToAdd['listLogistics']);
         }
         if (!empty($componentsToAdd['bvovers'])) {
             $project->setBvovers($componentsToAdd['bvovers']);
@@ -394,15 +374,13 @@ final class ProjectService
         if (!empty($componentsToAdd['listResale'])) {
             $project->setListResale($componentsToAdd['listResale']);
         }
-        if (!empty($componentsToAdd['handlings'])) {
-            $project->setHandlings($componentsToAdd['handlings']);
-        }
+
         if (!empty($componentsToAdd['freights'])) {
             $project->setFreights($componentsToAdd['freights']);
         }
 
-        // Persistir o projeto com os componentes
-        $this->projectRepository->save($project);
+        // Os componentes foram adicionados ao projeto
+        // O salvamento será feito pelo método chamador
     }
 
     /**
@@ -413,24 +391,23 @@ final class ProjectService
      * @param Project $project Projeto a ser atualizado
      * @param array $kits Dados dos kits
      * @param array $listHandling Dados dos listHandling
-     * @param array $listLogistcs Dados das logísticas
+     * @param array $listLogistics Dados das logísticas
      * @param array $bvovers Dados dos bvovers
      * @param array $listResale Dados das listResale
-     * @param array $handlings Dados dos handlings
+
      * @param array $freights Dados dos freights
      */
     private function updateComponentsInProject(
         Project $project,
         array $kits,
         array $listHandling,
-        array $listLogistcs,
+        array $listLogistics,
         array $bvovers,
         array $listResale,
-        array $handlings,
         array $freights
     ): void {
         // Se não há componentes para atualizar, não faz nada
-        if (empty($kits) && empty($listHandling) && empty($listLogistcs) && empty($bvovers) && empty($listResale) && empty($handlings) && empty($freights)) {
+        if (empty($kits) && empty($listHandling) && empty($listLogistics) && empty($bvovers) && empty($listResale) && empty($freights)) {
             return;
         }
 
@@ -473,20 +450,20 @@ final class ProjectService
         }
 
         // Criar novas logísticas (substitui as existentes)
-        if (!empty($listLogistcs)) {
-            foreach ($listLogistcs as $logistcsData) {
-                $logistcs = ProjectLogistcs::create(
+        if (!empty($listLogistics)) {
+            foreach ($listLogistics as $logisticsData) {
+                $logistics = ProjectLogistics::create(
                     $projectId,
-                    $logistcsData['idKit'] ?? null,
-                    $logistcsData['description'] ?? null,
-                    $logistcsData['sellingFreight'] ?? null,
-                    $logistcsData['markupPercent'] ?? null,
-                    $logistcsData['resultUnitary'] ?? null,
-                    $logistcsData['resultTotal'] ?? null,
-                    $logistcsData['resultCm'] ?? null,
-                    $logistcsData['status'] ?? 'PENDING'
+                    $logisticsData['idKit'] ?? null,
+                    $logisticsData['description'] ?? null,
+                    $logisticsData['sellingFreight'] ?? null,
+                    $logisticsData['markupPercent'] ?? null,
+                    $logisticsData['resultUnitary'] ?? null,
+                    $logisticsData['resultTotal'] ?? null,
+                    $logisticsData['resultCm'] ?? null,
+                    $logisticsData['status'] ?? 'PENDING'
                 );
-                $componentsToUpdate['listLogistcs'][] = $logistcs;
+                $componentsToUpdate['listLogistics'][] = $logistics;
             }
         }
 
@@ -507,7 +484,10 @@ final class ProjectService
                     $bvoverData['status'] ?? ProjectBvover::STATUS_PENDING
                 );
                 $componentsToUpdate['bvovers'][] = $bvover;
+
             }
+            
+            // $project->setBvovers($componentsToUpdate['bvovers']);
         }
 
         // Criar novas listResale (substitui as existentes)
@@ -533,42 +513,26 @@ final class ProjectService
             }
         }
 
-        // Criar novos handlings (substitui os existentes)
-        if (!empty($handlings)) {
-            foreach ($handlings as $handlingData) {
-                $handling = ProjectHandling::create(
-                    $projectId,
-                    $handlingData['idKit'] ?? null,
-                    $handlingData['description'] ?? null,
-                    $handlingData['quantity'] ?? null,
-                    $handlingData['costLabour'] ?? null,
-                    $handlingData['costUnitary'] ?? null,
-                    $handlingData['costExtra'] ?? null,
-                    $handlingData['sellingUnitary'] ?? null,
-                    $handlingData['status'] ?? ProjectHandling::STATUS_PENDING
-                );
-                $componentsToUpdate['handlings'][] = $handling;
-            }
-        }
+
 
         // Criar novos freights (substitui os existentes)
         if (!empty($freights)) {
             foreach ($freights as $freightData) {
                 $freight = ProjectFreight::create(
-                     $projectId,
-                     $freightData['idLogistics'] ?? null,
-                     $freightData['idResale'] ?? null,
-                     $freightData['originCity'] ?? null,
-                     $freightData['originState'] ?? null,
-                     $freightData['destinationCity'] ?? null,
-                     $freightData['destinationState'] ?? null,
-                     $freightData['cargoDescription'] ?? null,
-                     $freightData['cargoHeight'] ?? null,
-                     $freightData['cargoWidth'] ?? null,
-                     $freightData['cargoDepth'] ?? null,
-                     $freightData['cargoWeight'] ?? null,
-                     $freightData['costFreight'] ?? null
-                 );
+                    $projectId,
+                    $freightData['idLogistics'] ?? null,
+                    $freightData['idResale'] ?? null,
+                    $freightData['originCity'] ?? null,
+                    $freightData['originState'] ?? null,
+                    $freightData['destinationCity'] ?? null,
+                    $freightData['destinationState'] ?? null,
+                    $freightData['cargoDescription'] ?? null,
+                    $freightData['cargoHeight'] ?? null,
+                    $freightData['cargoWidth'] ?? null,
+                    $freightData['cargoDepth'] ?? null,
+                    $freightData['cargoWeight'] ?? null,
+                    $freightData['costFreight'] ?? null
+                );
                 $componentsToUpdate['freights'][] = $freight;
             }
         }
@@ -580,24 +544,19 @@ final class ProjectService
         if (!empty($componentsToUpdate['listHandling'])) {
             $project->setListHandling($componentsToUpdate['listHandling']);
         }
-        if (!empty($componentsToUpdate['listLogistcs'])) {
-            $project->setlistLogistcs($componentsToUpdate['listLogistcs']);
-        }
-        if (!empty($componentsToUpdate['bvovers'])) {
-            $project->setBvovers($componentsToUpdate['bvovers']);
+        if (!empty($componentsToUpdate['listLogistics'])) {
+            $project->setListLogistics($componentsToUpdate['listLogistics']);
         }
         if (!empty($componentsToUpdate['listResale'])) {
             $project->setListResale($componentsToUpdate['listResale']);
         }
-        if (!empty($componentsToUpdate['handlings'])) {
-            $project->setHandlings($componentsToUpdate['handlings']);
-        }
+
         if (!empty($componentsToUpdate['freights'])) {
             $project->setFreights($componentsToUpdate['freights']);
         }
 
-        // Persistir o projeto com os componentes atualizados
-        $this->projectRepository->save($project);
+        // Os componentes foram atualizados no projeto
+        // O salvamento será feito pelo método chamador
     }
 
     /**

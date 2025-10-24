@@ -37,7 +37,7 @@ final class CreateProjectEndpoint
         // Componentes opcionais
         $kits = $request['kits'] ?? [];
         $listHandling = $request['listHandling'] ?? [];
-        $listLogistcs = $request['listLogistcs'] ?? [];
+        $listLogistics = $request['listLogistics'] ?? [];
         $bvovers = $request['bvovers'] ?? [];
         $listResale = $request['listResale'] ?? [];
 
@@ -47,10 +47,9 @@ final class CreateProjectEndpoint
             'phase' => 'components-processing',
             'kits_count' => count($kits),
             'listHandling_count' => count($listHandling),
-            'listLogistcs_count' => count($listLogistcs),
+            'listLogistics_count' => count($listLogistics),
             'bvovers_count' => count($bvovers),
             'listResale_count' => count($listResale),
-
             'freights_count' => count($freights),
             'endpoint' => self::class
         ]);
@@ -63,7 +62,7 @@ final class CreateProjectEndpoint
             $status,
             $kits,
             $listHandling,
-            $listLogistcs,
+            $listLogistics,
             $bvovers,
             $listResale,
             $freights
