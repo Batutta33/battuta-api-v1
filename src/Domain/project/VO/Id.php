@@ -1,16 +1,16 @@
 <?php
 
-namespace Battuta\Api\Domain\Project\VO;
+namespace Battuta\Api\Domain\project\VO;
 
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
 final class Id
 {
-    private string $value;
+    private ?string $value;
 
-    private function __construct(string $value)
+    private function __construct(?string $value, bool $optional)
     {
-        if (empty(trim($value))) {
+        if (!$optional && empty(trim($value))) {
             throw new DomainException(
                 'Id inválido.',
                 'Identificador não foi informado ou é inválido.',
@@ -23,10 +23,15 @@ final class Id
 
     public static function fromString(string $value): self
     {
-        return new self($value);
+        return new self($value, false);
     }
 
-    public function value(): string
+    public static function fromOptional(?string $value): self
+    {
+        return new self($value ?? null, true);
+    }
+
+    public function value(): ?string
     {
         return $this->value;
     }
@@ -38,6 +43,6 @@ final class Id
 
     public function __toString(): string
     {
-        return $this->value;
+        return $this->value ?? '';
     }
 }

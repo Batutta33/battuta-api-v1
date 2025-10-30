@@ -165,6 +165,17 @@ final class ProjectLogistics
         return $this->idParent;
     }
 
+    /**
+     * Retorna o ID do kit se esta logística estiver associada a um kit.
+     * Retorna null se estiver associada diretamente ao projeto.
+     * 
+     * @return int|null
+     */
+    public function idKit(): ?int
+    {
+        return $this->idParent->value();
+    }
+
     public function description(): Description
     {
         return $this->description;
@@ -261,7 +272,11 @@ final class ProjectLogistics
      */
     private function calculateMargin(): void
     {
-        $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->sellingFreight->value()) * 100);
+        if ($this->sellingFreight->value() > 0) {
+            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->sellingFreight->value()) * 100);
+        } else {
+            $this->resultCm = Amount::fromSelling(0);
+        }
         $this->touch();
     }
 

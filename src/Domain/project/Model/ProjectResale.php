@@ -2,12 +2,10 @@
 
 namespace Battuta\Api\Domain\Project\Model;
 
-use Battuta\Api\Domain\Project\Model\ProjectFreight;
 use Battuta\Api\Domain\Project\VO\Amount;
 use Battuta\Api\Domain\Project\VO\Id;
 use Battuta\Api\Domain\Project\VO\Quantity;
 use Battuta\Api\Domain\Project\VO\Status;
-use Battuta\Api\Domain\Shared\Exception\DomainException;
 
 /**
  * Aggregate Root: ProjectResale
@@ -77,7 +75,7 @@ final class ProjectResale
     private string $updatedAt;
 
     private function __construct(
-        ?int     $id,
+        ?Id      $id,
         Id       $idParent,
         Quantity $quantity,
         Quantity $quantityExtra,
@@ -128,14 +126,10 @@ final class ProjectResale
      * @param Quantity $quantityExtra
      * @param Amount $costSelling
      * @param Amount $costUnitary
-     * @param Amount $costFreightIn
-     * @param Amount $costFreightInPercent
      * @param Amount $costTaxes
      * @param array $freights
      * @param array $extraCosts
      * @param Amount $sellingUnitary
-     * @param Amount $sellingFreightOut
-     * @param Amount $sellingFreightOutPercent
      * @param Amount $sellingTaxes
      * @return self
      */
@@ -145,14 +139,10 @@ final class ProjectResale
         Quantity $quantityExtra,
         Amount   $costSelling,
         Amount   $costUnitary,
-        Amount   $costFreightIn,
-        Amount   $costFreightInPercent,
         Amount   $costTaxes,
         array    $freights,
         array    $extraCosts,
         Amount   $sellingUnitary,
-        Amount   $sellingFreightOut,
-        Amount   $sellingFreightOutPercent,
         Amount   $sellingTaxes,
     ): self
     {
@@ -169,12 +159,12 @@ final class ProjectResale
             $costTaxes,
             $freights,
             $extraCosts,
-            $costTotal,
+            Amount::fromOptional(null),
             $sellingUnitary,
             $sellingTaxes,
-            $sellingTotal,
-            $resultUnitary,
-            $resultTotal,
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
             Amount::fromOptional(null),
             $status,
             $now,
@@ -333,16 +323,6 @@ final class ProjectResale
         return $this->sellingUnitary;
     }
 
-    public function sellingFreightOut(): Amount
-    {
-        return $this->sellingFreightOut;
-    }
-
-    public function sellingFreightOutPercent(): Amount
-    {
-        return $this->sellingFreightOutPercent;
-    }
-
     public function sellingTaxes(): Amount
     {
         return $this->sellingTaxes;
@@ -404,7 +384,7 @@ final class ProjectResale
      */
     public function addFreight(ProjectFreight $freight): void
     {
-        $this->listFreight[] = $freight;
+        $this->freights[] = $freight;
         $this->touch();
     }
 
@@ -484,7 +464,7 @@ final class ProjectResale
      */
     public function calculate(): void
     {
-        $this->costUnitary = Amount::fromCost($this->sellingCost->value() + $this->extraCostTotalUnit()->value());
+        $this->costUnitary = Amount::fromCost($this->costSelling->value() + $this->extraCostTotalUnit()->value());
         $this->costTotal = Amount::fromCost(($this->costUnitary->value() * $this->quantity->value()) + $this->extraCostTotalGlobal()->value() + $this->totalEntryFreight()->value());
 
         $this->sellingTotal = Amount::fromSelling(($this->sellingUnitary->value() * $this->quantity->value()) + $this->totalExitFreight()->value());

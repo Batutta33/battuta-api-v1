@@ -38,21 +38,18 @@ final class CreateProjectEndpoint
 
         // Componentes opcionais
         $kits = $request['kits'] ?? [];
-        $listHandling = $request['listHandling'] ?? [];
-        $listLogistics = $request['listLogistics'] ?? [];
-        $bvovers = $request['bvovers'] ?? [];
-        $listResale = $request['listResale'] ?? [];
-
-        $freights = $request['freights'] ?? [];
+        $handlings = $request['handlings'] ?? [];
+        $logistics = $request['logistics'] ?? [];
+        $bvsOvers = $request['bvsOvers'] ?? [];
+        $resales = $request['resales'] ?? [];
 
         $this->audit->info('Componentes recebidos para criação', 'Processando componentes do projeto', null, null, __FILE__, __LINE__, [
             'phase' => 'components-processing',
             'kits_count' => count($kits),
-            'listHandling_count' => count($listHandling),
-            'listLogistics_count' => count($listLogistics),
-            'bvovers_count' => count($bvovers),
-            'listResale_count' => count($listResale),
-            'freights_count' => count($freights),
+            'handlings_count' => count($handlings),
+            'logistics_count' => count($logistics),
+            'bvsOvers_count' => count($bvsOvers),
+            'resales_count' => count($resales),
             'endpoint' => self::class
         ]);
 
@@ -63,14 +60,14 @@ final class CreateProjectEndpoint
             $idCustomer,
             $status,
             $kits,
-            $listHandling,
-            $listLogistics,
-            $bvovers,
-            $listResale,
+            $handlings,
+            $logistics,
+            $bvsOvers,
+            $resales,
         );
 
         // Buscar projeto completo com coleções hidratadas
-        // $projectWithCollections = $this->projectService->findProject($result->uuid);
+         $projectWithCollections = $this->projectService->findProject($result->uuid);
 
         $this->audit->info('Projeto criado com sucesso', 'Novo projeto registrado no sistema', null, null, __FILE__, __LINE__, ['phase' => 'post-creation', 'status' => 'success', 'project_uuid' => $result->uuid, 'endpoint' => self::class]);
 
@@ -78,7 +75,7 @@ final class CreateProjectEndpoint
         ApiResponse::json(201, [
             'message' => 'Projeto criado com sucesso',
             'details' => 'Projeto registrado no sistema',
-            'payload' => $result
+            'payload' => $projectWithCollections
         ]);
     }
 }

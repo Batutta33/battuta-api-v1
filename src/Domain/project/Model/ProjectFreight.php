@@ -42,8 +42,8 @@ final class ProjectFreight
 
     /** @var int|null Identificador técnico (auto-incremento) */
     private ?int $id;
-    /** @var Id Identificador do Pai ( logística ou Revenda ) */
-    private Id $idParent;
+    /** @var Id|null Identificador do Pai ( logística ou Revenda ) */
+    private ?Id $idParent;
     /** @var Description Descrição do frete */
     private Description $description;
     /** @var string|null Cidade de origem */
@@ -77,7 +77,7 @@ final class ProjectFreight
 
     private function __construct(
         ?int        $id,
-        Id          $idParent,
+        ?Id         $idParent,
         Description $description,
         ?string     $originCity,
         ?string     $originState,
@@ -117,7 +117,7 @@ final class ProjectFreight
     /**
      * Cria uma nova instância de frete de projeto.
      *
-     * @param Id $idParent
+     * @param Id|null $idParent
      * @param Description $description
      * @param string|null $originCity
      * @param string|null $originState
@@ -134,7 +134,7 @@ final class ProjectFreight
      * @return self
      */
     public static function create(
-        Id          $idParent,
+        ?Id         $idParent,
         Description $description,
         ?string     $originCity,
         ?string     $originState,
@@ -260,7 +260,7 @@ final class ProjectFreight
         ?float      $cargoWeight,
         Amount      $costFreight,
         string      $registeredAt,
-        string     $updatedAt
+        string      $updatedAt
     ): self
     {
         return new self(
@@ -357,6 +357,27 @@ final class ProjectFreight
     public function costFreight(): Amount
     {
         return $this->costFreight;
+    }
+
+    /**
+     * Método para compatibilidade com cálculos que esperam cost()
+     * Retorna o valor do custo do frete como float
+     */
+    public function cost(): float
+    {
+        return $this->costFreight->value();
+    }
+
+    /**
+     * Método para determinar se é frete de entrada
+     * Por padrão, considera como frete de entrada (true)
+     * Este método pode ser customizado conforme a lógica de negócio
+     */
+    public function entry(): bool
+    {
+        // Por padrão, considera como frete de entrada
+        // Esta lógica pode ser alterada conforme necessário
+        return true;
     }
 
     public function registeredAt(): string

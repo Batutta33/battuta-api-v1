@@ -23,17 +23,17 @@ final class Amount
         $this->field = $field;
     }
 
-    public static function fromSelling(float $value, string $field = 'Valor'): self
+    public static function fromSelling(?float $value, string $field = 'Valor'): self
     {
         return new self($value, $field);
     }
 
-    public static function fromCost(float $value, string $field = 'Custo'): self
+    public static function fromCost(?float $value, string $field = 'Custo'): self
     {
         return new self($value, $field);
     }
 
-    public static function fromPercentage(float $value, string $field = 'de Porcentagem'): self
+    public static function fromPercentage(?float $value, string $field = 'de Porcentagem'): self
     {
         return new self($value, $field);
     }

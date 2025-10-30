@@ -5,7 +5,6 @@ namespace Battuta\Api\Domain\Project\Model;
 use AllowDynamicProperties;
 use Battuta\Api\Domain\Project\VO\Id;
 use Battuta\Api\Domain\Project\VO\Name;
-use Battuta\Api\Domain\Shared\Exception\DomainException;
 
 #[AllowDynamicProperties]
 final class ProjectCostExtra
@@ -13,10 +12,10 @@ final class ProjectCostExtra
     /** @var int|null Identificador técnico (auto-incremento) */
     private ?int $id;
     /** @var Id Identificador da Resale, Handling ou Kit */
-    private Id $idParent;
-    /** @var bool Indica se o custo é global ou unitário */
-    private bool $global;
-    /** @var string|null Tipo do custo extra (enum: UNITARY, GLOBAL) */
+    private ?Id $idParent;
+    /** @var bool (enum: UNITARY, GLOBAL) */
+    private string $global;
+    /** @var string|null Tipo do custo extra */
     private ?string $type;
     /** @var Name Nome do custo extra */
     private Name $name;
@@ -32,7 +31,7 @@ final class ProjectCostExtra
      */
     private function __construct(
         ?int    $id,
-        Id      $idParent,
+        ?Id     $idParent,
         bool    $global,
         ?string $type,
         Name    $name,
@@ -55,8 +54,8 @@ final class ProjectCostExtra
      * Fábrica para criação de novo custo extra.
      */
     public static function create(
-        Id     $idParent,
-        bool   $global,
+        ?Id    $idParent,
+        ?bool  $global,
         string $type,
         Name   $name,
         float  $cost
@@ -67,12 +66,12 @@ final class ProjectCostExtra
         return new self(
             null,
             $idParent,
-            $global,
+            $global ?? false,
             $type,
             $name,
-            round($cost, 2),
+            $cost,
             $now,
-            null
+            $now
         );
     }
 
@@ -116,7 +115,7 @@ final class ProjectCostExtra
         return $this->idParent;
     }
 
-    public function global(): bool
+    public function global(): ?bool
     {
         return $this->global;
     }
@@ -213,25 +212,6 @@ final class ProjectCostExtra
     }
 
     /**
-     * Valida o tipo do custo extra.
-     *
-     * @param string|null $type
-     * @return void
-     * @throws DomainException
-     */
-    private static function validateType(?string $type): void
-    {
-        $allowedTypes = ['UNITARY', 'GLOBAL'];
-        if ($type !== null && !in_array($type, $allowedTypes)) {
-            throw new DomainException(
-                'Tipo de custo extra inválido.',
-                "Tipo '{$type}' não é válido. Tipos permitidos: " . implode(', ', $allowedTypes),
-                'invalid_cost_extra_type'
-            );
-        }
-    }
-
-    /**
      * @return array
      */
     public function toArray(): array
@@ -239,7 +219,6 @@ final class ProjectCostExtra
         return [
             'id' => $this->id,
             'idParent' => $this->idParent->value(),
-            'global' => $this->global,
             'type' => $this->type,
             'name' => $this->name->value(),
             'cost' => $this->cost,

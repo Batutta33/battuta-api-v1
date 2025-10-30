@@ -46,15 +46,15 @@ final class Project
     // Data de Atualização
     private ?string $updatedAt;
     /** @var ProjectKit[]|null */
-    private ?array $kits;
+    private array $kits;
     /** @var ProjectHandling[]|null */
-    private ?array $handlings;
+    private array $handlings;
     /** @var ProjectLogistics[]|null */
-    private ?array $logistics;
+    private array $logistics;
     /** @var ProjectBvover[]|null */
-    private ?array $bvsOvers;
+    private array $bvsOvers;
     /** @var ProjectResale[]|null */
-    private ?array $resales;
+    private array $resales;
 
 
     private function __construct(
@@ -63,11 +63,11 @@ final class Project
         ?int        $idCustomer,
         Name        $name,
         Description $description,
-        ?array      $kits,
-        ?array      $handlings,
-        ?array      $logistics,
-        ?array      $bvsOvers,
-        ?array      $resales,
+        array      $kits,
+        array      $handlings,
+        array      $logistics,
+        array      $bvsOvers,
+        array      $resales,
         Status      $status,
         string      $registeredAt,
         ?string     $updatedAt,
@@ -108,11 +108,11 @@ final class Project
             $idCustomer,
             $name,
             $description,
-            null,
-            null,
-            null,
-            null,
-            null,
+            [],
+            [],
+            [],
+            [],
+            [],
             $status,
             $now,
             $now
@@ -324,11 +324,11 @@ final class Project
             'idCustomer' => $this->idCustomer,
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt,
-            'kits' => array_map(fn(ProjectKit $kit) => $kit->toArray(), $this->kits),
-            'handligs' => array_map(fn(ProjectHandling $handling) => $handling->toArray(), $this->handlings),
-            'logistics' => array_map(fn(ProjectLogistics $logistic) => $logistic->toArray(), $this->logistics),
-            'bvsOvers' => array_map(fn(ProjectBvover $bv) => $bv->toArray(), $this->bvsOvers),
-            'resales' => array_map(fn(ProjectResale $resale) => $resale->toArray(), $this->resales),
+            'kits' => !empty($this->kits) ? array_map(fn(ProjectKit $kit) => $kit->toArray(), $this->kits) : [],
+            'handligs' => !empty($this->handlings) ? array_map(fn(ProjectHandling $handling) => $handling->toArray(), $this->handlings) : [],
+            'logistics' => !empty($this->logistics) ? array_map(fn(ProjectLogistics $logistic) => $logistic->toArray(), $this->logistics) : [],
+            'bvsOvers' => !empty($this->bvsOvers) ? array_map(fn(ProjectBvover $bvsOver) => $bvsOver->toArray(), $this->bvsOvers) : [],
+            'resales' => !empty($this->resales) ? array_map(fn(ProjectResale $resale) => $resale->toArray(), $this->resales) : [],
         ];
     }
 }

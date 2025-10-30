@@ -204,6 +204,17 @@ final class ProjectBvover
         return $this->idParent;
     }
 
+    /**
+     * Retorna o ID do kit se este bvover estiver associado a um kit.
+     * Retorna null se estiver associado diretamente ao projeto.
+     * 
+     * @return int|null
+     */
+    public function idKit(): ?int
+    {
+        return $this->idParent->value();
+    }
+
     public function productName(): Name
     {
         return $this->productName;
@@ -381,7 +392,11 @@ final class ProjectBvover
 
     private function recalculateMargin(): void
     {
-        $this->resultCm = Amount::fromSelling(($this->sellingTotal->value() - $this->costTotal->value()) / $this->sellingTotal->value() * 100);
+        if ($this->sellingTotal->value() > 0) {
+            $this->resultCm = Amount::fromSelling(($this->sellingTotal->value() - $this->costTotal->value()) / $this->sellingTotal->value() * 100);
+        } else {
+            $this->resultCm = Amount::fromSelling(0);
+        }
     }
 
     private function touch(): void

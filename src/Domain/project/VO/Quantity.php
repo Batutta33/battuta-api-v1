@@ -29,7 +29,7 @@ final class Quantity
         return new self($value, $field, $optional);
     }
 
-    public function value(): float
+    public function value(): int
     {
         return $this->value;
     }

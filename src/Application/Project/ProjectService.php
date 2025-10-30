@@ -68,8 +68,11 @@ final class ProjectService
             $project->changeStatus(Status::fromString($status));
         }
 
+        // Processar e adicionar componentes ao projeto
+        $this->saveComponentsToProject($project, $kits, $handlings, $logistics, $bvsOvers, $resales);
+
         // Persistir projeto e retornar
-        // $this->projectRepository->save($project);
+        $this->projectRepository->save($project);
 
         return new CreateProjectOK(
             uuid: $project->uuid()->value(),
@@ -95,16 +98,15 @@ final class ProjectService
      */
     public function editProject(
         string  $identifier,
-        ?string $name = null,
-        ?string $description = null,
-        ?string $status = null,
-        ?int    $idCustomer = null,
-        array   $kits = [],
-        array   $listHandling = [],
-        array   $listLogistics = [],
-        array   $bvovers = [],
-        array   $listResale = [],
-        array   $freights = []
+        ?string $name,
+        ?string $description,
+        ?string $status,
+        ?int    $idCustomer,
+        array   $kits,
+        array   $handlings,
+        array   $logistics,
+        array   $bvsOvers,
+        array   $resales
     ): EditProjectOK
     {
         $project = $this->projectRepository->findByIdentifier($identifier);
@@ -120,7 +122,7 @@ final class ProjectService
         if ($description !== null) $project->changeDescription(Description::fromString($description));
         if ($status !== null) $project->changeStatus(Status::fromString($status));
 
-        // TODO: implementar updateComponentsInProject() se necessário
+        $this->saveComponentsToProject($project, $kits, $handlings, $logistics, $bvsOvers, $resales);
 
         $this->projectRepository->save($project);
 
@@ -129,7 +131,7 @@ final class ProjectService
             name: $project->name()->value(),
             description: $project->description()?->value(),
             status: $project->status()?->value(),
-            idCustomer: $project->idCustomer(),
+            idCustomer: $project->idCustomer() ?? null,
             updatedAt: $project->updatedAt()
         );
     }
@@ -142,25 +144,19 @@ final class ProjectService
         $project = $this->projectRepository->findByIdentifier($identifier);
         if (!$project) return null;
 
-        return [
-            'id' => $project->id(),
-            'uuid' => $project->uuid()->value(),
-            'name' => $project->name()->value(),
-            'description' => $project->description()?->value(),
-            'status' => $project->status()?->value(),
-            'idCustomer' => $project->idCustomer(),
-            'registeredAt' => $project->registeredAt(),
-            'updatedAt' => $project->updatedAt(),
-            'kits' => $this->serializeCollection($project->kits()),
-            'listHandling' => $this->serializeCollection($project->handlings()),
-            'listLogistics' => $this->serializeCollection($project->logistics()),
-            'bvovers' => $this->serializeCollection($project->bvsOvers()),
-            'listResale' => $this->serializeCollection($project->resales())
-        ];
+        return $project->toArray();
     }
 
     /**
      * Cria e adiciona componentes ao projeto.
+     *
+     * @param Project $project
+     * @param array|null $kits
+     * @param array|null $handlings
+     * @param array|null $logistics
+     * @param array|null $bvsOvers
+     * @param array|null $resales
+     * @return void
      */
     private function saveComponentsToProject(
         Project $project,
@@ -177,12 +173,11 @@ final class ProjectService
         // === Kits ===
         if (!empty($kits)) {
             foreach ($kits as $currentKit) {
-                $idParent = Id::fromString($currentKit['idKit'] ?? $idProject);
                 $kitCreated = ProjectKit::create(
-                    $idParent,
+                    Id::fromString($currentResale['idKit'] ?? $idProject),
                     Name::fromString($currentKit['name']),
                     Quantity::fromNumber($currentKit['quantity']),
-                    Amount::fromCost($currentKit['costUnitary']),
+                    Amount::fromOptional($currentKit['costUnitary']),
                     $this->loadListCostExtra($currentKit['extraCosts']),
                     Amount::fromSelling($currentKit['sellingUnitary'])
                 );
@@ -196,31 +191,30 @@ final class ProjectService
 
         // === Handlings ===
         if (!empty($handlings)) {
+            $handlingsCreated = [];
             foreach ($handlings as $currentHandling) {
-                $idParent = Id::fromString($currentHandling['idKit'] ?? $idProject);
                 $handlingCreated = ProjectHandling::register(
-                    $idParent,
+                    Id::fromString($currentResale['idKit'] ?? $idProject),
                     Description::fromString($currentHandling['description']),
                     Quantity::fromNumber($currentHandling['quantity']),
-                    Amount::fromCost($currentHandling['costLabour']),
-                    Amount::fromCost($currentHandling['costUnitary']),
-                    $this->loadListCostExtra($currentHandling['extraCosts']),
+                    Amount::fromOptional($currentHandling['costLabour'], 'Custo de Mão de Obra'),
+                    Amount::fromOptional($currentHandling['costUnitary']),
+                    [],
                     Amount::fromSelling($currentHandling['sellingUnitary'])
                 );
                 if (!empty(trim($currentHandling['status'] ?? ''))) {
                     $handlingCreated->changeStatus(Status::fromString($currentHandling['status']));
                 }
-                $componentsToAdd['handlings'][] = $handlingCreated;
+                $handlingsCreated[] = $handlingCreated;
             }
-            $project->setHandlings($componentsToAdd['handlings']);
+            $project->setHandlings($handlingsCreated);
         }
 
         // === Logistics ===
         if (!empty($logistics)) {
             foreach ($logistics as $currentLogistic) {
-                $idParent = Id::fromString($currentLogistic['idKit'] ?? $idProject);
                 $logisticsCreated = ProjectLogistics::create(
-                    $idParent,
+                    Id::fromString($currentResale['idKit'] ?? $idProject),
                     Description::fromString($currentLogistic['description']),
                     $this->loadListFreight($currentLogistic['freights']),
                     Amount::fromSelling($currentLogistic['sellingFreight']),
@@ -237,9 +231,8 @@ final class ProjectService
         // === BV Overs ===
         if (!empty($bvsOvers)) {
             foreach ($bvsOvers as $currentBvOver) {
-                $idParent = Id::fromString($currentBvOver['idKit'] ?? $idProject);
                 $bvOverCreated = ProjectBvover::create(
-                    $idParent,
+                    Id::fromString($currentResale['idKit'] ?? $idProject),
                     Name::fromString($currentBvOver['name']),
                     $currentBvOver['productDetails'],
                     Quantity::fromNumber($currentBvOver['quantity']),
@@ -260,21 +253,16 @@ final class ProjectService
         // === Resales ===
         if (!empty($resales)) {
             foreach ($resales as $currentResale) {
-                $idParent = Id::fromString($currentResale['idKit'] ?? $idProject);
                 $resaleCreated = ProjectResale::create(
-                    $idParent,
+                    Id::fromString($currentResale['idKit'] ?? $idProject),
                     Quantity::fromNumber($currentResale['quantity']),
                     Quantity::fromNumber($currentResale['quantityExtra']),
-                    Amount::fromOptional($currentResale['costSelling'] ?? 0),
-                    Amount::fromCost($currentResale['costUnitary']),
-                    Amount::fromOptional($currentResale['costFreightIn'] ?? 0),
-                    Amount::fromOptional($currentResale['costFreightInPercent'] ?? 0),
+                    Amount::fromOptional($currentResale['costSelling']),
+                    Amount::fromOptional($currentResale['costUnitary']),
                     Amount::fromPercentage($currentResale['costTaxs']),
-                    [], // freights array - empty for now
-                    $this->loadListCostExtra($currentResale['extraCosts']),
+                    $this->loadListFreight($currentResale['freights']) ?? [],
+                    $this->loadListCostExtra($currentResale['extraCosts']) ?? [],
                     Amount::fromSelling($currentResale['sellingUnitary']),
-                    Amount::fromOptional($currentResale['sellingFreightOut'] ?? 0),
-                    Amount::fromOptional($currentResale['sellingFreightOutPercent'] ?? 0),
                     Amount::fromPercentage($currentResale['sellingTaxs'])
                 );
                 if (!empty(trim($currentResale['status'] ?? ''))) {
@@ -289,14 +277,14 @@ final class ProjectService
     /**
      * Cria lista de fretes.
      */
-    private function loadListFreight(array $listFreight): ?array
+    private function loadListFreight(array $listFreight): array
     {
-        if (empty($listFreight)) return null;
+        if (empty($listFreight)) return [];
 
         $listFreightCreated = [];
         foreach ($listFreight as $freight) {
             $listFreightCreated[] = ProjectFreight::create(
-                Id::fromString($freight['idParent'] ?? ''),
+                Id::fromOptional($freight['idParent'] ?? null),
                 Description::fromString($freight['description']),
                 $freight['originCity'],
                 $freight['originState'],
@@ -319,15 +307,15 @@ final class ProjectService
     /**
      * Cria lista de custos extras.
      */
-    private function loadListCostExtra(array $extraCosts): ?array
+    private function loadListCostExtra(?array $extraCosts): array
     {
-        if (empty($extraCosts)) return null;
+        if (empty($extraCosts)) return [];
 
         $extraCostsCreated = [];
         foreach ($extraCosts as $currentCostExtra) {
             $extraCostsCreated[] = ProjectCostExtra::create(
-                Id::fromString($currentCostExtra['idParent'] ?? ''),
-                $currentCostExtra['global'] ?? false,
+                Id::fromOptional($currentCostExtra['idParent'] ?? null),
+                $currentCostExtra['global'] ?? null,
                 $currentCostExtra['type'],
                 Name::fromString($currentCostExtra['name']),
                 $currentCostExtra['cost']

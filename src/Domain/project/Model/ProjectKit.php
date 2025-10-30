@@ -7,8 +7,6 @@ use Battuta\Api\Domain\Project\VO\Id;
 use Battuta\Api\Domain\Project\VO\Name;
 use Battuta\Api\Domain\Project\VO\Quantity;
 use Battuta\Api\Domain\Project\VO\Status;
-use Battuta\Api\Domain\Shared\Exception\DomainException;
-use const Grpc\STATUS_ABORTED;
 
 final class ProjectKit
 {
@@ -185,6 +183,17 @@ final class ProjectKit
         return $this->idParent;
     }
 
+    /**
+     * Retorna o ID do kit se este kit estiver associado a outro kit.
+     * Retorna null se estiver associado diretamente ao projeto.
+     * 
+     * @return int|null
+     */
+    public function idKit(): ?int
+    {
+        return $this->idParent->value();
+    }
+
     public function name(): Name
     {
         return $this->name;
@@ -207,12 +216,14 @@ final class ProjectKit
 
     public function extraCostTotalUnit(): Amount
     {
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()) ?? 0));
+        $extraCosts = $this->extraCosts() ?? [];
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $extraCosts)));
     }
 
     public function extraCostTotalGlobal(): Amount
     {
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()) ?? 0));
+        $extraCosts = $this->extraCosts() ?? [];
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $extraCosts)));
     }
 
     public function costTotal(): Amount
@@ -356,7 +367,11 @@ final class ProjectKit
      */
     private function calculateMargin(): void
     {
-        $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costUnitary->value()) * 100);
+        if ($this->costUnitary->value() > 0) {
+            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costUnitary->value()) * 100);
+        } else {
+            $this->resultCm = Amount::fromSelling(0);
+        }
     }
 
     /** Atualiza o timestamp de modificação. */

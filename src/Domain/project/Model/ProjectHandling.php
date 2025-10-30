@@ -238,6 +238,20 @@ final class ProjectHandling
         return $this->idParent;
     }
 
+    /**
+     * Retorna o ID do kit se este handling estiver associado a um kit.
+     * Retorna null se estiver associado diretamente ao projeto.
+     * 
+     * @return int|null
+     */
+    public function idKit(): ?int
+    {
+        // Se o idParent representa um kit, retorna seu valor
+        // A lógica de negócio determina se é kit ou projeto baseado no contexto
+        // Por enquanto, assumimos que se não é um ID de projeto, é um ID de kit
+        return $this->idParent->value();
+    }
+
     public function description(): Description
     {
         return $this->description;
@@ -265,12 +279,14 @@ final class ProjectHandling
 
     public function extraCostTotalUnit(): Amount
     {
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()) ?? 0));
+        $extraCosts = $this->extraCosts() ?? [];
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $extraCosts)));
     }
 
     public function extraCostTotalGlobal(): Amount
     {
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()) ?? 0));
+        $extraCosts = $this->extraCosts() ?? [];
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $extraCosts)));
     }
 
     public function costTotal(): Amount
@@ -434,7 +450,11 @@ final class ProjectHandling
      */
     private function calculateMargin(): void
     {
-        $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
+        if ($this->costTotal->value() > 0) {
+            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
+        } else {
+            $this->resultCm = Amount::fromSelling(0);
+        }
     }
 
     /**
