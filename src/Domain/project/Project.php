@@ -15,55 +15,64 @@ use Battuta\Api\Domain\Project\VO\Status;
 use Battuta\Api\Domain\Project\Model\ProjectKit;
 use Battuta\Api\Domain\Project\Model\ProjectHandling;
 use Battuta\Api\Domain\Project\Model\ProjectLogistics;
-use Battuta\Api\Domain\Project\Model\ProjectFreight;
 use Battuta\Api\Domain\Project\Model\ProjectBvover;
 use Battuta\Api\Domain\Project\Model\ProjectResale;
-use Battuta\Api\Domain\Project\Model\ProjectCostExtra;
 
 /**
  * Aggregate root Project
  *
  * Mapeamento com schema:
  * - Tabela `Projects`: id, uuid, id_customer, name, description, status, registered_at, updated_at
- * - `status` segue enum apresentado (vide VO Status)
+ * - `status` segue enum apresentado (VO Status)
  * - `id_customer` é FK opcional de cliente associado
+ * - `listKit`, `listHandling`, `listLogistic`, `listBvOver`, `listResale`
  */
 final class Project
 {
-    // identidade técnica (auto-incremento)
+    // ID
     private ?int $id;
-    // identidade de negócio (uuid)
+    // uuid
     private Uuid $uuid;
-    // cliente associado (FK opcional)
+    // ID do Cliente
     private ?int $idCustomer;
-    // dados do projeto
+    // Dados do Projeto
     private Name $name;
+    // Descrição sobre o Projeto
     private Description $description;
-    // status do projeto segundo enum do schema
+    // Status do Projeto
     private Status $status;
-    // marcações de tempo
+    // Data do Registro
     private string $registeredAt;
+    // Data de Atualização
     private ?string $updatedAt;
-
+    /** @var ProjectKit[]|null */
+    private ?array $kits;
+    /** @var ProjectHandling[]|null */
+    private ?array $handlings;
+    /** @var ProjectLogistics[]|null */
+    private ?array $logistics;
+    /** @var ProjectBvover[]|null */
+    private ?array $bvsOvers;
+    /** @var ProjectResale[]|null */
+    private ?array $resales;
 
 
     private function __construct(
-        ?int $id,
-        Uuid $uuid,
-        ?int $idCustomer,
-        Name $name,
+        ?int        $id,
+        Uuid        $uuid,
+        ?int        $idCustomer,
+        Name        $name,
         Description $description,
-        Status $status,
-        string $registeredAt,
-        ?string $updatedAt,
-        array $kits = [],
-        array $listHandling = [],
-        array $listLogistics = [],
-        array $freights = [],
-        array $bvovers = [],
-        array $listResale = [],
-        array $extraCosts = []
-    ) {
+        ?array      $kits,
+        ?array      $handlings,
+        ?array      $logistics,
+        ?array      $bvsOvers,
+        ?array      $resales,
+        Status      $status,
+        string      $registeredAt,
+        ?string     $updatedAt,
+    )
+    {
         $this->id = $id;
         $this->uuid = $uuid;
         $this->idCustomer = $idCustomer;
@@ -73,105 +82,98 @@ final class Project
         $this->registeredAt = $registeredAt;
         $this->updatedAt = $updatedAt;
         $this->kits = $kits;
-        $this->listHandling = $listHandling;
-        $this->listLogistics = $listLogistics;
-        $this->freights = $freights;
-        $this->bvovers = $bvovers;
-        $this->listResale = $listResale;
-        $this->extraCosts = $extraCosts;
+        $this->handlings = $handlings;
+        $this->logistics = $logistics;
+        $this->bvsOvers = $bvsOvers;
+        $this->resales = $resales;
     }
 
     /**
      * Fábrica de criação de projeto.
-     * Por padrão, inicia com status PENDING e registra timestamps.
+     *
+     * @param Uuid $uuid
+     * @param int|null $idCustomer
+     * @param Name $name
+     * @param Description $description
+     * @return self
      */
-    public static function create(Name $name, Description $description, ?int $idCustomer = null, ?Status $status = null): self
+    public static function register(Uuid $uuid, ?int $idCustomer, Name $name, Description $description): self
     {
+        $status = Status::fromString(Status::PENDING);
         $now = date('Y-m-d H:i:s');
+
         return new self(
             null,
-            Uuid::generate(),
+            $uuid,
             $idCustomer,
             $name,
             $description,
-            $status ?? Status::fromString(Status::PENDING),
-            $now,
             null,
-            [],
-            [],
-            [],
-            [],
-            [],
-            [],
-            [],
-            []
+            null,
+            null,
+            null,
+            null,
+            $status,
+            $now,
+            $now
         );
     }
 
     /**
      * Reidrata a entidade a partir de dados persistidos.
+     *
+     * @param int|null $id
+     * @param Uuid $uuid
+     * @param int|null $idCustomer
+     * @param Name $name
+     * @param Description $description
+     * @param Status $status
+     * @param string $registeredAt
+     * @param string|null $updatedAt
+     * @param array $kits
+     * @param array $handlings
+     * @param array $logistics
+     * @param array $bvsOvers
+     * @param array $resales
+     * @return self
      */
     public static function rehydrate(
-        ?int $id,
-        Uuid $uuid,
-        ?int $idCustomer,
-        Name $name,
+        ?int        $id,
+        Uuid        $uuid,
+        ?int        $idCustomer,
+        Name        $name,
         Description $description,
-        Status $status,
-        string $registeredAt,
-        ?string $updatedAt,
-        array $kits = [],
-        array $listHandling = [],
-        array $listLogistics = [],
-        array $freights = [],
-        array $bvovers = [],
-        array $listResale = [],
-        array $extraCosts = []
-    ): self {
-        return new self($id, $uuid, $idCustomer, $name, $description, $status, $registeredAt, $updatedAt, $kits, $listHandling, $listLogistics, $freights, $bvovers, $listResale, $extraCosts);
+        array       $kits,
+        array       $handlings,
+        array       $logistics,
+        array       $bvsOvers,
+        array       $resales,
+        Status      $status,
+        string      $registeredAt,
+        ?string     $updatedAt,
+    ): self
+    {
+        return new self($id, $uuid, $idCustomer, $name, $description, $kits, $handlings, $logistics, $bvsOvers, $resales, $status, $registeredAt, $updatedAt);
     }
 
-    public function id(): ?int
-    {
-        return $this->id;
-    }
-    public function uuid(): Uuid
-    {
-        return $this->uuid;
-    }
-    public function idCustomer(): ?int
-    {
-        return $this->idCustomer;
-    }
-    public function name(): Name
-    {
-        return $this->name;
-    }
-    public function description(): ?Description
-    {
-        return $this->description;
-    }
-    public function status(): Status
-    {
-        return $this->status;
-    }
-    public function registeredAt(): string
-    {
-        return $this->registeredAt;
-    }
-    public function updatedAt(): ?string
-    {
-        return $this->updatedAt;
-    }
-
-    /** Altera o nome do projeto e atualiza timestamp. */
-    public function rename(Name $name): void
+    /**
+     * Altera o nome do projeto e atualiza timestamp.
+     *
+     * @param Name $name
+     * @return void
+     */
+    public function changeName(Name $name): void
     {
         $this->name = $name;
         $this->touch();
     }
 
-    /** Altera a descrição (pode ser nula) e atualiza timestamp. */
+    /**
+     * Altera a descrição (pode ser nula) e atualiza timestamp.
+     *
+     * @param Description $description
+     * @return void
+     */
     public function changeDescription(Description $description): void
     {
         $this->description = $description;
@@ -179,90 +181,154 @@ final class Project
     }
 
 
-    /** Define o status conforme enum e atualiza timestamp. */
-    public function setStatus(Status $status): void
+    /**
+     * Define o status conforme enum e atualiza timestamp.
+     *
+     * @param Status $status
+     * @return void
+     */
+    public function changeStatus(Status $status): void
     {
         $this->status = $status;
         $this->touch();
     }
 
-    /** Atualiza marcação de tempo de atualização. */
-    private function touch(): void
+    public function id(): ?int
     {
-        $this->updatedAt = date('Y-m-d H:i:s');
+        return $this->id;
     }
 
-    /** @var ProjectKit[] */
-    private array $kits = [];
-    /** @var ProjectHandling[] */
-    private array $listHandling = [];
-    /** @var ProjectLogistics[] */
-    private array $listLogistics = [];
-    /** @var ProjectFreight[] */
-    private array $freights = [];
-    /** @var ProjectBvover[] */
-    private array $bvovers = [];
-    /** @var ProjectResale[] */
-    private array $listResale = [];
-    /** @var ProjectCostExtra[] */
-    private array $extraCosts = [];
+    public function uuid(): Uuid
+    {
+        return $this->uuid;
+    }
+
+    public function idCustomer(): ?int
+    {
+        return $this->idCustomer;
+    }
+
+    public function name(): Name
+    {
+        return $this->name;
+    }
+
+    public function description(): ?Description
+    {
+        return $this->description;
+    }
+
+    public function status(): Status
+    {
+        return $this->status;
+    }
+
+    public function registeredAt(): string
+    {
+        return $this->registeredAt;
+    }
+
+    public function updatedAt(): ?string
+    {
+        return $this->updatedAt;
+    }
 
     public function kits(): array
     {
         return $this->kits;
     }
-    public function listHandling(): array
+
+    public function handlings(): array
     {
-        return $this->listHandling;
-    }
-    public function listLogistics(): array
-    {
-        return $this->listLogistics;
-    }
-    public function freights(): array
-    {
-        return $this->freights;
-    }
-    public function bvovers(): array
-    {
-        return $this->bvovers;
-    }
-    public function listResale(): array
-    {
-        return $this->listResale;
-    }
-    public function extraCosts(): array
-    {
-        return $this->extraCosts;
+        return $this->handlings;
     }
 
+    public function logistics(): array
+    {
+        return $this->logistics;
+    }
+
+    public function bvsOvers(): array
+    {
+        return $this->bvsOvers;
+    }
+
+    public function resales(): array
+    {
+        return $this->resales;
+    }
+
+    /**
+     * @param ProjectKit[] $kits
+     * @return void
+     */
     public function setKits(array $kits): void
     {
         $this->kits = $kits;
     }
-    public function setListHandling(array $listHandling): void
+
+    /**
+     * @param ProjectHandling[] $handlings
+     * @return void
+     */
+    public function setHandlings(array $handlings): void
     {
-        $this->listHandling = $listHandling;
+        $this->handlings = $handlings;
     }
 
-    public function setListLogistics(array $listLogistics): void
+    /**
+     * @param ProjectLogistics[] $logistics
+     * @return void
+     */
+    public function setLogistics(array $logistics): void
     {
-        $this->listLogistics = $listLogistics;
+        $this->logistics = $logistics;
     }
-    public function setFreights(array $freights): void
+
+    /**
+     * @param ProjectBvover[] $bvsOvers
+     * @return void
+     */
+    public function setBvsOvers(array $bvsOvers): void
     {
-        $this->freights = $freights;
+        $this->bvsOvers = $bvsOvers;
     }
-    public function setBvovers(array $bvovers): void
+
+    /**
+     * @param ProjectResale[] $resales
+     * @return void
+     */
+    public function setResales(array $resales): void
     {
-        $this->bvovers = $bvovers;
+        $this->resales = $resales;
     }
-    public function setListResale(array $listResale): void
+
+    /**
+     * Atualiza marcação de tempo de atualização.
+     *
+     * @return void
+     */
+    private function touch(): void
     {
-        $this->listResale = $listResale;
+        $this->updatedAt = date('Y-m-d H:i:s');
     }
-    public function setExtraCosts(array $extraCosts): void
+
+    public function toArray(): array
     {
-        $this->extraCosts = $extraCosts;
+        return [
+            'id' => $this->id,
+            'uuid' => $this->uuid->value(),
+            'name' => $this->name->value(),
+            'description' => $this->description->value(),
+            'status' => $this->status->value(),
+            'idCustomer' => $this->idCustomer,
+            'registeredAt' => $this->registeredAt,
+            'updatedAt' => $this->updatedAt,
+            'kits' => array_map(fn(ProjectKit $kit) => $kit->toArray(), $this->kits),
+            'handligs' => array_map(fn(ProjectHandling $handling) => $handling->toArray(), $this->handlings),
+            'logistics' => array_map(fn(ProjectLogistics $logistic) => $logistic->toArray(), $this->logistics),
+            'bvsOvers' => array_map(fn(ProjectBvover $bv) => $bv->toArray(), $this->bvsOvers),
+            'resales' => array_map(fn(ProjectResale $resale) => $resale->toArray(), $this->resales),
+        ];
     }
 }

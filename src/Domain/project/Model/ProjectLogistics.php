@@ -2,54 +2,59 @@
 
 namespace Battuta\Api\Domain\Project\Model;
 
-use Battuta\Api\Domain\Shared\Exception\DomainException;
+use Battuta\Api\Domain\Project\VO\Amount;
+use Battuta\Api\Domain\Project\VO\Description;
+use Battuta\Api\Domain\Project\VO\Id;
+use Battuta\Api\Domain\Project\VO\Status;
 
 final class ProjectLogistics
 {
     /** Identidade técnica (auto-incremento). */
     private ?int $id;
-    /** FK para o projeto principal. */
-    private ?int $idProject;
-    /** FK opcional associada ao kit do projeto. */
-    private ?int $idKit;
+    /** FK para o Projeto ou Kit. */
+    private Id $idParent;
     /** Descrição da logística. */
-    private ?string $description;
+    private Description $description;
 
+    /** @var ProjectFreight[] $freights Custo do frete. */
+    private array $freights;
     /** Valor de venda do frete. */
-    private ?float $sellingFreight;
+    private Amount $sellingFreight;
     /** Percentual de markup. */
-    private ?float $markupPercent;
+    private Amount $markupPercent;
     /** Resultado unitário. */
-    private ?float $resultUnitary;
+    private Amount $resultUnitary;
     /** Resultado total. */
-    private ?float $resultTotal;
+    private Amount $resultTotal;
     /** Resultado CM. */
-    private ?float $resultCm;
+    private Amount $resultCm;
     /** Status da logística. */
-    private string $status;
+    private Status $status;
     /** Data de registro. */
     private string $registeredAt;
     /** Data de atualização. */
-    private ?string $updatedAt;
+    private string $updatedAt;
 
+    /** @param ProjectFreight[]|null $listFreight */
     private function __construct(
-        ?int $id,
-        ?int $idProject,
-        ?int $idKit,
-        ?string $description,
-        ?float $sellingFreight,
-        ?float $markupPercent,
-        ?float $resultUnitary,
-        ?float $resultTotal,
-        ?float $resultCm,
-        string $status,
-        string $registeredAt,
-        ?string $updatedAt
-    ) {
+        ?int        $id,
+        Id          $idParent,
+        Description $description,
+        ?array      $listFreight,
+        Amount      $sellingFreight,
+        Amount      $markupPercent,
+        Amount      $resultUnitary,
+        Amount      $resultTotal,
+        Amount      $resultCm,
+        Status      $status,
+        string      $registeredAt,
+        string      $updatedAt
+    )
+    {
         $this->id = $id;
-        $this->idProject = $idProject;
-        $this->idKit = $idKit;
+        $this->idParent = $idParent;
         $this->description = $description;
+        $this->freights = $listFreight;
         $this->sellingFreight = $sellingFreight;
         $this->markupPercent = $markupPercent;
         $this->resultUnitary = $resultUnitary;
@@ -63,60 +68,82 @@ final class ProjectLogistics
     /**
      * Cria uma nova instância de logística de projeto.
      * Garante as invariantes antes de construir o agregado.
+     *
+     * @param Id $idParent
+     * @param Description $description
+     * @param array $listFreight
+     * @param Amount $sellingFreight
+     * @param Amount $markupPercent
+     * @return self
      */
     public static function create(
-        ?int $idProject,
-        ?int $idKit,
-        ?string $description,
-        ?float $sellingFreight,
-        ?float $markupPercent,
-        ?float $resultUnitary,
-        ?float $resultTotal,
-        ?float $resultCm,
-        string $status = 'PENDING'
-    ): self {
+        Id          $idParent,
+        Description $description,
+        array       $listFreight,
+        Amount      $sellingFreight,
+        Amount      $markupPercent
+    ): self
+    {
+        $now = date('Y-m-d H:i:s');
+        $status = Status::fromString('PENDING');
+
         $instance = new self(
             null,
-            $idProject,
-            $idKit,
+            $idParent,
             $description,
+            $listFreight,
             $sellingFreight,
             $markupPercent,
-            $resultUnitary ? round($resultUnitary, 2) : null,
-            $resultTotal ? round($resultTotal, 2) : null,
-            null, // resultCm será calculado automaticamente
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
             $status,
-            date('Y-m-d H:i:s'),
-            null
+            $now,
+            $now
         );
 
-        $instance->recalculateMargin();
+        $instance->calculate();
         return $instance;
     }
 
     /**
      * Reidrata uma entidade persistida.
      * Usado pelo repositório para reconstruir o agregado a partir do armazenamento.
+     *
+     * @param int|null $id
+     * @param Id $idParent
+     * @param Description $description
+     * @param array $listFreight
+     * @param Amount $sellingFreight
+     * @param Amount $markupPercent
+     * @param Amount $resultUnitary
+     * @param Amount $resultTotal
+     * @param Amount $resultCm
+     * @param Status $status
+     * @param string $registeredAt
+     * @param string $updatedAt
+     * @return self
      */
     public static function rehydrate(
-        ?int $id,
-        ?int $idProject,
-        ?int $idKit,
-        ?string $description,
-        ?float $sellingFreight,
-        ?float $markupPercent,
-        ?float $resultUnitary,
-        ?float $resultTotal,
-        ?float $resultCm,
-        string $status,
-        string $registeredAt,
-        ?string $updatedAt
-    ): self {
+        ?int        $id,
+        Id          $idParent,
+        Description $description,
+        array       $listFreight,
+        Amount      $sellingFreight,
+        Amount      $markupPercent,
+        Amount      $resultUnitary,
+        Amount      $resultTotal,
+        Amount      $resultCm,
+        Status      $status,
+        string      $registeredAt,
+        string      $updatedAt
+    ): self
+    {
         return new self(
             $id,
-            $idProject,
-            $idKit,
+            $idParent,
             $description,
+            $listFreight,
             $sellingFreight,
             $markupPercent,
             $resultUnitary,
@@ -128,154 +155,122 @@ final class ProjectLogistics
         );
     }
 
-    // ===============================
-    // Getters (acesso controlado)
-    // ===============================
     public function id(): ?int
     {
         return $this->id;
     }
-    public function idProject(): ?int
+
+    public function idParent(): Id
     {
-        return $this->idProject;
+        return $this->idParent;
     }
-    public function idKit(): ?int
-    {
-        return $this->idKit;
-    }
-    public function description(): ?string
+
+    public function description(): Description
     {
         return $this->description;
     }
 
-    public function sellingFreight(): ?float
+    public function freights(): ?array
+    {
+        return $this->freights;
+    }
+
+    public function totalFreight()
+    {
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->cost(), $this->freights())));
+    }
+
+    public function sellingFreight(): Amount
     {
         return $this->sellingFreight;
     }
-    public function markupPercent(): ?float
+
+    public function markupPercent(): Amount
     {
         return $this->markupPercent;
     }
-    public function resultUnitary(): ?float
+
+    public function resultUnitary(): Amount
     {
         return $this->resultUnitary;
     }
-    public function resultTotal(): ?float
+
+    public function resultTotal(): Amount
     {
         return $this->resultTotal;
     }
-    public function resultCm(): ?float
+
+    public function resultCm(): Amount
     {
         return $this->resultCm;
     }
-    public function status(): string
+
+    public function status(): Status
     {
         return $this->status;
     }
+
     public function registeredAt(): string
     {
         return $this->registeredAt;
     }
-    public function updatedAt(): ?string
+
+    public function updatedAt(): string
     {
         return $this->updatedAt;
     }
 
-    // ===============================
-    // Comportamentos (operações do domínio)
-    // ===============================
-
-    /** Atualiza a descrição logística. */
-    public function updateDescription(?string $description): void
+    /**
+     * Atualiza a descrição logística.
+     *
+     * @param Description $description
+     * @return void
+     */
+    public function changeDescription(Description $description): void
     {
         $this->description = $description;
         $this->touch();
     }
 
-
-
-    /** Atualiza o valor de venda do frete e recalcula resultados. */
-    public function updateSellingFreight(?float $sellingFreight): void
-    {
-        if ($sellingFreight !== null && $sellingFreight < 0) {
-            throw new DomainException(
-                'Valor de venda do frete não pode ser negativo.',
-                'O valor informado para a venda do frete é inválido.',
-                'LOGISTICA_INVALID_SELLING_FREIGHT'
-            );
-        }
-
-        $this->sellingFreight = $sellingFreight;
-        $this->recalculateMargin();
-        $this->touch();
-    }
-
-    /** Atualiza o percentual de markup. */
-    public function updateMarkupPercent(?float $markupPercent): void
-    {
-        if ($markupPercent !== null && $markupPercent < 0) {
-            throw new DomainException(
-                'Percentual de markup não pode ser negativo.',
-                'O valor informado para o markup é inválido.',
-                'LOGISTICA_INVALID_MARKUP'
-            );
-        }
-
-        $this->markupPercent = $markupPercent;
-        $this->touch();
-    }
-
-    /** Atualiza os resultados financeiros e recalcula a margem de contribuição. */
-    public function updateResults(?float $resultUnitary, ?float $resultTotal): void
-    {
-        $this->resultUnitary = $resultUnitary ? round($resultUnitary, 2) : null;
-        $this->resultTotal = $resultTotal ? round($resultTotal, 2) : null;
-        $this->recalculateMargin();
-        $this->touch();
-    }
-
-    /** 
-     * Recalcula automaticamente a margem de contribuição (result_cm).
-     * Fórmula: (Resultado Unitário / Valor de Venda do Frete) × 100
+    /**
+     * Atualiza o custo do frete e recalcula automaticamente o resultado unitário.
+     *
+     * @param ProjectFreight $freight
+     * @return void
      */
-    private function recalculateMargin(): void
+    public function addFreight(array $freight): void
     {
-        $this->resultCm = null;
-
-        if ($this->resultUnitary !== null && $this->sellingFreight !== null && $this->sellingFreight > 0) {
-            $this->resultCm = round(($this->resultUnitary / $this->sellingFreight) * 100, 2);
-        }
-    }
-
-    /** Atualiza o status da operação logística. */
-    public function updateStatus(string $status): void
-    {
-        $validStatuses = ['PENDING', 'SCHEDULED', 'IN_PROGRESS', 'DELAYED', 'PARTIALLY_COMPLETED', 'COMPLETED', 'DELETED', 'URGENT'];
-
-        if (!in_array($status, $validStatuses)) {
-            throw new DomainException(
-                'Status inválido.',
-                'O status informado não é válido para operações logísticas.',
-                'LOGISTICA_INVALID_STATUS'
-            );
-        }
-
-        $this->status = $status;
+        $this->freights[] = $freight;
+        $this->calculate();
         $this->touch();
     }
 
     /**
-     * Calcula o volume da carga (m³), se todas as dimensões estiverem presentes.
-     * NOTA: Este método foi removido pois as propriedades de carga (cargoHeight, cargoWidth, cargoDepth)
-     * não existem na classe ProjectLogistcs. Essas propriedades estão na classe ProjectFreight.
+     * Calcular a conta do Revenda.
+     * @return void
      */
-    // public function calculateVolume(): ?float
-    // {
-    //     if ($this->cargoHeight && $this->cargoWidth && $this->cargoDepth) {
-    //         return round($this->cargoHeight * $this->cargoWidth * $this->cargoDepth, 3);
-    //     }
-    //     return null;
-    // }
+    public function calculate(): void
+    {
+        $this->calculateMargin();
+        $this->touch();
+    }
+
+    /**
+     * Recalcula automaticamente a margem de contribuição (result_cm).
+     * Fórmula: (Resultado Unitário / Valor de Venda do Frete) × 100
+     */
+    private function calculateMargin(): void
+    {
+        $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->sellingFreight->value()) * 100);
+        $this->touch();
+    }
+
+    /** Atualiza o status da operação logística. */
+    public function changeStatus(Status $status): void
+    {
+        $this->status = $status;
+        $this->touch();
+    }
 
     /** Atualiza a marca temporal de modificação. */
     private function touch(): void
@@ -283,22 +278,20 @@ final class ProjectLogistics
         $this->updatedAt = date('Y-m-d H:i:s');
     }
 
-    /**
-     * Converte o objeto para array.
-     */
+    /** Converte o objeto para array. */
     public function toArray(): array
     {
         return [
             'id' => $this->id,
-            'idProject' => $this->idProject,
-            'idKit' => $this->idKit,
-            'description' => $this->description,
-            'sellingFreight' => $this->sellingFreight,
-            'markupPercent' => $this->markupPercent,
-            'resultUnitary' => $this->resultUnitary,
-            'resultTotal' => $this->resultTotal,
-            'resultCm' => $this->resultCm,
-            'status' => $this->status,
+            'idParent' => $this->idParent->value(),
+            'description' => $this->description->value(),
+            'listFreight' => array_map(fn(ProjectFreight $freight) => $freight->toArray(), $this->freights()),
+            'sellingFreight' => $this->sellingFreight->value(),
+            'markupPercent' => $this->markupPercent->value(),
+            'resultUnitary' => $this->resultUnitary->value(),
+            'resultTotal' => $this->resultTotal->value(),
+            'resultCm' => $this->resultCm->value(),
+            'status' => $this->status->value(),
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt
         ];

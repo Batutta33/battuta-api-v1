@@ -2,6 +2,11 @@
 
 namespace Battuta\Api\Domain\Project\Model;
 
+use Battuta\Api\Domain\Project\Model\ProjectFreight;
+use Battuta\Api\Domain\Project\VO\Amount;
+use Battuta\Api\Domain\Project\VO\Id;
+use Battuta\Api\Domain\Project\VO\Quantity;
+use Battuta\Api\Domain\Project\VO\Status;
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
 /**
@@ -32,110 +37,77 @@ use Battuta\Api\Domain\Shared\Exception\DomainException;
  */
 final class ProjectResale
 {
-    // Constantes para os valores válidos do enum status
-    public const STATUS_PENDING = 'PENDING';
-    public const STATUS_APPROVED = 'APPROVED';
-    public const STATUS_IN_PROGRESS = 'IN_PROGRESS';
-    public const STATUS_COMPLETED = 'COMPLETED';
-    public const STATUS_CANCELLED = 'CANCELLED';
-    public const STATUS_DELETED = 'DELETED';
-    public const STATUS_URGENT = 'URGENT';
-
-    /** Array com todos os status válidos */
-    private const VALID_STATUSES = [
-        self::STATUS_PENDING,
-        self::STATUS_APPROVED,
-        self::STATUS_IN_PROGRESS,
-        self::STATUS_COMPLETED,
-        self::STATUS_CANCELLED,
-        self::STATUS_DELETED,
-        self::STATUS_URGENT
-    ];
-
     /** @var int|null Identificador técnico (auto-incremento) */
     private ?int $id;
-    /** @var int Identificador do projeto associado (FK obrigatória) */
-    private int $idProject;
-    /** @var int|null Identificador do kit associado (FK opcional) */
-    private ?int $idKit;
-    /** @var int|null Quantidade de itens vendidos ou configurados */
-    private ?int $quantity;
-    /** @var int|null Quantidade extra de itens */
-    private ?int $quantityExtra;
-    /** @var float|null Custo unitário (valor de aquisição) */
-    private ?float $costUnitary;
-    /** @var float|null Custo de frete de entrada */
-    private ?float $costFreightIn;
-    /** @var float|null Percentual de frete de entrada */
-    private ?float $costFreightInPercent;
+    /** @var Id Identificador do Projeto ou KIT associado (FK obrigatória) */
+    private Id $idParent;
+    /** @var Quantity Quantidade de itens vendidos ou configurados */
+    private Quantity $quantity;
+    /** @var Quantity Quantidade extra de itens */
+    private Quantity $quantityExtra;
+    /** @var Amount */
+    private Amount $costSelling;
+    /** @var Amount Custo unitário (valor de aquisição) */
+    private Amount $costUnitary;
+    /** @var ProjectFreight[] Fretes de revenda */
+    private array $freights;
     /** @var float|null Impostos sobre custo */
-    private ?float $costTaxes;
-    /** @var float|null Custos extras */
-    private ?float $costExtra;
-    /** @var float|null Custo total calculado automaticamente */
-    private ?float $costTotal;
-    /** @var float|null Valor unitário de venda */
-    private ?float $sellingUnitary;
-    /** @var float|null Frete de saída */
-    private ?float $sellingFreightOut;
-    /** @var float|null Percentual de frete de saída */
-    private ?float $sellingFreightOutPercent;
-    /** @var float|null Impostos sobre venda */
-    private ?float $sellingTaxes;
-    /** @var float|null Valor total de venda */
-    private ?float $sellingTotal;
-    /** @var float|null Resultado unitário (diferença entre venda e custo) */
-    private ?float $resultUnitary;
-    /** @var float|null Resultado total (diferença total entre venda e custo) */
-    private ?float $resultTotal;
-    /** @var float|null Margem de contribuição (result_cm) */
-    private ?float $resultCm;
-    /** @var string|null Status da resale */
-    private ?string $status;
+    private Amount $costTaxes;
+    /** @var ProjectCostExtra[] Custos extras adicionais */
+    private array $extraCosts;
+    /** @var Amount Custo total calculado automaticamente */
+    private Amount $costTotal;
+    /** @var Amount Valor unitário de venda */
+    private Amount $sellingUnitary;
+    /** @var Amount Impostos sobre venda */
+    private Amount $sellingTaxes;
+    /** @var Amount Valor total de venda */
+    private Amount $sellingTotal;
+    /** @var Amount Resultado unitário (diferença entre venda e custo) */
+    private Amount $resultUnitary;
+    /** @var Amount Resultado total (diferença total entre venda e custo) */
+    private Amount $resultTotal;
+    /** @var Amount Margem de contribuição (result_cm) */
+    private Amount $resultCm;
+    /** @var Status Status da resale */
+    private Status $status;
     /** @var string Data e hora de registro inicial */
     private string $registeredAt;
     /** @var string|null Data e hora da última atualização */
-    private ?string $updatedAt;
+    private string $updatedAt;
 
-    /**
-     * Construtor privado.
-     * Utilize o método estático `create()` para criar novas instâncias
-     * ou `rehydrate()` para reconstruir a partir de dados persistidos.
-     */
     private function __construct(
-        ?int $id,
-        int $idProject,
-        ?int $idKit,
-        ?int $quantity,
-        ?int $quantityExtra,
-        ?float $costUnitary,
-        ?float $costFreightIn,
-        ?float $costFreightInPercent,
-        ?float $costTaxes,
-        ?float $costExtra,
-        ?float $costTotal,
-        ?float $sellingUnitary,
-        ?float $sellingFreightOut,
-        ?float $sellingFreightOutPercent,
-        ?float $sellingTaxes,
-        ?float $sellingTotal,
-        ?float $resultUnitary,
-        ?float $resultTotal,
-        ?float $resultCm,
-        ?string $status,
-        string $registeredAt,
-        ?string $updatedAt
-    ) {
+        ?Id      $id,
+        Id       $idParent,
+        Quantity $quantity,
+        Quantity $quantityExtra,
+        Amount   $costSelling,
+        Amount   $costUnitary,
+        Amount   $costTaxes,
+        array    $freights,
+        array    $extraCosts,
+        Amount   $costTotal,
+        Amount   $sellingUnitary,
+        Amount   $sellingTaxes,
+        Amount   $sellingTotal,
+        Amount   $resultUnitary,
+        Amount   $resultTotal,
+        Amount   $resultCm,
+        Status   $status,
+        string   $registeredAt,
+        string   $updatedAt
+    )
+    {
         $this->id = $id;
-        $this->idProject = $idProject;
-        $this->idKit = $idKit;
+        $this->idParent = $idParent;
         $this->quantity = $quantity;
         $this->quantityExtra = $quantityExtra;
+        $this->sellingCost = $costSelling;
         $this->costUnitary = $costUnitary;
         $this->costFreightIn = $costFreightIn;
         $this->costFreightInPercent = $costFreightInPercent;
         $this->costTaxes = $costTaxes;
-        $this->costExtra = $costExtra;
+        $this->extraCosts = $extraCosts;
         $this->costTotal = $costTotal;
         $this->sellingUnitary = $sellingUnitary;
         $this->sellingFreightOut = $sellingFreightOut;
@@ -154,111 +126,66 @@ final class ProjectResale
      * Cria uma nova instância de resale de projeto.
      * Calcula automaticamente os totais e resultados baseados nos valores fornecidos.
      *
-     * @throws DomainException Se algum valor violar as invariantes do domínio
+     * @param Id $idParent
+     * @param Quantity $quantity
+     * @param Quantity $quantityExtra
+     * @param Amount $costSelling
+     * @param Amount $costUnitary
+     * @param Amount $costFreightIn
+     * @param Amount $costFreightInPercent
+     * @param Amount $costTaxes
+     * @param array $freights
+     * @param array $extraCosts
+     * @param Amount $sellingUnitary
+     * @param Amount $sellingFreightOut
+     * @param Amount $sellingFreightOutPercent
+     * @param Amount $sellingTaxes
+     * @return self
      */
     public static function create(
-        int $idProject,
-        ?int $idKit = null,
-        ?int $quantity = null,
-        ?int $quantityExtra = null,
-        ?float $costUnitary = null,
-        ?float $costFreightIn = null,
-        ?float $costFreightInPercent = null,
-        ?float $costTaxes = null,
-        ?float $costExtra = null,
-        ?float $sellingUnitary = null,
-        ?float $sellingFreightOut = null,
-        ?float $sellingFreightOutPercent = null,
-        ?float $sellingTaxes = null,
-        ?string $status = self::STATUS_PENDING
-    ): self {
-        if ($idProject <= 0) {
-            throw new DomainException(
-                'Projeto obrigatório.',
-                'ID do projeto não foi informado ou é inválido.',
-                'Resale_INVALID_PROJECT_ID'
-            );
-        }
-        if ($quantity !== null && $quantity <= 0) {
-            throw new DomainException(
-                'Quantidade deve ser maior que zero',
-                'O valor informado para quantidade foi zero ou negativo.',
-                'Resale_INVALID_QUANTITY'
-            );
-        }
-        if ($quantityExtra !== null && $quantityExtra < 0) {
-            throw new DomainException(
-                'Quantidade extra deve ser não negativa',
-                'O valor informado para quantidade extra foi negativo.',
-                'Resale_INVALID_QUANTITY_EXTRA'
-            );
-        }
-        if ($costUnitary !== null && $costUnitary < 0) {
-            throw new DomainException(
-                'Custo unitário deve ser não negativo',
-                'O custo unitário informado foi negativo.',
-                'Resale_INVALID_COST_UNITARY'
-            );
-        }
-        if ($sellingUnitary !== null && $sellingUnitary < 0) {
-            throw new DomainException(
-                'Valor unitário de venda deve ser não negativo',
-                'O valor unitário de venda informado foi negativo.',
-                'Resale_INVALID_SELLING_UNITARY'
-            );
-        }
-
+        Id       $idParent,
+        Quantity $quantity,
+        Quantity $quantityExtra,
+        Amount   $costSelling,
+        Amount   $costUnitary,
+        Amount   $costFreightIn,
+        Amount   $costFreightInPercent,
+        Amount   $costTaxes,
+        array    $freights,
+        array    $extraCosts,
+        Amount   $sellingUnitary,
+        Amount   $sellingFreightOut,
+        Amount   $sellingFreightOutPercent,
+        Amount   $sellingTaxes,
+    ): self
+    {
         $now = date('Y-m-d H:i:s');
-
-        // Calcula totais automaticamente se os valores necessários estiverem disponíveis
-        $costTotal = null;
-        $sellingTotal = null;
-        $resultUnitary = null;
-        $resultTotal = null;
-
-        if ($costUnitary !== null && $quantity !== null) {
-            $costTotal = round($costUnitary * $quantity, 2);
-        }
-
-        if ($sellingUnitary !== null && $quantity !== null) {
-            $sellingTotal = round($sellingUnitary * $quantity, 2);
-        }
-
-        if ($sellingUnitary !== null && $costUnitary !== null) {
-            $resultUnitary = round($sellingUnitary - $costUnitary, 2);
-        }
-
-        if ($sellingTotal !== null && $costTotal !== null) {
-            $resultTotal = round($sellingTotal - $costTotal, 2);
-        }
+        $status = Status::fromString(Status::PENDING);
 
         $instance = new self(
             null,
-            $idProject,
-            $idKit,
+            $idParent,
             $quantity,
             $quantityExtra,
+            $costSelling,
             $costUnitary,
-            $costFreightIn,
-            $costFreightInPercent,
             $costTaxes,
-            $costExtra,
+            $freights,
+            $extraCosts,
             $costTotal,
             $sellingUnitary,
-            $sellingFreightOut,
-            $sellingFreightOutPercent,
             $sellingTaxes,
             $sellingTotal,
             $resultUnitary,
             $resultTotal,
-            null, // resultCm será calculado automaticamente
+            Amount::fromOptional(null),
             $status,
             $now,
-            null
+            $now
         );
 
         // Calcula automaticamente a margem de contribuição
-        $instance->recalculateMargin();
+        $instance->calculate();
 
         return $instance;
     }
@@ -267,46 +194,62 @@ final class ProjectResale
      * Reidrata a entidade a partir de dados persistidos.
      * Usado quando a entidade é reconstruída a partir de repositórios,
      * sem aplicar regras de criação.
+     *
+     * @param int|null $id
+     * @param Id $idParent
+     * @param Quantity $quantity
+     * @param Quantity $quantityExtra
+     * @param Amount $costSelling
+     * @param Amount $costUnitary
+     * @param Amount $costTaxes
+     * @param array $freights
+     * @param array $extraCosts
+     * @param Amount $costTotal
+     * @param Amount $sellingUnitary
+     * @param Amount $sellingTaxes
+     * @param Amount $sellingTotal
+     * @param Amount $resultUnitary
+     * @param Amount $resultTotal
+     * @param Amount $resultCm
+     * @param Status $status
+     * @param string $registeredAt
+     * @param string $updatedAt
+     * @return self
      */
     public static function rehydrate(
-        ?int $id,
-        int $idProject,
-        ?int $idKit = null,
-        ?int $quantity = null,
-        ?int $quantityExtra = null,
-        ?float $costUnitary = null,
-        ?float $costFreightIn = null,
-        ?float $costFreightInPercent = null,
-        ?float $costTaxes = null,
-        ?float $costExtra = null,
-        ?float $costTotal = null,
-        ?float $sellingUnitary = null,
-        ?float $sellingFreightOut = null,
-        ?float $sellingFreightOutPercent = null,
-        ?float $sellingTaxes = null,
-        ?float $sellingTotal = null,
-        ?float $resultUnitary = null,
-        ?float $resultTotal = null,
-        ?float $resultCm = null,
-        ?string $status = null,
-        string $registeredAt,
-        ?string $updatedAt = null
-    ): self {
+        ?int     $id,
+        Id       $idParent,
+        Quantity $quantity,
+        Quantity $quantityExtra,
+        Amount   $costSelling,
+        Amount   $costUnitary,
+        Amount   $costTaxes,
+        array    $freights,
+        array    $extraCosts,
+        Amount   $costTotal,
+        Amount   $sellingUnitary,
+        Amount   $sellingTaxes,
+        Amount   $sellingTotal,
+        Amount   $resultUnitary,
+        Amount   $resultTotal,
+        Amount   $resultCm,
+        Status   $status,
+        string   $registeredAt,
+        string   $updatedAt
+    ): self
+    {
         return new self(
             $id,
-            $idProject,
-            $idKit,
+            $idParent,
             $quantity,
             $quantityExtra,
+            $costSelling,
             $costUnitary,
-            $costFreightIn,
-            $costFreightInPercent,
             $costTaxes,
-            $costExtra,
+            $freights,
+            $extraCosts,
             $costTotal,
             $sellingUnitary,
-            $sellingFreightOut,
-            $sellingFreightOutPercent,
             $sellingTaxes,
             $sellingTotal,
             $resultUnitary,
@@ -318,348 +261,255 @@ final class ProjectResale
         );
     }
 
-    // ───────────────────────────────────────────────
-    // Getters
-    // ───────────────────────────────────────────────
-
-    public function getId(): ?int
+    public function id(): ?int
     {
         return $this->id;
     }
 
-    public function getIdProject(): int
+    public function idParent(): Id
     {
-        return $this->idProject;
+        return $this->idParent;
     }
 
-    public function getIdKit(): ?int
-    {
-        return $this->idKit;
-    }
-
-    public function getQuantity(): ?int
+    public function quantity(): Quantity
     {
         return $this->quantity;
     }
 
-    public function getQuantityExtra(): ?int
+    public function quantityExtra(): Quantity
     {
         return $this->quantityExtra;
     }
 
-    public function getCostUnitary(): ?float
+    public function costSelling(): Amount
+    {
+        return $this->costSelling;
+    }
+
+    public function costUnitary(): Amount
     {
         return $this->costUnitary;
     }
 
-    public function getCostFreightIn(): ?float
-    {
-        return $this->costFreightIn;
-    }
-
-    public function getCostFreightInPercent(): ?float
-    {
-        return $this->costFreightInPercent;
-    }
-
-    public function getCostTaxes(): ?float
+    public function costTaxes(): Amount
     {
         return $this->costTaxes;
     }
 
-    public function getCostExtra(): ?float
+    public function freights(): array
     {
-        return $this->costExtra;
+        return $this->freights;
     }
 
-    public function getCostTotal(): ?float
+    public function extraCosts(): array
+    {
+        return $this->extraCosts;
+    }
+
+    public function extraCostTotalUnit(): Amount
+    {
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts())));
+    }
+
+    public function extraCostTotalGlobal(): Amount
+    {
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts())));
+    }
+
+    public function totalEntryFreight()
+    {
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->entry() ? $freight->cost() : 0, $this->freights())));
+    }
+
+    public function totalExitFreight()
+    {
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => !$freight->entry() ? $freight->cost() : 0, $this->freights())));
+    }
+
+    public function costTotal(): Amount
     {
         return $this->costTotal;
     }
 
-    public function getSellingUnitary(): ?float
+    public function sellingUnitary(): Amount
     {
         return $this->sellingUnitary;
     }
 
-    public function getSellingFreightOut(): ?float
+    public function sellingFreightOut(): Amount
     {
         return $this->sellingFreightOut;
     }
 
-    public function getSellingFreightOutPercent(): ?float
+    public function sellingFreightOutPercent(): Amount
     {
         return $this->sellingFreightOutPercent;
     }
 
-    public function getSellingTaxes(): ?float
+    public function sellingTaxes(): Amount
     {
         return $this->sellingTaxes;
     }
 
-    public function getSellingTotal(): ?float
+    public function sellingTotal(): Amount
     {
         return $this->sellingTotal;
     }
 
-    public function getResultUnitary(): ?float
+    public function resultUnitary(): Amount
     {
         return $this->resultUnitary;
     }
 
-    public function getResultTotal(): ?float
+    public function resultTotal(): Amount
     {
         return $this->resultTotal;
     }
 
-    public function getResultCm(): ?float
+    public function resultCm(): Amount
     {
         return $this->resultCm;
     }
 
-    public function getStatus(): ?string
+    public function status(): Status
     {
         return $this->status;
     }
 
-    public function getRegisteredAt(): string
+    public function registeredAt(): string
     {
         return $this->registeredAt;
     }
 
-    public function getUpdatedAt(): ?string
+    public function updatedAt(): string
     {
         return $this->updatedAt;
     }
 
 
-
     /**
      * Atualiza o status da resale.
+     *
+     * @param Status $status
+     * @return void
      */
-    public function updateStatus(string $status): void
+    public function changeStatus(Status $status): void
     {
-        if (!in_array($status, self::VALID_STATUSES)) {
-            throw new DomainException(
-                'Status inválido',
-                'O status informado não é válido para listResale. Valores aceitos: ' . implode(', ', self::VALID_STATUSES),
-                'Resale_INVALID_STATUS'
-            );
-        }
-
         $this->status = $status;
         $this->touch();
     }
 
     /**
-     * Atualiza os custos de frete de entrada.
+     * Adiciona Frete.
+     *
+     * @param ProjectFreight $freight
+     * @return void
      */
-    public function updateFreightInCosts(?float $costFreightIn, ?float $costFreightInPercent): void
+    public function addFreight(ProjectFreight $freight): void
     {
-        if ($costFreightIn !== null && $costFreightIn < 0) {
-            throw new DomainException(
-                'Custo de frete de entrada deve ser não negativo',
-                'O valor informado para custo de frete de entrada foi negativo.',
-                'Resale_INVALID_COST_FREIGHT_IN'
-            );
-        }
-
-        if ($costFreightInPercent !== null && ($costFreightInPercent < 0 || $costFreightInPercent > 100)) {
-            throw new DomainException(
-                'Percentual de frete de entrada deve estar entre 0 e 100',
-                'O percentual informado está fora do intervalo válido.',
-                'Resale_INVALID_COST_FREIGHT_IN_PERCENT'
-            );
-        }
-
-        $this->costFreightIn = $costFreightIn;
-        $this->costFreightInPercent = $costFreightInPercent;
+        $this->listFreight[] = $freight;
         $this->touch();
     }
 
     /**
-     * Atualiza os custos de impostos e extras.
+     * Adiciona Custo Extra
+     *
+     * @param ProjectCostExtra $extraCost
+     * @return void
      */
-    public function updateAdditionalCosts(?float $costTaxes, ?float $costExtra): void
+    public function addCostExtra(ProjectCostExtra $extraCost): void
     {
-        if ($costTaxes !== null && $costTaxes < 0) {
-            throw new DomainException(
-                'Custo de impostos deve ser não negativo',
-                'O valor informado para custo de impostos foi negativo.',
-                'Resale_INVALID_COST_TAXES'
-            );
-        }
-
-        if ($costExtra !== null && $costExtra < 0) {
-            throw new DomainException(
-                'Custo extra deve ser não negativo',
-                'O valor informado para custo extra foi negativo.',
-                'Resale_INVALID_COST_EXTRA'
-            );
-        }
-
-        $this->costTaxes = $costTaxes;
-        $this->costExtra = $costExtra;
+        $this->extraCosts[] = $extraCost;
         $this->touch();
     }
 
     /**
-     * Atualiza os valores de venda e frete de saída.
+     * @param Amount $sellingUnitary
+     * @return void
      */
-    public function updateSellingValues(?float $sellingUnitary, ?float $sellingFreightOut, ?float $sellingFreightOutPercent, ?float $sellingTaxes): void
+    public function changeSellingUnitary(Amount $sellingUnitary): void
     {
-        if ($sellingUnitary !== null && $sellingUnitary < 0) {
-            throw new DomainException(
-                'Valor unitário de venda deve ser não negativo',
-                'O valor unitário de venda informado foi negativo.',
-                'Resale_INVALID_SELLING_UNITARY'
-            );
-        }
-
-        if ($sellingFreightOut !== null && $sellingFreightOut < 0) {
-            throw new DomainException(
-                'Custo de frete de saída deve ser não negativo',
-                'O valor informado para frete de saída foi negativo.',
-                'Resale_INVALID_SELLING_FREIGHT_OUT'
-            );
-        }
-
-        if ($sellingFreightOutPercent !== null && ($sellingFreightOutPercent < 0 || $sellingFreightOutPercent > 100)) {
-            throw new DomainException(
-                'Percentual de frete de saída deve estar entre 0 e 100',
-                'O percentual informado está fora do intervalo válido.',
-                'Resale_INVALID_SELLING_FREIGHT_OUT_PERCENT'
-            );
-        }
-
-        if ($sellingTaxes !== null && $sellingTaxes < 0) {
-            throw new DomainException(
-                'Impostos de venda devem ser não negativos',
-                'O valor informado para impostos de venda foi negativo.',
-                'Resale_INVALID_SELLING_TAXES'
-            );
-        }
-
         $this->sellingUnitary = $sellingUnitary;
-        $this->sellingFreightOut = $sellingFreightOut;
-        $this->sellingFreightOutPercent = $sellingFreightOutPercent;
-        $this->sellingTaxes = $sellingTaxes;
-
-        // Recalcula o total de venda se temos valores unitários e quantidade
-        if ($this->sellingUnitary !== null && $this->quantity !== null) {
-            $this->sellingTotal = round($this->sellingUnitary * $this->quantity, 2);
-        }
-
-        // Recalcula resultado unitário se temos valores de venda e custo
-        if ($this->sellingUnitary !== null && $this->costUnitary !== null) {
-            $this->resultUnitary = round($this->sellingUnitary - $this->costUnitary, 2);
-        }
-
-        // Recalcula automaticamente a margem de contribuição
-        $this->recalculateMargin();
-
         $this->touch();
     }
 
-
+    /**
+     * @param Amount $costSelling
+     * @return void
+     */
+    public function changeCostSelling(Amount $costSelling): void
+    {
+        $this->costSelling = $costSelling;
+        $this->touch();
+    }
 
     /**
      * Atualiza o custo unitário e recalcula automaticamente os valores dependentes.
+     *
+     * @param Amount $costUnitary
+     * @return void
      */
-    public function updateCostUnitary(?float $costUnitary): void
+    public function changeCostUnitary(Amount $costUnitary): void
     {
-        if ($costUnitary !== null && $costUnitary < 0) {
-            throw new DomainException(
-                'Custo unitário deve ser não negativo',
-                'O custo unitário informado foi negativo.',
-                'Resale_INVALID_COST_UNITARY'
-            );
-        }
-
         $this->costUnitary = $costUnitary;
-
-        // Recalcula custo total se temos quantidade
-        if ($this->costUnitary !== null && $this->quantity !== null) {
-            $this->costTotal = round($this->costUnitary * $this->quantity, 2);
-        }
-
-        // Recalcula resultado unitário se temos valor de venda
-        if ($this->sellingUnitary !== null && $this->costUnitary !== null) {
-            $this->resultUnitary = round($this->sellingUnitary - $this->costUnitary, 2);
-        }
-
-        // Recalcula resultado total se temos totais
-        if ($this->sellingTotal !== null && $this->costTotal !== null) {
-            $this->resultTotal = round($this->sellingTotal - $this->costTotal, 2);
-        }
-
-        // Recalcula automaticamente a margem de contribuição
-        $this->recalculateMargin();
-
         $this->touch();
     }
 
     /**
-     * Atualiza as quantidades (principal e extra).
+     * Atualiza as quantidades.
+     *
+     * @param Quantity $quantity
+     * @return void
      */
-    public function updateQuantities(?int $quantity, ?int $quantityExtra): void
+    public function changeQuantity(Quantity $quantity): void
     {
-        if ($quantity !== null && $quantity <= 0) {
-            throw new DomainException(
-                'Quantidade deve ser maior que zero',
-                'O valor informado para quantidade foi zero ou negativo.',
-                'Resale_INVALID_QUANTITY'
-            );
-        }
-
-        if ($quantityExtra !== null && $quantityExtra < 0) {
-            throw new DomainException(
-                'Quantidade extra deve ser não negativa',
-                'O valor informado para quantidade extra foi negativo.',
-                'Resale_INVALID_QUANTITY_EXTRA'
-            );
-        }
-
         $this->quantity = $quantity;
-        $this->quantityExtra = $quantityExtra;
-
-        // Recalcula totais se temos valores unitários
-        if ($this->costUnitary !== null && $this->quantity !== null) {
-            $this->costTotal = round($this->costUnitary * $this->quantity, 2);
-        }
-
-        if ($this->sellingUnitary !== null && $this->quantity !== null) {
-            $this->sellingTotal = round($this->sellingUnitary * $this->quantity, 2);
-        }
-
-        // Recalcula resultados se temos totais
-        if ($this->sellingTotal !== null && $this->costTotal !== null) {
-            $this->resultTotal = round($this->sellingTotal - $this->costTotal, 2);
-        }
-
-        if ($this->sellingUnitary !== null && $this->costUnitary !== null) {
-            $this->resultUnitary = round($this->sellingUnitary - $this->costUnitary, 2);
-        }
-
-        // Recalcula automaticamente a margem de contribuição
-        $this->recalculateMargin();
-
+        $this->calculate();
         $this->touch();
     }
 
     /**
-     * Recalcula a margem de contribuição automaticamente.
-     * 
-     * A margem de contribuição é calculada como: (resultUnitary / costUnitary) * 100
-     * Representa o percentual de margem sobre o custo unitário.
+     * Atualiza a quantidade extra.
+     *
+     * @param Quantity $quantityExtra
+     * @return void
      */
-    private function recalculateMargin(): void
+    public function changeQuantityExtra(Quantity $quantityExtra): void
     {
-        if ($this->resultUnitary !== null && $this->costUnitary !== null && $this->costUnitary > 0) {
-            $this->resultCm = round(($this->resultUnitary / $this->costUnitary) * 100, 2);
-        } else {
-            $this->resultCm = null;
-        }
+        $this->quantityExtra = $quantityExtra;
+        $this->calculate();
+        $this->touch();
+    }
+
+    /**
+     * Calcular a conta do Revenda.
+     * @return void
+     */
+    public function calculate(): void
+    {
+        $this->costUnitary = Amount::fromCost($this->sellingCost->value() + $this->extraCostTotalUnit()->value());
+        $this->costTotal = Amount::fromCost(($this->costUnitary->value() * $this->quantity->value()) + $this->extraCostTotalGlobal()->value() + $this->totalEntryFreight()->value());
+
+        $this->sellingTotal = Amount::fromSelling(($this->sellingUnitary->value() * $this->quantity->value()) + $this->totalExitFreight()->value());
+
+        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value());
+        $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value());
+
+        $this->calculateMargin();
+        $this->touch();
+    }
+
+    /**
+     * Calcula a margem de contribuição automaticamente.
+     *
+     * A margem de contribuição é calculada como: (resultUnitary / costTotal) * 100
+     * Representa o percentual de margem sobre o custo total.
+     *
+     * @return void
+     */
+    private function calculateMargin(): void
+    {
+        $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
     }
 
     /**
@@ -672,32 +522,26 @@ final class ProjectResale
         $this->updatedAt = date('Y-m-d H:i:s');
     }
 
-    /**
-     * Converte o objeto para array.
-     */
+    /** Converte o objeto para array. */
     public function toArray(): array
     {
         return [
             'id' => $this->id,
-            'idProject' => $this->idProject,
-            'idKit' => $this->idKit,
-            'quantity' => $this->quantity,
-            'quantityExtra' => $this->quantityExtra,
-            'costUnitary' => $this->costUnitary,
-            'costFreightIn' => $this->costFreightIn,
-            'costFreightInPercent' => $this->costFreightInPercent,
-            'costTaxes' => $this->costTaxes,
-            'costExtra' => $this->costExtra,
-            'costTotal' => $this->costTotal,
-            'sellingUnitary' => $this->sellingUnitary,
-            'sellingFreightOut' => $this->sellingFreightOut,
-            'sellingFreightOutPercent' => $this->sellingFreightOutPercent,
-            'sellingTaxes' => $this->sellingTaxes,
-            'sellingTotal' => $this->sellingTotal,
-            'resultUnitary' => $this->resultUnitary,
-            'resultTotal' => $this->resultTotal,
-            'resultCm' => $this->resultCm,
-            'status' => $this->status,
+            'idParent' => $this->idParent->value(),
+            'quantity' => $this->quantity->value(),
+            'quantityExtra' => $this->quantityExtra->value(),
+            'costUnitary' => $this->costUnitary->value(),
+            'costTaxes' => $this->costTaxes->value(),
+            'freights' => array_map(fn(ProjectFreight $freight) => $freight->toArray(), $this->freights),
+            'extraCosts' => array_map(fn(ProjectCostExtra $extraCost) => $extraCost->toArray(), $this->extraCosts),
+            'costTotal' => $this->costTotal->value(),
+            'sellingUnitary' => $this->sellingUnitary->value(),
+            'sellingTaxes' => $this->sellingTaxes->value(),
+            'sellingTotal' => $this->sellingTotal->value(),
+            'resultUnitary' => $this->resultUnitary->value(),
+            'resultTotal' => $this->resultTotal->value(),
+            'resultCm' => $this->resultCm->value(),
+            'status' => $this->status->value(),
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt
         ];

@@ -11,9 +11,11 @@ use Battuta\Api\Util\ApiResponse;
 final class CreateProjectEndpoint
 {
     public function __construct(
-        private AuditService $audit,
+        private AuditService   $audit,
         private ProjectService $projectService
-    ) {}
+    )
+    {
+    }
 
     public function handle(array $claims = [], $params = null): void
     {
@@ -65,11 +67,10 @@ final class CreateProjectEndpoint
             $listLogistics,
             $bvovers,
             $listResale,
-            $freights
         );
 
         // Buscar projeto completo com coleções hidratadas
-        $projectWithCollections = $this->projectService->findProject($result->uuid);
+        // $projectWithCollections = $this->projectService->findProject($result->uuid);
 
         $this->audit->info('Projeto criado com sucesso', 'Novo projeto registrado no sistema', null, null, __FILE__, __LINE__, ['phase' => 'post-creation', 'status' => 'success', 'project_uuid' => $result->uuid, 'endpoint' => self::class]);
 
@@ -77,7 +78,7 @@ final class CreateProjectEndpoint
         ApiResponse::json(201, [
             'message' => 'Projeto criado com sucesso',
             'details' => 'Projeto registrado no sistema',
-            'payload' => $projectWithCollections
+            'payload' => $result
         ]);
     }
 }

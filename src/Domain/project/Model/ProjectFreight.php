@@ -2,6 +2,9 @@
 
 namespace Battuta\Api\Domain\Project\Model;
 
+use Battuta\Api\Domain\Project\VO\Description;
+use Battuta\Api\Domain\Project\VO\Id;
+use Battuta\Api\Domain\Project\VO\Amount;
 use Battuta\Api\Domain\Shared\Exception\DomainException;
 
 /**
@@ -39,12 +42,10 @@ final class ProjectFreight
 
     /** @var int|null Identificador técnico (auto-incremento) */
     private ?int $id;
-    /** @var int|null Identificador da logística associada (FK opcional) */
-    private ?int $idLogistics;
-    /** @var int|null Identificador da resale associada (FK opcional) */
-    private ?int $idResale;
-    /** @var string|null Descrição do frete */
-    private ?string $description;
+    /** @var Id Identificador do Pai ( logística ou Revenda ) */
+    private Id $idParent;
+    /** @var Description Descrição do frete */
+    private Description $description;
     /** @var string|null Cidade de origem */
     private ?string $originCity;
     /** @var string|null Estado de origem */
@@ -67,40 +68,35 @@ final class ProjectFreight
     private ?float $cargoDepth;
     /** @var float|null Peso da carga em quilogramas */
     private ?float $cargoWeight;
-    /** @var float|null Custo do frete */
-    private ?float $costFreight;
+    /** @var Amount Custo do frete */
+    private Amount $costFreight;
     /** @var string Data/hora de registro da entidade */
     private string $registeredAt;
     /** @var string|null Data/hora da última atualização */
-    private ?string $updatedAt;
+    private string $updatedAt;
 
-    /**
-     * Construtor privado.
-     * Use os métodos de fábrica (`create` / `rehydrate`) para instanciar.
-     */
     private function __construct(
-        ?int $id,
-        ?int $idLogistics,
-        ?int $idResale,
-        ?string $description,
-        ?string $originCity,
-        ?string $originState,
-        ?string $originZip,
-        ?string $destinationCity,
-        ?string $destinationState,
-        ?string $destinationZip,
-        ?string $cargoDescription,
-        ?float $cargoHeight,
-        ?float $cargoWidth,
-        ?float $cargoDepth,
-        ?float $cargoWeight,
-        ?float $costFreight,
-        string $registeredAt,
-        ?string $updatedAt
-    ) {
+        ?int        $id,
+        Id          $idParent,
+        Description $description,
+        ?string     $originCity,
+        ?string     $originState,
+        ?string     $originZip,
+        ?string     $destinationCity,
+        ?string     $destinationState,
+        ?string     $destinationZip,
+        ?string     $cargoDescription,
+        ?float      $cargoHeight,
+        ?float      $cargoWidth,
+        ?float      $cargoDepth,
+        ?float      $cargoWeight,
+        Amount      $costFreight,
+        string      $registeredAt,
+        ?string     $updatedAt
+    )
+    {
         $this->id = $id;
-        $this->idLogistics = $idLogistics;
-        $this->idResale = $idResale;
+        $this->idParent = $idParent;
         $this->description = $description;
         $this->originCity = $originCity;
         $this->originState = $originState;
@@ -121,66 +117,39 @@ final class ProjectFreight
     /**
      * Cria uma nova instância de frete de projeto.
      *
-     * @throws DomainException Se alguma invariante for violada
+     * @param Id $idParent
+     * @param Description $description
+     * @param string|null $originCity
+     * @param string|null $originState
+     * @param string|null $originZip
+     * @param string|null $destinationCity
+     * @param string|null $destinationState
+     * @param string|null $destinationZip
+     * @param string|null $cargoDescription
+     * @param float|null $cargoHeight
+     * @param float|null $cargoWidth
+     * @param float|null $cargoDepth
+     * @param float|null $cargoWeight
+     * @param Amount $costFreight
+     * @return self
      */
     public static function create(
-        ?int $idLogistics = null,
-        ?int $idResale = null,
-        ?string $description = null,
-        ?string $originCity = null,
-        ?string $originState = null,
-        ?string $originZip = null,
-        ?string $destinationCity = null,
-        ?string $destinationState = null,
-        ?string $destinationZip = null,
-        ?string $cargoDescription = null,
-        ?float $cargoHeight = null,
-        ?float $cargoWidth = null,
-        ?float $cargoDepth = null,
-        ?float $cargoWeight = null,
-        ?float $costFreight = null
-    ): self {
-        // Validações
-        if ($idLogistics === null && $idResale === null) {
-            throw new DomainException(
-                'Frete deve estar associado a uma logística ou resale.',
-                'Nem id_logistics nem id_resale foram informados.',
-                'FREIGHT_MISSING_ASSOCIATION'
-            );
-        }
-
-        if ($idLogistics !== null && $idResale !== null) {
-            throw new DomainException(
-                'Frete não pode estar associado a logística e resale simultaneamente.',
-                'Ambos id_logistics e id_resale foram informados.',
-                'FREIGHT_MULTIPLE_ASSOCIATIONS'
-            );
-        }
-
-        if ($idLogistics !== null && $idLogistics <= 0) {
-            throw new DomainException(
-                'ID da logística deve ser positivo.',
-                'O valor de id da logística está zero ou negativo.',
-                'FREIGHT_INVALID_LOGISTICS_ID'
-            );
-        }
-
-        if ($idResale !== null && $idResale <= 0) {
-            throw new DomainException(
-                'ID da resale deve ser positivo.',
-                'O valor de id da resale está zero ou negativo.',
-                'FREIGHT_INVALID_RESALE_ID'
-            );
-        }
-
-        if ($description !== null && strlen($description) > 2048) {
-            throw new DomainException(
-                'Descrição não pode exceder 2048 caracteres.',
-                'A descrição informada é muito longa.',
-                'FREIGHT_DESCRIPTION_TOO_LONG'
-            );
-        }
-
+        Id          $idParent,
+        Description $description,
+        ?string     $originCity,
+        ?string     $originState,
+        ?string     $originZip,
+        ?string     $destinationCity,
+        ?string     $destinationState,
+        ?string     $destinationZip,
+        ?string     $cargoDescription,
+        ?float      $cargoHeight,
+        ?float      $cargoWidth,
+        ?float      $cargoDepth,
+        ?float      $cargoWeight,
+        Amount      $costFreight
+    ): self
+    {
         if ($originCity !== null && strlen($originCity) > 100) {
             throw new DomainException(
                 'Cidade de origem não pode exceder 100 caracteres.',
@@ -229,60 +198,11 @@ final class ProjectFreight
             );
         }
 
-        if ($cargoDescription !== null && strlen($cargoDescription) > 1048) {
-            throw new DomainException(
-                'Descrição da carga não pode exceder 1048 caracteres.',
-                'A descrição da carga informada é muito longa.',
-                'FREIGHT_CARGO_DESCRIPTION_TOO_LONG'
-            );
-        }
-
-        if ($cargoHeight !== null && $cargoHeight <= 0) {
-            throw new DomainException(
-                'Altura da carga deve ser positiva.',
-                'O valor informado para a altura da carga está zero ou negativo.',
-                'FREIGHT_INVALID_CARGO_HEIGHT'
-            );
-        }
-
-        if ($cargoWidth !== null && $cargoWidth <= 0) {
-            throw new DomainException(
-                'Largura da carga deve ser positiva.',
-                'O valor informado para a largura da carga está zero ou negativo.',
-                'FREIGHT_INVALID_CARGO_WIDTH'
-            );
-        }
-
-        if ($cargoDepth !== null && $cargoDepth <= 0) {
-            throw new DomainException(
-                'Profundidade da carga deve ser positiva.',
-                'O valor informado para a profundidade da carga está zero ou negativo.',
-                'FREIGHT_INVALID_CARGO_DEPTH'
-            );
-        }
-
-        if ($cargoWeight !== null && $cargoWeight <= 0) {
-            throw new DomainException(
-                'Peso da carga deve ser positivo.',
-                'O valor informado para o peso da carga está zero ou negativo.',
-                'FREIGHT_INVALID_CARGO_WEIGHT'
-            );
-        }
-
-        if ($costFreight !== null && $costFreight < 0) {
-            throw new DomainException(
-                'Custo do frete deve ser não negativo.',
-                'O custo do frete informado é negativo.',
-                'FREIGHT_INVALID_COST'
-            );
-        }
-
-        $registeredAt = date('Y-m-d H:i:s');
+        $now = date('Y-m-d H:i:s');
 
         return new self(
             null, // id será definido pelo banco
-            $idLogistics,
-            $idResale,
+            $idParent,
             $description,
             $originCity,
             $originState,
@@ -296,38 +216,56 @@ final class ProjectFreight
             $cargoDepth,
             $cargoWeight,
             $costFreight,
-            $registeredAt,
-            null
+            $now,
+            $now
         );
     }
 
     /**
      * Reconstitui uma instância a partir de dados persistidos.
+     *
+     * @param int $id
+     * @param Id $idParent
+     * @param Description $description
+     * @param string|null $originCity
+     * @param string|null $originState
+     * @param string|null $originZip
+     * @param string|null $destinationCity
+     * @param string|null $destinationState
+     * @param string|null $destinationZip
+     * @param string|null $cargoDescription
+     * @param float|null $cargoHeight
+     * @param float|null $cargoWidth
+     * @param float|null $cargoDepth
+     * @param float|null $cargoWeight
+     * @param Amount $costFreight
+     * @param string $registeredAt
+     * @param string|null $updatedAt
+     * @return self
      */
     public static function rehydrate(
-        int $id,
-        ?int $idLogistics,
-        ?int $idResale,
-        ?string $description,
-        ?string $originCity,
-        ?string $originState,
-        ?string $originZip,
-        ?string $destinationCity,
-        ?string $destinationState,
-        ?string $destinationZip,
-        ?string $cargoDescription,
-        ?float $cargoHeight,
-        ?float $cargoWidth,
-        ?float $cargoDepth,
-        ?float $cargoWeight,
-        ?float $costFreight,
-        string $registeredAt,
-        ?string $updatedAt
-    ): self {
+        int         $id,
+        Id          $idParent,
+        Description $description,
+        ?string     $originCity,
+        ?string     $originState,
+        ?string     $originZip,
+        ?string     $destinationCity,
+        ?string     $destinationState,
+        ?string     $destinationZip,
+        ?string     $cargoDescription,
+        ?float      $cargoHeight,
+        ?float      $cargoWidth,
+        ?float      $cargoDepth,
+        ?float      $cargoWeight,
+        Amount      $costFreight,
+        string      $registeredAt,
+        string     $updatedAt
+    ): self
+    {
         return new self(
             $id,
-            $idLogistics,
-            $idResale,
+            $idParent,
             $description,
             $originCity,
             $originState,
@@ -346,99 +284,99 @@ final class ProjectFreight
         );
     }
 
-    // ───────────────────────────────────────────────
-    // Getters
-    // ───────────────────────────────────────────────
-
     public function id(): ?int
     {
         return $this->id;
     }
-    public function idLogistics(): ?int
+
+    public function idParent(): Id
     {
-        return $this->idLogistics;
+        return $this->idParent;
     }
-    public function idResale(): ?int
-    {
-        return $this->idResale;
-    }
-    public function description(): ?string
+
+    public function description(): Description
     {
         return $this->description;
     }
+
     public function originCity(): ?string
     {
         return $this->originCity;
     }
+
     public function originState(): ?string
     {
         return $this->originState;
     }
+
     public function originZip(): ?string
     {
         return $this->originZip;
     }
+
     public function destinationCity(): ?string
     {
         return $this->destinationCity;
     }
+
     public function destinationState(): ?string
     {
         return $this->destinationState;
     }
+
     public function destinationZip(): ?string
     {
         return $this->destinationZip;
     }
+
     public function cargoDescription(): ?string
     {
         return $this->cargoDescription;
     }
+
     public function cargoHeight(): ?float
     {
         return $this->cargoHeight;
     }
+
     public function cargoWidth(): ?float
     {
         return $this->cargoWidth;
     }
+
     public function cargoDepth(): ?float
     {
         return $this->cargoDepth;
     }
+
     public function cargoWeight(): ?float
     {
         return $this->cargoWeight;
     }
-    public function costFreight(): ?float
+
+    public function costFreight(): Amount
     {
         return $this->costFreight;
     }
+
     public function registeredAt(): string
     {
         return $this->registeredAt;
     }
+
     public function updatedAt(): ?string
     {
         return $this->updatedAt;
     }
 
-    // ───────────────────────────────────────────────
-    // Métodos de Negócio
-    // ───────────────────────────────────────────────
-
     /**
      * Atualiza a descrição do frete.
+     *
+     * @param Description $description
+     * @return void
      */
-    public function updateDescription(?string $description): void
+    public function changeDescription(Description $description): void
     {
-        if ($description !== null && strlen($description) > 2048) {
-            throw new DomainException(
-                'Descrição não pode exceder 2048 caracteres.',
-                'A descrição informada é muito longa.',
-                'FREIGHT_DESCRIPTION_TOO_LONG'
-            );
-        }
         $this->description = $description;
         $this->touch();
     }
@@ -446,7 +384,7 @@ final class ProjectFreight
     /**
      * Atualiza informações de origem.
      */
-    public function updateOrigin(?string $city, ?string $state, ?string $zip): void
+    public function changeOrigin(?string $city, ?string $state, ?string $zip): void
     {
         if ($city !== null && strlen($city) > 100) {
             throw new DomainException(
@@ -479,7 +417,7 @@ final class ProjectFreight
     /**
      * Atualiza informações de destino.
      */
-    public function updateDestination(?string $city, ?string $state, ?string $zip): void
+    public function changeDestination(?string $city, ?string $state, ?string $zip): void
     {
         if ($city !== null && strlen($city) > 100) {
             throw new DomainException(
@@ -511,14 +449,22 @@ final class ProjectFreight
 
     /**
      * Atualiza informações da carga.
+     *
+     * @param string|null $description
+     * @param float|null $height
+     * @param float|null $width
+     * @param float|null $depth
+     * @param float|null $weight
+     * @return void
      */
-    public function updateCargo(
+    public function changeCargo(
         ?string $description,
-        ?float $height,
-        ?float $width,
-        ?float $depth,
-        ?float $weight
-    ): void {
+        ?float  $height,
+        ?float  $width,
+        ?float  $depth,
+        ?float  $weight
+    ): void
+    {
         if ($description !== null && strlen($description) > 1048) {
             throw new DomainException(
                 'Descrição da carga não pode exceder 1048 caracteres.',
@@ -565,43 +511,23 @@ final class ProjectFreight
 
     /**
      * Atualiza o custo do frete.
+     *
+     * @param Amount $costFreight
+     * @return void
      */
-    public function updateCostFreight(?float $costFreight): void
+    public function changeCostFreight(Amount $costFreight): void
     {
-        if ($costFreight !== null && $costFreight < 0) {
-            throw new DomainException(
-                'Custo do frete deve ser não negativo.',
-                'O custo do frete informado é negativo.',
-                'FREIGHT_INVALID_COST'
-            );
-        }
         $this->costFreight = $costFreight;
         $this->touch();
     }
 
-    // ───────────────────────────────────────────────
-    // Métodos Auxiliares
-    // ───────────────────────────────────────────────
-
-    /**
-     * Atualiza o timestamp de modificação.
-     */
+    /** Atualiza o timestamp de modificação. */
     private function touch(): void
     {
         $this->updatedAt = date('Y-m-d H:i:s');
     }
 
-    /**
-     * Define o ID (usado pelo repositório após persistência).
-     */
-    public function setId(int $id): void
-    {
-        $this->id = $id;
-    }
-
-    /**
-     * Calcula o volume da carga em metros cúbicos.
-     */
+    /** Calcula o volume da carga em metros cúbicos. */
     public function calculateCargoVolume(): ?float
     {
         if ($this->cargoHeight === null || $this->cargoWidth === null || $this->cargoDepth === null) {
@@ -610,32 +536,13 @@ final class ProjectFreight
         return $this->cargoHeight * $this->cargoWidth * $this->cargoDepth;
     }
 
-    /**
-     * Verifica se o frete está associado a uma logística.
-     */
-    public function isLogisticsFreight(): bool
-    {
-        return $this->idLogistics !== null;
-    }
-
-    /**
-     * Verifica se o frete está associado a uma resale.
-     */
-    public function isResaleFreight(): bool
-    {
-        return $this->idResale !== null;
-    }
-
-    /**
-     * Converte o objeto para array.
-     */
+    /** Converte o objeto para array. */
     public function toArray(): array
     {
         return [
             'id' => $this->id,
-            'idLogistics' => $this->idLogistics,
-            'idResale' => $this->idResale,
-            'description' => $this->description,
+            'idParent' => $this->idParent->value(),
+            'description' => $this->description->value(),
             'originCity' => $this->originCity,
             'originState' => $this->originState,
             'originZip' => $this->originZip,
@@ -647,7 +554,7 @@ final class ProjectFreight
             'cargoWidth' => $this->cargoWidth,
             'cargoDepth' => $this->cargoDepth,
             'cargoWeight' => $this->cargoWeight,
-            'costFreight' => $this->costFreight,
+            'costFreight' => $this->costFreight->value(),
             'cargoVolume' => $this->calculateCargoVolume(),
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt

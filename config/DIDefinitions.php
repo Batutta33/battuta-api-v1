@@ -111,7 +111,7 @@ return [
     RoleService::class => create(RoleService::class)
         ->constructor(get(RoleRepository::class)),
     ProjectService::class => create(ProjectService::class)
-        ->constructor(get(ProjectRepository::class), get(ClockPort::class)),
+        ->constructor(get(ProjectRepository::class), get(ClockPort::class), get(UuidGeneratorPort::class)),
     UserService::class => create(UserService::class)
         ->constructor(
             get(UserRepository::class),

@@ -2,67 +2,59 @@
 
 namespace Battuta\Api\Domain\Project\Model;
 
-use Battuta\Api\Domain\Shared\Exception\DomainException;
+use Battuta\Api\Domain\Project\VO\Amount;
+use Battuta\Api\Domain\Project\VO\Id;
+use Battuta\Api\Domain\Project\VO\Name;
+use Battuta\Api\Domain\Project\VO\Quantity;
+use Battuta\Api\Domain\Project\VO\Status;
 
 final class ProjectBvover
 {
-    // Status constants
-    public const STATUS_PENDING = 'PENDING';
-    public const STATUS_SCHEDULED = 'SCHEDULED';
-    public const STATUS_IN_PROGRESS = 'IN_PROGRESS';
-    public const STATUS_DELAYED = 'DELAYED';
-    public const STATUS_PARTIALLY_COMPLETED = 'PARTIALLY_COMPLETED';
-    public const STATUS_COMPLETED = 'COMPLETED';
-    public const STATUS_DELETED = 'DELETED';
-    public const STATUS_URGENT = 'URGENT';
-
     private ?int $id;
-    private ?int $idProject;
-    private ?int $idKit;
-    private ?string $productName;
-    private ?string $productDetails;
-    private ?int $quantity;
-    private ?float $costUnitary;
-    private ?float $costBvPercent;
-    private ?float $costTotal;
-    private ?float $sellingOver;
-    private ?float $sellingUnitary;
-    private ?float $sellingRetentionPercent;
-    private ?float $sellingTotal;
-    private ?float $resultUnitary;
-    private ?float $resultTotal;
-    private ?float $resultCm;
-    private ?string $status;
+    private Id $idParent;
+    private Name $productName;
+    private string $productDetails;
+    private Quantity $quantity;
+    private Amount $costUnitary;
+    private Amount $costBvPercent;
+    private Amount $costTotal;
+    private Amount $sellingOver;
+    private Amount $sellingUnitary;
+    private Amount $sellingRetentionPercent;
+    private Amount $sellingTotal;
+    private Amount $resultUnitary;
+    private Amount $resultTotal;
+    private Amount $resultCm;
+    private Status $status;
     private string $registeredAt;
-    private ?string $updatedAt;
+    private string $updatedAt;
 
     /**
      * Construtor privado para controle total via fábricas.
      */
     private function __construct(
-        ?int $id,
-        ?int $idProject,
-        ?int $idKit,
-        ?string $productName,
-        ?string $productDetails,
-        ?int $quantity,
-        ?float $costUnitary,
-        ?float $costBvPercent,
-        ?float $costTotal,
-        ?float $sellingOver,
-        ?float $sellingUnitary,
-        ?float $sellingRetentionPercent,
-        ?float $sellingTotal,
-        ?float $resultUnitary,
-        ?float $resultTotal,
-        ?float $resultCm,
-        ?string $status,
-        string $registeredAt,
-        ?string $updatedAt
-    ) {
+        ?int     $id,
+        Id       $idParent,
+        Name     $productName,
+        ?string  $productDetails,
+        Quantity $quantity,
+        Amount   $costUnitary,
+        Amount   $costBvPercent,
+        Amount   $costTotal,
+        Amount   $sellingOver,
+        Amount   $sellingUnitary,
+        Amount   $sellingRetentionPercent,
+        Amount   $sellingTotal,
+        Amount   $resultUnitary,
+        Amount   $resultTotal,
+        Amount   $resultCm,
+        Status   $status,
+        string   $registeredAt,
+        string   $updatedAt
+    )
+    {
         $this->id = $id;
-        $this->idProject = $idProject;
-        $this->idKit = $idKit;
+        $this->idParent = $idParent;
         $this->productName = $productName;
         $this->productDetails = $productDetails;
         $this->quantity = $quantity;
@@ -84,111 +76,104 @@ final class ProjectBvover
     /**
      * Cria um novo ProjectBvover.
      *
-     * @throws DomainException Se alguma regra de domínio for violada
+     * @param Id $idParent
+     * @param Name $productName
+     * @param string|null $productDetails
+     * @param Quantity $quantity
+     * @param Amount $costUnitary
+     * @param Amount $costBvPercent
+     * @param Amount $sellingOver
+     * @param Amount $sellingUnitary
+     * @param Amount $sellingRetentionPercent
+     * @return self
      */
     public static function create(
-        ?int $idProject,
-        ?int $idKit,
-        ?string $productName,
-        ?string $productDetails,
-        ?int $quantity,
-        ?float $costUnitary,
-        ?float $costBvPercent,
-        ?float $sellingOver,
-        ?float $sellingUnitary,
-        ?float $sellingRetentionPercent,
-        ?string $status = self::STATUS_PENDING
-    ): self {
-        if ($quantity !== null && $quantity <= 0) {
-            throw new DomainException(
-                'Quantidade deve ser maior que zero',
-                'O valor informado para quantidade foi zero ou negativo.',
-                'INVALID_QUANTITY'
-            );
-        }
-
-        if ($costUnitary !== null && $costUnitary < 0) {
-            throw new DomainException(
-                'Custo unitário deve ser não negativo',
-                'O custo unitário informado é negativo.',
-                'INVALID_UNIT_COST'
-            );
-        }
-
-        if ($costBvPercent !== null && $costBvPercent < 0) {
-            throw new DomainException(
-                'Percentual BV deve ser não negativo',
-                'O percentual BV informado é negativo.',
-                'INVALID_BV_PERCENT'
-            );
-        }
-
-        if ($sellingUnitary !== null && $sellingUnitary < 0) {
-            throw new DomainException(
-                'Venda unitária deve ser não negativa',
-                'O valor informado para venda unitária foi negativo.',
-                'INVALID_UNIT_SELLING'
-            );
-        }
-
-        self::validateStatus($status);
-
+        Id       $idParent,
+        Name     $productName,
+        ?string  $productDetails,
+        Quantity $quantity,
+        Amount   $costUnitary,
+        Amount   $costBvPercent,
+        Amount   $sellingOver,
+        Amount   $sellingUnitary,
+        Amount   $sellingRetentionPercent
+    ): self
+    {
         $now = date('Y-m-d H:i:s');
-        
+        $status = Status::fromString(Status::PENDING);
+
         $instance = new self(
             null,
-            $idProject,
-            $idKit,
+            $idParent,
             $productName,
             $productDetails,
             $quantity,
             $costUnitary,
             $costBvPercent,
-            null, // costTotal - será calculado
+            Amount::fromOptional(null),
             $sellingOver,
             $sellingUnitary,
             $sellingRetentionPercent,
-            null, // sellingTotal - será calculado
-            null, // resultUnitary - será calculado
-            null, // resultTotal - será calculado
-            null, // resultCm - será calculado
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
             $status,
             $now,
-            null
+            $now
         );
 
-        $instance->recalculate();
+        $instance->calculate();
         return $instance;
     }
 
     /**
      * Reidrata a entidade a partir de dados persistidos.
+     *
+     * @param int|null $id
+     * @param Id $idParent
+     * @param Name $productName
+     * @param string|null $productDetails
+     * @param Quantity $quantity
+     * @param Amount $costUnitary
+     * @param Amount $costBvPercent
+     * @param Amount $costTotal
+     * @param Amount $sellingOver
+     * @param Amount $sellingUnitary
+     * @param Amount $sellingRetentionPercent
+     * @param Amount $sellingTotal
+     * @param Amount $resultUnitary
+     * @param Amount $resultTotal
+     * @param Amount $resultCm
+     * @param Status $status
+     * @param string $registeredAt
+     * @param string $updatedAt
+     * @return self
      */
     public static function rehydrate(
-        ?int $id,
-        ?int $idProject,
-        ?int $idKit,
-        ?string $productName,
-        ?string $productDetails,
-        ?int $quantity,
-        ?float $costUnitary,
-        ?float $costBvPercent,
-        ?float $costTotal,
-        ?float $sellingOver,
-        ?float $sellingUnitary,
-        ?float $sellingRetentionPercent,
-        ?float $sellingTotal,
-        ?float $resultUnitary,
-        ?float $resultTotal,
-        ?float $resultCm,
-        ?string $status,
-        string $registeredAt,
-        ?string $updatedAt
-    ): self {
+        ?int     $id,
+        Id       $idParent,
+        Name     $productName,
+        ?string  $productDetails,
+        Quantity $quantity,
+        Amount   $costUnitary,
+        Amount   $costBvPercent,
+        Amount   $costTotal,
+        Amount   $sellingOver,
+        Amount   $sellingUnitary,
+        Amount   $sellingRetentionPercent,
+        Amount   $sellingTotal,
+        Amount   $resultUnitary,
+        Amount   $resultTotal,
+        Amount   $resultCm,
+        Status   $status,
+        string   $registeredAt,
+        string   $updatedAt
+    ): self
+    {
         return new self(
             $id,
-            $idProject,
-            $idKit,
+            $idParent,
             $productName,
             $productDetails,
             $quantity,
@@ -208,130 +193,207 @@ final class ProjectBvover
         );
     }
 
-    // ======================
-    // Getters
-    // ======================
-    public function id(): ?int { return $this->id; }
-    public function idProject(): ?int { return $this->idProject; }
-    public function idKit(): ?int { return $this->idKit; }
-    public function productName(): ?string { return $this->productName; }
-    public function productDetails(): ?string { return $this->productDetails; }
-    public function quantity(): ?int { return $this->quantity; }
-    public function costUnitary(): ?float { return $this->costUnitary; }
-    public function costBvPercent(): ?float { return $this->costBvPercent; }
-    public function costTotal(): ?float { return $this->costTotal; }
-    public function sellingOver(): ?float { return $this->sellingOver; }
-    public function sellingUnitary(): ?float { return $this->sellingUnitary; }
-    public function sellingRetentionPercent(): ?float { return $this->sellingRetentionPercent; }
-    public function sellingTotal(): ?float { return $this->sellingTotal; }
-    public function resultUnitary(): ?float { return $this->resultUnitary; }
-    public function resultTotal(): ?float { return $this->resultTotal; }
-    public function resultCm(): ?float { return $this->resultCm; }
-    public function status(): ?string { return $this->status; }
-    public function registeredAt(): string { return $this->registeredAt; }
-    public function updatedAt(): ?string { return $this->updatedAt; }
 
-    // ======================
-    // Atualizações de domínio
-    // ======================
-    public function updateProductName(?string $productName): void
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+
+    public function idParent(): Id
+    {
+        return $this->idParent;
+    }
+
+    public function productName(): Name
+    {
+        return $this->productName;
+    }
+
+    public function productDetails(): string
+    {
+        return $this->productDetails;
+    }
+
+    public function quantity(): Quantity
+    {
+        return $this->quantity;
+    }
+
+    public function costUnitary(): Amount
+    {
+        return $this->costUnitary;
+    }
+
+    public function costBvPercent(): Amount
+    {
+        return $this->costBvPercent;
+    }
+
+    public function costTotal(): Amount
+    {
+        return $this->costTotal;
+    }
+
+    public function sellingOver(): Amount
+    {
+        return $this->sellingOver;
+    }
+
+    public function sellingUnitary(): Amount
+    {
+        return $this->sellingUnitary;
+    }
+
+    public function sellingRetentionPercent(): Amount
+    {
+        return $this->sellingRetentionPercent;
+    }
+
+    public function sellingTotal(): Amount
+    {
+        return $this->sellingTotal;
+    }
+
+    public function resultUnitary(): Amount
+    {
+        return $this->resultUnitary;
+    }
+
+    public function resultTotal(): Amount
+    {
+        return $this->resultTotal;
+    }
+
+    public function resultCm(): Amount
+    {
+        return $this->resultCm;
+    }
+
+    public function status(): Status
+    {
+        return $this->status;
+    }
+
+    public function registeredAt(): string
+    {
+        return $this->registeredAt;
+    }
+
+    public function updatedAt(): string
+    {
+        return $this->updatedAt;
+    }
+
+
+    public function changeProductName(Name $productName): void
     {
         $this->productName = $productName;
         $this->touch();
     }
 
-    public function updateProductDetails(?string $productDetails): void
+    public function changeProductDetails(?string $productDetails): void
     {
         $this->productDetails = $productDetails;
         $this->touch();
     }
 
-    public function updateQuantity(?int $quantity): void
+    /**
+     * @param Quantity $quantity
+     * @return void
+     */
+    public function changeQuantity(Quantity $quantity): void
     {
-        if ($quantity !== null && $quantity <= 0) {
-            throw new DomainException(
-                'Quantidade deve ser maior que zero',
-                'O valor informado para quantidade foi zero ou negativo.',
-                'INVALID_QUANTITY'
-            );
-        }
         $this->quantity = $quantity;
-        $this->recalculate();
-        $this->touch();
+        $this->calculate();
     }
 
-    public function updateCostUnitary(?float $costUnitary): void
+    /**
+     * @param Amount $costUnitary
+     * @return void
+     */
+    public function changeCostUnitary(Amount $costUnitary): void
     {
-        if ($costUnitary !== null && $costUnitary < 0) {
-            throw new DomainException(
-                'Custo unitário deve ser não negativo',
-                'O custo unitário informado é negativo.',
-                'INVALID_UNIT_COST'
-            );
-        }
         $this->costUnitary = $costUnitary;
-        $this->recalculate();
-        $this->touch();
+        $this->calculate();
     }
 
-    public function updateCostBvPercent(?float $costBvPercent): void
+    /**
+     * @param Amount $costBvPercent
+     * @return void
+     */
+    public function changeCostBvPercent(Amount $costBvPercent): void
     {
-        if ($costBvPercent !== null && $costBvPercent < 0) {
-            throw new DomainException(
-                'Percentual BV deve ser não negativo',
-                'O percentual BV informado é negativo.',
-                'INVALID_BV_PERCENT'
-            );
-        }
         $this->costBvPercent = $costBvPercent;
-        $this->recalculate();
-        $this->touch();
+        $this->calculate();
     }
 
-    public function updateSellingOver(?float $sellingOver): void
+    /**
+     * @param Amount $sellingOver
+     * @return void
+     */
+    public function changeSellingOver(Amount $sellingOver): void
     {
         $this->sellingOver = $sellingOver;
-        $this->recalculate();
-        $this->touch();
+        $this->calculate();
     }
 
-    public function updateSellingUnitary(?float $sellingUnitary): void
+    /**
+     * @param Amount $sellingUnitary
+     * @return void
+     */
+    public function changeSellingUnitary(Amount $sellingUnitary): void
     {
-        if ($sellingUnitary !== null && $sellingUnitary < 0) {
-            throw new DomainException(
-                'Venda unitária deve ser não negativa',
-                'O valor informado para venda unitária foi negativo.',
-                'INVALID_UNIT_SELLING'
-            );
-        }
         $this->sellingUnitary = $sellingUnitary;
-        $this->recalculate();
-        $this->touch();
+        $this->calculate();
     }
 
-    public function updateSellingRetentionPercent(?float $sellingRetentionPercent): void
+    /**
+     * @param Amount $sellingRetentionPercent
+     * @return void
+     */
+    public function updateSellingRetentionPercent(Amount $sellingRetentionPercent): void
     {
         $this->sellingRetentionPercent = $sellingRetentionPercent;
-        $this->recalculate();
-        $this->touch();
+        $this->calculate();
     }
 
-    public function updateStatus(?string $status): void
+    /**
+     * @param Status $status
+     * @return void
+     */
+    public function changeStatus(Status $status): void
     {
-        self::validateStatus($status);
         $this->status = $status;
         $this->touch();
     }
 
-    // ======================
-    // Métodos de formatação
-    // ======================
+    private function calculate(): void
+    {
+        $this->costTotal = Amount::fromCost($this->costUnitary->value() * $this->quantity->value());
+
+        $this->sellingTotal = Amount::fromSelling($this->sellingUnitary->value() * $this->quantity->value());
+
+        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value());
+        $this->resultTotal = Amount::fromSelling($this->sellingTotal->value() - $this->costTotal->value());
+
+        $this->recalculateMargin();
+    }
+
+    private function recalculateMargin(): void
+    {
+        $this->resultCm = Amount::fromSelling(($this->sellingTotal->value() - $this->costTotal->value()) / $this->sellingTotal->value() * 100);
+    }
+
+    private function touch(): void
+    {
+        $this->updatedAt = date('Y-m-d H:i:s');
+    }
+
     public function toArray(): array
     {
         return [
             'id' => $this->id,
-            'idProject' => $this->idProject,
-            'idKit' => $this->idKit,
+            'idParent' => $this->idParent,
             'productName' => $this->productName,
             'productDetails' => $this->productDetails,
             'quantity' => $this->quantity,
@@ -349,75 +411,5 @@ final class ProjectBvover
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt
         ];
-    }
-
-    // ======================
-    // Lógica interna
-    // ======================
-    private function recalculate(): void
-    {
-        // Calcular cost_total
-        if ($this->costUnitary !== null && $this->quantity !== null) {
-            $this->costTotal = round($this->costUnitary * $this->quantity, 2);
-        }
-
-        // Calcular selling_total
-        if ($this->sellingUnitary !== null && $this->quantity !== null) {
-            $this->sellingTotal = round($this->sellingUnitary * $this->quantity, 2);
-        }
-
-        // Calcular result_unitary
-        if ($this->sellingUnitary !== null && $this->costUnitary !== null) {
-            $this->resultUnitary = round($this->sellingUnitary - $this->costUnitary, 2);
-        }
-
-        // Calcular result_total
-        if ($this->sellingTotal !== null && $this->costTotal !== null) {
-            $this->resultTotal = round($this->sellingTotal - $this->costTotal, 2);
-        }
-
-        // Calcular result_cm (margem de contribuição)
-        $this->recalculateMargin();
-    }
-
-    private function recalculateMargin(): void
-    {
-        // Margem de contribuição = (Receita - Custos Variáveis) / Receita * 100
-        if ($this->sellingTotal !== null && $this->sellingTotal > 0 && $this->costTotal !== null) {
-            $this->resultCm = round((($this->sellingTotal - $this->costTotal) / $this->sellingTotal) * 100, 2);
-        } else {
-            $this->resultCm = null;
-        }
-    }
-
-    private function touch(): void
-    {
-        $this->updatedAt = date('Y-m-d H:i:s');
-    }
-
-    private static function validateStatus(?string $status): void
-    {
-        if ($status === null) {
-            return;
-        }
-
-        $validStatuses = [
-            self::STATUS_PENDING,
-            self::STATUS_SCHEDULED,
-            self::STATUS_IN_PROGRESS,
-            self::STATUS_DELAYED,
-            self::STATUS_PARTIALLY_COMPLETED,
-            self::STATUS_COMPLETED,
-            self::STATUS_DELETED,
-            self::STATUS_URGENT
-        ];
-
-        if (!in_array($status, $validStatuses, true)) {
-            throw new DomainException(
-                'Status inválido',
-                'O status informado não é válido.',
-                'INVALID_STATUS'
-            );
-        }
     }
 }

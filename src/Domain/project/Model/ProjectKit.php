@@ -1,98 +1,76 @@
 <?php
+
 namespace Battuta\Api\Domain\Project\Model;
 
+use Battuta\Api\Domain\Project\VO\Amount;
+use Battuta\Api\Domain\Project\VO\Id;
+use Battuta\Api\Domain\Project\VO\Name;
+use Battuta\Api\Domain\Project\VO\Quantity;
+use Battuta\Api\Domain\Project\VO\Status;
 use Battuta\Api\Domain\Shared\Exception\DomainException;
+use const Grpc\STATUS_ABORTED;
 
 final class ProjectKit
 {
-    // ───────────────────────────────────────────────
-    // Constantes de Status (ENUM)
-    // ───────────────────────────────────────────────
-    
-    public const STATUS_PENDING = 'PENDING';
-    public const STATUS_SCHEDULED = 'SCHEDULED';
-    public const STATUS_IN_PROGRESS = 'IN_PROGRESS';
-    public const STATUS_DELAYED = 'DELAYED';
-    public const STATUS_PARTIALLY_COMPLETED = 'PARTIALLY_COMPLETED';
-    public const STATUS_COMPLETED = 'COMPLETED';
-    public const STATUS_DELETED = 'DELETED';
-    public const STATUS_URGENT = 'URGENT';
-    
-    private const VALID_STATUSES = [
-        self::STATUS_PENDING,
-        self::STATUS_SCHEDULED,
-        self::STATUS_IN_PROGRESS,
-        self::STATUS_DELAYED,
-        self::STATUS_PARTIALLY_COMPLETED,
-        self::STATUS_COMPLETED,
-        self::STATUS_DELETED,
-        self::STATUS_URGENT
-    ];
-
-    // ───────────────────────────────────────────────
-    // Propriedades
-    // ───────────────────────────────────────────────
-    
     /** @var int|null Identificador técnico (auto-incremento) */
     private ?int $id;
-    /** @var int|null Identificador do projeto associado (FK opcional) */
-    private ?int $idProject;
-    /** @var int|null Identificador do kit pai (FK opcional para hierarquia) */
-    private ?int $idKit;
-    /** @var string|null Nome do kit */
-    private ?string $name;
-    /** @var int|null Quantidade de unidades */
-    private ?int $quantity;
-    /** @var float|null Custo unitário do item */
-    private ?float $cost;
-    /** @var float|null Custo extra adicional */
-    private ?float $costExtra;
-    /** @var float|null Custo total calculado */
-    private ?float $costTotal;
-    /** @var float|null Valor de venda unitário */
-    private ?float $selling;
-    /** @var float|null Resultado unitário (lucro/prejuízo unitário) */
-    private ?float $resultUnitary;
-    /** @var float|null Resultado total (lucro/prejuízo total) */
-    private ?float $resultTotal;
-    /** @var float|null Margem de contribuição (result_cm) */
-    private ?float $resultCm;
-    /** @var string|null Status do kit (enum) */
-    private ?string $status;
+    /** @var Id Identificador do Projeto ou KIT associado */
+    private Id $idParent;
+    /** @var Name Nome do kit */
+    private Name $name;
+    /** @var Quantity Quantidade de unidades */
+    private Quantity $quantity;
+    /** @var Amount Custo unitário do item */
+    private Amount $costUnitary;
+    /** @var ProjectCostExtra[]|null Custos extras adicionais */
+    private array $extraCosts;
+    /** @var Amount Custo total calculado */
+    private Amount $costTotal;
+    /** @var Amount Valor de venda unitário */
+    private Amount $sellingUnitary;
+    /** @var Amount Valor total de venda */
+    private Amount $sellingTotal;
+    /** @var Amount Resultado unitário (lucro/prejuízo unitário) */
+    private Amount $resultUnitary;
+    /** @var Amount Resultant total (lucro/prejuízo total) */
+    private Amount $resultTotal;
+    /** @var Amount Margem de contribuição (result_cm) */
+    private Amount $resultCm;
+    /** @var Status Status do kit (enum) */
+    private Status $status;
     /** @var string Data/hora de registro da entidade */
     private string $registeredAt;
-    /** @var string|null Data/hora da última atualização */
-    private ?string $updatedAt;
+    /** @var string Data/hora da última atualização */
+    private string $updatedAt;
 
-    /**
-     * Construtor privado — uso restrito a fábricas e reidratação.
-     */
+    /** Construtor */
     private function __construct(
-        ?int $id,
-        ?int $idProject,
-        ?int $idKit,
-        ?string $name,
-        ?int $quantity,
-        ?float $cost,
-        ?float $costExtra,
-        ?float $costTotal,
-        ?float $selling,
-        ?float $resultUnitary,
-        ?float $resultTotal,
-        ?float $resultCm,
-        ?string $status,
-        string $registeredAt,
-        ?string $updatedAt
-    ) {
+        ?int     $id,
+        Id       $idParent,
+        Name     $name,
+        Quantity $quantity,
+        Amount   $costUnitary,
+        array    $extraCosts,
+        Amount   $sellingUnitary,
+        Amount   $sellingTotal,
+        Amount   $costTotal,
+        Amount   $resultUnitary,
+        Amount   $resultTotal,
+        Amount   $resultCm,
+        Status   $status,
+        string   $registeredAt,
+        string   $updatedAt
+    )
+    {
         $this->id = $id;
-        $this->idProject = $idProject;
-        $this->idKit = $idKit;
+        $this->idParent = $idParent;
         $this->name = $name;
         $this->quantity = $quantity;
-        $this->cost = $cost;
-        $this->costExtra = $costExtra;
+        $this->costUnitary = $costUnitary;
+        $this->extraCosts = $extraCosts;
         $this->costTotal = $costTotal;
-        $this->selling = $selling;
+        $this->sellingUnitary = $sellingUnitary;
+        $this->sellingTotal = $sellingTotal;
         $this->resultUnitary = $resultUnitary;
         $this->resultTotal = $resultTotal;
         $this->resultCm = $resultCm;
@@ -103,98 +81,51 @@ final class ProjectKit
 
     /**
      * Fábrica de criação de um novo Kit de Projeto.
-     * 
+     *
      * Calcula automaticamente costTotal, resultUnitary, resultTotal e resultCm (margem de contribuição).
      *
-     * @throws DomainException Caso alguma regra de domínio seja violada.
+     * @param Id $idParent
+     * @param Name $name
+     * @param Quantity $quantity
+     * @param Amount $cost
+     * @param ProjectCostExtra[]|null $extraCosts
+     * @param Amount $selling
+     * @return self
      */
     public static function create(
-        ?int $idProject,
-        ?int $idKit,
-        ?string $name,
-        ?int $quantity,
-        ?float $cost,
-        ?float $costExtra,
-        ?float $selling,
-        ?string $status = self::STATUS_PENDING
-    ): self {
-        // Validações
-        if ($idProject !== null && $idProject <= 0) {
-            throw new DomainException(
-                'ID do projeto deve ser positivo.',
-                'Valor informado para o projeto foi zero ou negativo.',
-                'KIT_INVALID_PROJECT_ID'
-            );
-        }
-        if ($idKit !== null && $idKit <= 0) {
-            throw new DomainException(
-                'ID do kit pai deve ser positivo.',
-                'Valor informado para o kit pai foi zero ou negativo.',
-                'KIT_INVALID_KIT_ID'
-            );
-        }
-        if ($name !== null && empty(trim($name))) {
-            throw new DomainException(
-                'Nome do kit não pode ser vazio.',
-                'O nome do kit está vazio.',
-                'KIT_NAME_EMPTY'
-            );
-        }
-        if ($quantity !== null && $quantity <= 0) {
-            throw new DomainException(
-                'Quantidade deve ser positiva.',
-                'A quantidade informada é zero ou negativa.',
-                'KIT_INVALID_QUANTITY'
-            );
-        }
-        if ($cost !== null && $cost < 0) {
-            throw new DomainException(
-                'Custo deve ser não negativo.',
-                'O custo do kit foi informado como negativo.',
-                'KIT_INVALID_COST'
-            );
-        }
-        if ($costExtra !== null && $costExtra < 0) {
-            throw new DomainException(
-                'Custo extra deve ser não negativo.',
-                'O custo extra foi informado como negativo.',
-                'KIT_INVALID_COST_EXTRA'
-            );
-        }
-        if ($selling !== null && $selling < 0) {
-            throw new DomainException(
-                'Valor de venda deve ser não negativo.',
-                'O valor de venda foi informado como negativo.',
-                'KIT_INVALID_SELLING'
-            );
-        }
-        
-        self::validateStatus($status);
+        Id       $idParent,
+        Name     $name,
+        Quantity $quantity,
+        Amount   $cost,
+        array    $extraCosts,
+        Amount   $selling
+    ): self
+    {
 
         $now = date('Y-m-d H:i:s');
+        $status = Status::fromString(Status::PENDING);
 
         // Criar instância com valores nulos para cálculos automáticos
         $instance = new self(
             null,
-            $idProject,
-            $idKit,
-            $name ? trim($name) : null,
+            $idParent,
+            $name,
             $quantity,
-            $cost ? round($cost, 2) : null,
-            $costExtra ? round($costExtra, 2) : null,
-            null, // costTotal será calculado
-            $selling ? round($selling, 2) : null,
-            null, // resultUnitary será calculado
-            null, // resultTotal será calculado
-            null, // resultCm será calculado
+            $cost,
+            $extraCosts,
+            $selling,
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
+            Amount::fromOptional(null),
             $status,
             $now,
-            null
+            $now
         );
 
-        // Recalcular automaticamente
-        $instance->recalculate();
-        $instance->recalculateMargin();
+        // Calcula automaticamente
+        $instance->calculate();
 
         return $instance;
     }
@@ -204,32 +135,33 @@ final class ProjectKit
      * Usado por repositórios ao reconstruir o agregado.
      */
     public static function rehydrate(
-        ?int $id,
-        ?int $idProject,
-        ?int $idKit,
-        ?string $name,
-        ?int $quantity,
-        ?float $cost,
-        ?float $costExtra,
-        ?float $costTotal,
-        ?float $selling,
-        ?float $resultUnitary,
-        ?float $resultTotal,
-        ?float $resultCm,
-        ?string $status,
-        string $registeredAt,
-        ?string $updatedAt
-    ): self {
+        int      $id,
+        Id       $idParent,
+        Name     $name,
+        Quantity $quantity,
+        Amount   $costUnitary,
+        array    $extraCosts,
+        Amount   $costTotal,
+        Amount   $sellingUnitary,
+        Amount   $sellingTotal,
+        Amount   $resultUnitary,
+        Amount   $resultTotal,
+        Amount   $resultCm,
+        Status   $status,
+        string   $registeredAt,
+        string   $updatedAt
+    ): self
+    {
         return new self(
             $id,
-            $idProject,
-            $idKit,
+            $idParent,
             $name,
             $quantity,
-            $cost,
-            $costExtra,
+            $costUnitary,
+            $extraCosts,
             $costTotal,
-            $selling,
+            $sellingUnitary,
+            $sellingTotal,
             $resultUnitary,
             $resultTotal,
             $resultCm,
@@ -243,224 +175,208 @@ final class ProjectKit
     // Getters
     // ───────────────────────────────────────────────
 
-    public function id(): ?int { return $this->id; }
-    public function idProject(): ?int { return $this->idProject; }
-    public function idKit(): ?int { return $this->idKit; }
-    public function name(): ?string { return $this->name; }
-    public function quantity(): ?int { return $this->quantity; }
-    public function cost(): ?float { return $this->cost; }
-    public function costExtra(): ?float { return $this->costExtra; }
-    public function costTotal(): ?float { return $this->costTotal; }
-    public function selling(): ?float { return $this->selling; }
-    public function resultUnitary(): ?float { return $this->resultUnitary; }
-    public function resultTotal(): ?float { return $this->resultTotal; }
-    public function resultCm(): ?float { return $this->resultCm; }
-    public function status(): ?string { return $this->status; }
-    public function registeredAt(): string { return $this->registeredAt; }
-    public function updatedAt(): ?string { return $this->updatedAt; }
-
-    // ───────────────────────────────────────────────
-    // Comportamentos (mutações controladas)
-    // ───────────────────────────────────────────────
-
-    /** Atualiza o nome do kit. */
-    public function updateName(?string $name): void
+    public function id(): ?int
     {
-        if ($name !== null && empty(trim($name))) {
-            throw new DomainException(
-                'Nome do kit não pode ser vazio.',
-                'O nome do kit está vazio.',
-                'KIT_NAME_EMPTY'
-            );
-        }
+        return $this->id;
+    }
 
-        $this->name = $name ? trim($name) : null;
+    public function idParent(): Id
+    {
+        return $this->idParent;
+    }
+
+    public function name(): Name
+    {
+        return $this->name;
+    }
+
+    public function quantity(): Quantity
+    {
+        return $this->quantity;
+    }
+
+    public function cost(): Amount
+    {
+        return $this->costUnitary;
+    }
+
+    public function extraCosts(): ?array
+    {
+        return $this->extraCosts;
+    }
+
+    public function extraCostTotalUnit(): Amount
+    {
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()) ?? 0));
+    }
+
+    public function extraCostTotalGlobal(): Amount
+    {
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()) ?? 0));
+    }
+
+    public function costTotal(): Amount
+    {
+        return $this->costTotal;
+    }
+
+    public function selling(): Amount
+    {
+        return $this->sellingUnitary;
+    }
+
+    public function resultUnitary(): Amount
+    {
+        return $this->resultUnitary;
+    }
+
+    public function resultTotal(): Amount
+    {
+        return $this->resultTotal;
+    }
+
+    public function resultCm(): Amount
+    {
+        return $this->resultCm;
+    }
+
+    public function status(): Status
+    {
+        return $this->status;
+    }
+
+    public function registeredAt(): string
+    {
+        return $this->registeredAt;
+    }
+
+    public function updatedAt(): string
+    {
+        return $this->updatedAt;
+    }
+
+    /**
+     * Atualiza o nome do kit.
+     *
+     * @param Name $name
+     * @return void
+     */
+    public function changeName(Name $name): void
+    {
+        $this->name = $name;
         $this->touch();
     }
 
-    /** Atualiza a quantidade e recalcula os totais derivados. */
-    public function updateQuantity(?int $quantity): void
+    /**
+     * Atualiza a quantidade e recalcula os totais derivados.
+     *
+     * @param Quantity $quantity
+     * @return void
+     */
+    public function changeQuantity(Quantity $quantity): void
     {
-        if ($quantity !== null && $quantity <= 0) {
-            throw new DomainException(
-                'Quantidade deve ser positiva.',
-                'A quantidade informada é zero ou negativa.',
-                'KIT_INVALID_QUANTITY'
-            );
-        }
-
         $this->quantity = $quantity;
-        $this->recalculate();
-        $this->recalculateMargin();
-        $this->touch();
+        $this->calculate();
     }
 
-    /** Atualiza o custo e recalcula os totais. */
-    public function updateCost(?float $cost): void
+    /**
+     * Atualiza o custo e recalcula os totais.
+     *
+     * @param Amount $cost
+     * @return void
+     */
+    public function changeCost(Amount $cost): void
     {
-        if ($cost !== null && $cost < 0) {
-            throw new DomainException(
-                'Custo deve ser não negativo.',
-                'O custo informado é negativo.',
-                'KIT_INVALID_COST'
-            );
-        }
-
-        $this->cost = $cost ? round($cost, 2) : null;
-        $this->recalculate();
-        $this->recalculateMargin();
-        $this->touch();
+        $this->costUnitary = $cost;
+        $this->calculate();
     }
 
-    /** Atualiza o custo extra e recalcula os totais. */
-    public function updateCostExtra(?float $costExtra): void
+    /**
+     * Adiciona um ´Custo Extra`
+     *
+     * @param ProjectCostExtra $extraCost
+     * @return void
+     */
+    public function addExtraCost(ProjectCostExtra $extraCost): void
     {
-        if ($costExtra !== null && $costExtra < 0) {
-            throw new DomainException(
-                'Custo extra deve ser não negativo.',
-                'O custo extra informado é negativo.',
-                'KIT_INVALID_COST_EXTRA'
-            );
-        }
-
-        $this->costExtra = $costExtra ? round($costExtra, 2) : null;
-        $this->recalculate();
-        $this->recalculateMargin();
-        $this->touch();
+        $this->extraCosts[] = $extraCost;
+        $this->calculate();
     }
 
-    /** Atualiza o valor de venda e recalcula os totais. */
-    public function updateSelling(?float $selling): void
+    /**
+     * Atualiza o valor de venda e recalcula os totais.
+     *
+     * @param Amount $selling
+     * @return void
+     */
+    public function changeSelling(Amount $selling): void
     {
-        if ($selling !== null && $selling < 0) {
-            throw new DomainException(
-                'Valor de venda deve ser não negativo.',
-                'O valor de venda foi informado como negativo.',
-                'KIT_INVALID_SELLING'
-            );
-        }
-
-        $this->selling = $selling ? round($selling, 2) : null;
-        $this->recalculate();
-        $this->recalculateMargin();
-        $this->touch();
+        $this->sellingUnitary = $selling;
+        $this->calculate();
     }
 
-    /** Atualiza o status do kit. */
-    public function updateStatus(?string $status): void
+    /**
+     * Atualiza o status do kit.
+     *
+     * @param Status $status
+     * @return void
+     */
+    public function changeStatus(Status $status): void
     {
-        self::validateStatus($status);
         $this->status = $status;
         $this->touch();
     }
 
-    // ───────────────────────────────────────────────
-    // Formatações
-    // ───────────────────────────────────────────────
-
-    public function formattedCost(): string { 
-        return $this->cost ? number_format($this->cost, 2, ',', '.') : '0,00'; 
-    }
-    public function formattedCostExtra(): string { 
-        return $this->costExtra ? number_format($this->costExtra, 2, ',', '.') : '0,00'; 
-    }
-    public function formattedCostTotal(): string { 
-        return $this->costTotal ? number_format($this->costTotal, 2, ',', '.') : '0,00'; 
-    }
-    public function formattedSelling(): string { 
-        return $this->selling ? number_format($this->selling, 2, ',', '.') : '0,00'; 
-    }
-    public function formattedResultUnitary(): string { 
-        return $this->resultUnitary ? number_format($this->resultUnitary, 2, ',', '.') : '0,00'; 
-    }
-    public function formattedResultTotal(): string { 
-        return $this->resultTotal ? number_format($this->resultTotal, 2, ',', '.') : '0,00'; 
-    }
-    public function formattedResultCm(): string { 
-        return $this->resultCm ? number_format($this->resultCm, 2, ',', '.') . '%' : '0,00%'; 
-    }
-
-    // ───────────────────────────────────────────────
-    // Internos
-    // ───────────────────────────────────────────────
-
     /**
      * Recalcula os valores derivados (totais e resultados).
-     * 
+     *
      * Inclui cálculo automático de costTotal, resultUnitary e resultTotal.
+     * @return void
      */
-    private function recalculate(): void
+    private function calculate(): void
     {
-        if ($this->quantity !== null && $this->cost !== null) {
-            $totalCostBase = $this->cost + ($this->costExtra ?? 0);
-            $this->costTotal = round($totalCostBase * $this->quantity, 2);
-            
-            if ($this->selling !== null) {
-                $this->resultUnitary = round($this->selling - $totalCostBase, 2);
-                $sellingTotal = round($this->selling * $this->quantity, 2);
-                $this->resultTotal = round($sellingTotal - $this->costTotal, 2);
-            }
-        }
+        $this->costUnitary = $this->extraCostTotalUnit();
+        $this->costTotal = Amount::fromOptional(($this->costUnitary->value() * $this->quantity->value()) + $this->extraCostTotalGlobal()->value());
+
+        $this->sellingTotal = Amount::fromSelling($this->sellingUnitary->value() * $this->quantity->value());
+
+        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value());
+        $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value());
+
+        $this->calculateMargin();
+        $this->touch();
     }
 
     /**
      * Recalcula a margem de contribuição automaticamente.
-     * 
+     *
      * A margem de contribuição é calculada como: (resultUnitary / totalCostBase) * 100
-     * onde totalCostBase = cost + costExtra
+     * onde totalCostBase = cost + extraCost
+     * @return void
      */
-    private function recalculateMargin(): void
+    private function calculateMargin(): void
     {
-        if ($this->resultUnitary !== null && $this->cost !== null) {
-            $totalCostBase = $this->cost + ($this->costExtra ?? 0);
-            
-            if ($totalCostBase > 0) {
-                $this->resultCm = round(($this->resultUnitary / $totalCostBase) * 100, 2);
-            } else {
-                $this->resultCm = null;
-            }
-        } else {
-            $this->resultCm = null;
-        }
+        $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costUnitary->value()) * 100);
     }
 
-    /**
-     * Atualiza o timestamp de modificação.
-     */
+    /** Atualiza o timestamp de modificação. */
     private function touch(): void
     {
         $this->updatedAt = date('Y-m-d H:i:s');
     }
 
-    /**
-     * Valida se o status informado é válido.
-     */
-    private static function validateStatus(?string $status): void
-    {
-        if ($status !== null && !in_array($status, self::VALID_STATUSES, true)) {
-            throw new DomainException(
-                'Status inválido.',
-                'O status informado não é válido: ' . $status,
-                'KIT_INVALID_STATUS'
-            );
-        }
-    }
-
-    /**
-     * Converte o objeto para array.
-     */
+    /** Converte o objeto para array. */
     public function toArray(): array
     {
         return [
             'id' => $this->id,
-            'idProject' => $this->idProject,
-            'idKit' => $this->idKit,
+            'idParent' => $this->idParent(),
             'name' => $this->name,
             'quantity' => $this->quantity,
-            'cost' => $this->cost,
-            'costExtra' => $this->costExtra,
+            'cost' => $this->costUnitary,
+            'extraCosts' => array_map(fn(ProjectCostExtra $extraCost) => $extraCost->toArray(), $this->extraCosts()),
             'costTotal' => $this->costTotal,
-            'selling' => $this->selling,
+            'selling' => $this->sellingUnitary,
             'resultUnitary' => $this->resultUnitary,
             'resultTotal' => $this->resultTotal,
             'resultCm' => $this->resultCm,
