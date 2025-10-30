@@ -14,6 +14,8 @@ final class ProjectCostExtra
     private ?int $id;
     /** @var Id Identificador da Resale, Handling ou Kit */
     private Id $idParent;
+    /** @var bool Indica se o custo é global ou unitário */
+    private bool $global;
     /** @var string|null Tipo do custo extra (enum: UNITARY, GLOBAL) */
     private ?string $type;
     /** @var Name Nome do custo extra */
@@ -67,7 +69,7 @@ final class ProjectCostExtra
             $idParent,
             $global,
             $type,
-            trim($name),
+            $name,
             round($cost, 2),
             $now,
             null
@@ -114,7 +116,7 @@ final class ProjectCostExtra
         return $this->idParent;
     }
 
-    public function global(): ?bool
+    public function global(): bool
     {
         return $this->global;
     }
@@ -211,6 +213,25 @@ final class ProjectCostExtra
     }
 
     /**
+     * Valida o tipo do custo extra.
+     *
+     * @param string|null $type
+     * @return void
+     * @throws DomainException
+     */
+    private static function validateType(?string $type): void
+    {
+        $allowedTypes = ['UNITARY', 'GLOBAL'];
+        if ($type !== null && !in_array($type, $allowedTypes)) {
+            throw new DomainException(
+                'Tipo de custo extra inválido.',
+                "Tipo '{$type}' não é válido. Tipos permitidos: " . implode(', ', $allowedTypes),
+                'invalid_cost_extra_type'
+            );
+        }
+    }
+
+    /**
      * @return array
      */
     public function toArray(): array
@@ -218,6 +239,7 @@ final class ProjectCostExtra
         return [
             'id' => $this->id,
             'idParent' => $this->idParent->value(),
+            'global' => $this->global,
             'type' => $this->type,
             'name' => $this->name->value(),
             'cost' => $this->cost,
