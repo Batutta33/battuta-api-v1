@@ -155,8 +155,7 @@ final class ProjectService
             'listHandling' => $this->serializeCollection($project->handlings()),
             'listLogistics' => $this->serializeCollection($project->logistics()),
             'bvovers' => $this->serializeCollection($project->bvsOvers()),
-            'listResale' => $this->serializeCollection($project->resales()),
-            'extraCosts' => $this->serializeCollection($project->extraCosts())
+            'listResale' => $this->serializeCollection($project->resales())
         ];
     }
 
@@ -266,10 +265,16 @@ final class ProjectService
                     $idParent,
                     Quantity::fromNumber($currentResale['quantity']),
                     Quantity::fromNumber($currentResale['quantityExtra']),
+                    Amount::fromOptional($currentResale['costSelling'] ?? 0),
                     Amount::fromCost($currentResale['costUnitary']),
+                    Amount::fromOptional($currentResale['costFreightIn'] ?? 0),
+                    Amount::fromOptional($currentResale['costFreightInPercent'] ?? 0),
                     Amount::fromPercentage($currentResale['costTaxs']),
+                    [], // freights array - empty for now
                     $this->loadListCostExtra($currentResale['extraCosts']),
                     Amount::fromSelling($currentResale['sellingUnitary']),
+                    Amount::fromOptional($currentResale['sellingFreightOut'] ?? 0),
+                    Amount::fromOptional($currentResale['sellingFreightOutPercent'] ?? 0),
                     Amount::fromPercentage($currentResale['sellingTaxs'])
                 );
                 if (!empty(trim($currentResale['status'] ?? ''))) {
@@ -291,7 +296,7 @@ final class ProjectService
         $listFreightCreated = [];
         foreach ($listFreight as $freight) {
             $listFreightCreated[] = ProjectFreight::create(
-                null,
+                Id::fromString($freight['idParent'] ?? ''),
                 Description::fromString($freight['description']),
                 $freight['originCity'],
                 $freight['originState'],
@@ -321,9 +326,10 @@ final class ProjectService
         $extraCostsCreated = [];
         foreach ($extraCosts as $currentCostExtra) {
             $extraCostsCreated[] = ProjectCostExtra::create(
-                null,
+                Id::fromString($currentCostExtra['idParent'] ?? ''),
+                $currentCostExtra['global'] ?? false,
                 $currentCostExtra['type'],
-                $currentCostExtra['name'],
+                Name::fromString($currentCostExtra['name']),
                 $currentCostExtra['cost']
             );
         }
