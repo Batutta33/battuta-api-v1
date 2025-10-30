@@ -397,18 +397,18 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $id,
                 Id::fromString($this->col($r, $column)),
                 Name::fromString($this->col($r, 'name')),
-                Quantity::fromNumber($this->col($r, 'quantity')),
-                Amount::fromCost($this->col($r, 'cost_unitary')),
+                Quantity::fromNumber($this->col($r, 'quantity') ?? 0),
+                Amount::fromOptional($this->col($r, 'cost_unitary')),
                 $listCostExtra,
                 Amount::fromOptional($this->col($r, 'cost_total')),
-                Amount::fromSelling($this->col($r, 'selling_unitary')),
-                Amount::fromSelling($this->col($r, 'selling_total')),
-                Amount::fromSelling($this->col($r, 'result_unitary')),
-                Amount::fromSelling($this->col($r, 'result_total')),
-                Amount::fromSelling($this->col($r, 'result_cm')),
+                Amount::fromOptional($this->col($r, 'selling_unitary')),
+                Amount::fromOptional($this->col($r, 'selling_total')),
+                Amount::fromOptional($this->col($r, 'result_unitary')),
+                Amount::fromOptional($this->col($r, 'result_total')),
+                Amount::fromOptional($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updated_at') ?? $this->col($r, 'registered_at')
             );
         }
         return $out;
@@ -438,21 +438,21 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
 
             $out[] = ProjectHandling::rehydrate(
                 $id,
-                $this->col($r, $column),
+                Id::fromString($this->col($r, $column)),
                 Description::fromString($this->col($r, 'description')),
-                Quantity::fromNumber($this->col($r, 'quantity')),
+                Quantity::fromNumber($this->col($r, 'quantity') ?? 0),
                 Amount::fromOptional($this->col($r, 'cost_labour')),
-                Amount::fromCost($this->col($r, 'cost_unitary')),
+                Amount::fromOptional($this->col($r, 'cost_unitary')),
                 $listCostExtra,
-                Amount::fromCost($this->col($r, 'cost_total')),
-                Amount::fromSelling($this->col($r, 'selling_unitary')),
-                Amount::fromSelling($this->col($r, 'selling_total')),
-                Amount::fromSelling($this->col($r, 'result_unitary')),
-                Amount::fromSelling($this->col($r, 'result_total')),
-                Amount::fromSelling($this->col($r, 'result_cm')),
+                Amount::fromOptional($this->col($r, 'cost_total')),
+                Amount::fromOptional($this->col($r, 'selling_unitary')),
+                Amount::fromOptional($this->col($r, 'selling_total')),
+                Amount::fromOptional($this->col($r, 'result_unitary')),
+                Amount::fromOptional($this->col($r, 'result_total')),
+                Amount::fromOptional($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updated_at') ?? $this->col($r, 'registered_at')
             );
         }
         return $out;
@@ -480,17 +480,17 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
 
             $out[] = ProjectLogistics::rehydrate(
                 $id,
-                $this->col($r, $column),
+                Id::fromString($this->col($r, $column)),
                 Description::fromString($this->col($r, 'description')),
                 $listFreight,
-                Amount::fromSelling($this->col($r, 'selling_freight')),
-                Amount::fromPercentage($this->col($r, 'markup_percent')),
-                Amount::fromSelling($this->col($r, 'result_unitary')),
-                Amount::fromSelling($this->col($r, 'result_total')),
-                Amount::fromSelling($this->col($r, 'result_cm')),
+                Amount::fromOptional($this->col($r, 'selling_freight')),
+                Amount::fromOptional($this->col($r, 'markup_percent')),
+                Amount::fromOptional($this->col($r, 'result_unitary')),
+                Amount::fromOptional($this->col($r, 'result_total')),
+                Amount::fromOptional($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updated_at') ?? $this->col($r, 'registered_at')
             );
         }
         return $out;
@@ -518,20 +518,20 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 Id::fromString($this->col($r, $column)),
                 Name::fromString($this->col($r, 'product_name')),
                 $this->col($r, 'product_details'),
-                Quantity::fromNumber($this->col($r, 'quantity')),
-                Amount::fromCost($this->col($r, 'cost_unitary')),
-                Amount::fromCost($this->col($r, 'cost_bv_percent')),
-                Amount::fromCost($this->col($r, 'cost_total')),
-                Amount::fromSelling($this->col($r, 'selling_over')),
-                Amount::fromSelling($this->col($r, 'selling_unitary')),
-                Amount::fromPercentage($this->col($r, 'selling_retention_percent')),
-                Amount::fromSelling($this->col($r, 'selling_total')),
-                Amount::fromSelling($this->col($r, 'result_unitary')),
-                Amount::fromSelling($this->col($r, 'result_total')),
-                Amount::fromSelling($this->col($r, 'result_cm')),
+                Quantity::fromNumber($this->col($r, 'quantity') ?? 0),
+                Amount::fromOptional($this->col($r, 'cost_unitary')),
+                Amount::fromOptional($this->col($r, 'cost_bv_percent')),
+                Amount::fromOptional($this->col($r, 'cost_total')),
+                Amount::fromOptional($this->col($r, 'selling_over')),
+                Amount::fromOptional($this->col($r, 'selling_unitary')),
+                Amount::fromOptional($this->col($r, 'selling_retention_percent')),
+                Amount::fromOptional($this->col($r, 'selling_total')),
+                Amount::fromOptional($this->col($r, 'result_unitary')),
+                Amount::fromOptional($this->col($r, 'result_total')),
+                Amount::fromOptional($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updated_at') ?? $this->col($r, 'registered_at')
             );
         }
         return $out;
@@ -562,23 +562,23 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             $out[] = ProjectResale::rehydrate(
                 $id,
                 Id::fromString($this->col($r, $column)),
-                Quantity::fromNumber($this->col($r, 'quantity')),
-                Quantity::fromNumber($this->col($r, 'quantity_extra')),
+                Quantity::fromNumber($this->col($r, 'quantity') ?? 0),
+                Quantity::fromNumber($this->col($r, 'quantity_extra') ?? 0),
                 Amount::fromOptional(null),
-                $this->col($r, 'cost_unitary'),
-                $this->col($r, 'cost_taxes'),
+                Amount::fromOptional($this->col($r, 'cost_unitary')),
+                Amount::fromOptional($this->col($r, 'cost_taxes')),
                 [],
                 $listCostExtra,
-                Amount::fromCost($this->col($r, 'cost_total')),
-                Amount::fromSelling($this->col($r, 'selling_unitary')),
-                Amount::fromSelling($this->col($r, 'selling_taxes')),
-                Amount::fromSelling($this->col($r, 'selling_total')),
-                Amount::fromSelling($this->col($r, 'result_unitary')),
-                Amount::fromSelling($this->col($r, 'result_total')),
-                Amount::fromSelling($this->col($r, 'result_cm')),
+                Amount::fromOptional($this->col($r, 'cost_total')),
+                Amount::fromOptional($this->col($r, 'selling_unitary')),
+                Amount::fromOptional($this->col($r, 'selling_taxes')),
+                Amount::fromOptional($this->col($r, 'selling_total')),
+                Amount::fromOptional($this->col($r, 'result_unitary')),
+                Amount::fromOptional($this->col($r, 'result_total')),
+                Amount::fromOptional($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updated_at') ?? $this->col($r, 'registered_at')
             );
         }
         return $out;
@@ -614,9 +614,9 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $this->col($r, 'cargo_width'),
                 $this->col($r, 'cargo_depth'),
                 $this->col($r, 'cargo_weight'),
-                Amount::fromCost($this->col($r, 'cost_freight')),
+                Amount::fromOptional($this->col($r, 'cost_freight')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updated_at') ?? $this->col($r, 'registered_at')
             );
         }
         return $out;
@@ -646,7 +646,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 Name::fromString($this->col($r, 'name')),
                 $this->col($r, 'cost'),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updated_at') ?? $this->col($r, 'registered_at')
             );
         }
         return $out;

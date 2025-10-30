@@ -77,7 +77,7 @@ final class ProjectResale
     private string $updatedAt;
 
     private function __construct(
-        ?Id      $id,
+        ?int     $id,
         Id       $idParent,
         Quantity $quantity,
         Quantity $quantityExtra,
@@ -102,16 +102,13 @@ final class ProjectResale
         $this->idParent = $idParent;
         $this->quantity = $quantity;
         $this->quantityExtra = $quantityExtra;
-        $this->sellingCost = $costSelling;
+        $this->costSelling = $costSelling;
         $this->costUnitary = $costUnitary;
-        $this->costFreightIn = $costFreightIn;
-        $this->costFreightInPercent = $costFreightInPercent;
         $this->costTaxes = $costTaxes;
+        $this->freights = $freights;
         $this->extraCosts = $extraCosts;
         $this->costTotal = $costTotal;
         $this->sellingUnitary = $sellingUnitary;
-        $this->sellingFreightOut = $sellingFreightOut;
-        $this->sellingFreightOutPercent = $sellingFreightOutPercent;
         $this->sellingTaxes = $sellingTaxes;
         $this->sellingTotal = $sellingTotal;
         $this->resultUnitary = $resultUnitary;
