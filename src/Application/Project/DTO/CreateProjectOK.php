@@ -5,11 +5,11 @@ namespace Battuta\Api\Application\Project\DTO;
 final class CreateProjectOK
 {
     public function __construct(
-        public string $uuid,
-        public string $name,
+        public string  $id,
+        public string  $name,
         public ?string $description,
-        public string $status,
-        public ?int $idCustomer,
-        public string $registeredAt
+        public string  $status,
+        public ?int    $idCustomer,
+        public string  $registeredAt
     ) {}
 }

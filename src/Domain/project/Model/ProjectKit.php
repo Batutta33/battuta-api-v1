@@ -48,10 +48,10 @@ final class ProjectKit
         Name     $name,
         Quantity $quantity,
         Amount   $costUnitary,
+        Amount   $costTotal,
         array    $extraCosts,
         Amount   $sellingUnitary,
         Amount   $sellingTotal,
-        Amount   $costTotal,
         Amount   $resultUnitary,
         Amount   $resultTotal,
         Amount   $resultCm,
@@ -65,8 +65,8 @@ final class ProjectKit
         $this->name = $name;
         $this->quantity = $quantity;
         $this->costUnitary = $costUnitary;
-        $this->extraCosts = $extraCosts;
         $this->costTotal = $costTotal;
+        $this->extraCosts = $extraCosts;
         $this->sellingUnitary = $sellingUnitary;
         $this->sellingTotal = $sellingTotal;
         $this->resultUnitary = $resultUnitary;
@@ -85,18 +85,18 @@ final class ProjectKit
      * @param Id $idParent
      * @param Name $name
      * @param Quantity $quantity
-     * @param Amount $cost
+     * @param Amount $costUnitary
      * @param ProjectCostExtra[]|null $extraCosts
-     * @param Amount $selling
+     * @param Amount $sellingUnitary
      * @return self
      */
-    public static function create(
+    public static function register(
+        ?int     $id,
         Id       $idParent,
         Name     $name,
         Quantity $quantity,
-        Amount   $cost,
         array    $extraCosts,
-        Amount   $selling
+        Amount   $sellingUnitary
     ): self
     {
 
@@ -105,14 +105,14 @@ final class ProjectKit
 
         // Criar instância com valores nulos para cálculos automáticos
         $instance = new self(
-            null,
+            $id ?? null,
             $idParent,
             $name,
             $quantity,
-            $cost,
-            $extraCosts,
-            $selling,
             Amount::fromOptional(null),
+            Amount::fromOptional(null),
+            $extraCosts,
+            $sellingUnitary,
             Amount::fromOptional(null),
             Amount::fromOptional(null),
             Amount::fromOptional(null),
@@ -138,8 +138,8 @@ final class ProjectKit
         Name     $name,
         Quantity $quantity,
         Amount   $costUnitary,
-        array    $extraCosts,
         Amount   $costTotal,
+        array    $extraCosts,
         Amount   $sellingUnitary,
         Amount   $sellingTotal,
         Amount   $resultUnitary,
@@ -156,8 +156,8 @@ final class ProjectKit
             $name,
             $quantity,
             $costUnitary,
-            $extraCosts,
             $costTotal,
+            $extraCosts,
             $sellingUnitary,
             $sellingTotal,
             $resultUnitary,
@@ -186,7 +186,7 @@ final class ProjectKit
     /**
      * Retorna o ID do kit se este kit estiver associado a outro kit.
      * Retorna null se estiver associado diretamente ao projeto.
-     * 
+     *
      * @return int|null
      */
     public function idKit(): ?int
@@ -204,7 +204,7 @@ final class ProjectKit
         return $this->quantity;
     }
 
-    public function cost(): Amount
+    public function costUnitary(): Amount
     {
         return $this->costUnitary;
     }
@@ -231,9 +231,14 @@ final class ProjectKit
         return $this->costTotal;
     }
 
-    public function selling(): Amount
+    public function sellingUnitary(): Amount
     {
         return $this->sellingUnitary;
+    }
+
+    public function sellingTotal(): Amount
+    {
+        return $this->sellingTotal;
     }
 
     public function resultUnitary(): Amount
@@ -296,7 +301,7 @@ final class ProjectKit
      * @param Amount $cost
      * @return void
      */
-    public function changeCost(Amount $cost): void
+    public function changeCostUnitary(Amount $cost): void
     {
         $this->costUnitary = $cost;
         $this->calculate();
@@ -315,12 +320,24 @@ final class ProjectKit
     }
 
     /**
+     * Seta os ´Custos Extras`
+     *
+     * @param ProjectCostExtra[] $extraCosts
+     * @return void
+     */
+    public function setExtraCosts(array $extraCosts): void
+    {
+        $this->extraCosts = $extraCosts;
+        $this->calculate();
+    }
+
+    /**
      * Atualiza o valor de venda e recalcula os totais.
      *
      * @param Amount $selling
      * @return void
      */
-    public function changeSelling(Amount $selling): void
+    public function changeSellingUnitary(Amount $selling): void
     {
         $this->sellingUnitary = $selling;
         $this->calculate();
@@ -367,10 +384,10 @@ final class ProjectKit
      */
     private function calculateMargin(): void
     {
-        if ($this->costUnitary->value() > 0) {
-            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costUnitary->value()) * 100);
+        if ($this->costTotal->value() > 0 && $this->resultUnitary->value() > 0) {
+            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
         } else {
-            $this->resultCm = Amount::fromSelling(0);
+            $this->resultCm = Amount::fromoptional(null);
         }
     }
 
@@ -385,17 +402,18 @@ final class ProjectKit
     {
         return [
             'id' => $this->id,
-            'idParent' => $this->idParent(),
-            'name' => $this->name,
-            'quantity' => $this->quantity,
-            'cost' => $this->costUnitary,
-            'extraCosts' => array_map(fn(ProjectCostExtra $extraCost) => $extraCost->toArray(), $this->extraCosts()),
-            'costTotal' => $this->costTotal,
-            'selling' => $this->sellingUnitary,
-            'resultUnitary' => $this->resultUnitary,
-            'resultTotal' => $this->resultTotal,
-            'resultCm' => $this->resultCm,
-            'status' => $this->status,
+            'idParent' => $this->idParent()->value(),
+            'name' => $this->name()->value(),
+            'quantity' => $this->quantity()->value(),
+            'costUnitary' => $this->costUnitary()->value(),
+            'costTotal' => $this->costTotal()->value(),
+            'extraCosts' => !empty($this->extraCosts) ? array_map(fn(ProjectCostExtra $extraCost) => $extraCost->toArray(), $this->extraCosts) : [],
+            'sellingUnitary' => $this->sellingUnitary()->value(),
+            'sellingTotal' => $this->sellingTotal()->value(),
+            'resultUnitary' => $this->resultUnitary()->value(),
+            'resultTotal' => $this->resultTotal()->value(),
+            'resultCm' => $this->resultCm()->value(),
+            'status' => $this->status()->value(),
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt
         ];

@@ -3,6 +3,7 @@
 namespace Battuta\Api\Domain\Project\Model;
 
 use AllowDynamicProperties;
+use Battuta\Api\Domain\Project\VO\Amount;
 use Battuta\Api\Domain\Project\VO\Id;
 use Battuta\Api\Domain\Project\VO\Name;
 
@@ -14,13 +15,13 @@ final class ProjectCostExtra
     /** @var Id Identificador da Resale, Handling ou Kit */
     private ?Id $idParent;
     /** @var bool (enum: UNITARY, GLOBAL) */
-    private string $global;
-    /** @var string|null Tipo do custo extra */
-    private ?string $type;
+    private bool $global;
+    /** @var string Tipo do custo extra */
+    private string $type;
     /** @var Name Nome do custo extra */
     private Name $name;
     /** @var float Valor do custo extra */
-    private float $cost;
+    private Amount $cost;
     /** @var string Data/hora de registro da entidade */
     private string $registeredAt;
     /** @var string|null Data/hora da última atualização */
@@ -33,9 +34,9 @@ final class ProjectCostExtra
         ?int    $id,
         ?Id     $idParent,
         bool    $global,
-        ?string $type,
+        string $type,
         Name    $name,
-        float   $cost,
+        Amount   $cost,
         string  $registeredAt,
         ?string $updatedAt
     )
@@ -53,18 +54,19 @@ final class ProjectCostExtra
     /**
      * Fábrica para criação de novo custo extra.
      */
-    public static function create(
+    public static function register(
+        ?int   $id,
         ?Id    $idParent,
         ?bool  $global,
         string $type,
         Name   $name,
-        float  $cost
+        Amount  $cost
     ): self
     {
         $now = date('Y-m-d H:i:s');
 
         return new self(
-            null,
+            $id ?? null,
             $idParent,
             $global ?? false,
             $type,
@@ -84,7 +86,7 @@ final class ProjectCostExtra
         bool    $global,
         string  $type,
         Name    $name,
-        float   $cost,
+        Amount   $cost,
         string  $registeredAt,
         ?string $updatedAt
     ): self
@@ -115,12 +117,12 @@ final class ProjectCostExtra
         return $this->idParent;
     }
 
-    public function global(): ?bool
+    public function global(): bool
     {
         return $this->global;
     }
 
-    public function type(): ?string
+    public function type(): string
     {
         return $this->type;
     }
@@ -130,7 +132,7 @@ final class ProjectCostExtra
         return $this->name;
     }
 
-    public function cost(): float
+    public function cost(): Amount
     {
         return $this->cost;
     }
@@ -185,12 +187,12 @@ final class ProjectCostExtra
     /**
      * Atualiza o valor.
      *
-     * @param float $cost
+     * @param Amount $cost
      * @return void
      */
-    public function changeCost(float $cost): void
+    public function changeCost(Amount $cost): void
     {
-        $this->cost = round($cost, 2);
+        $this->cost = $cost;
         $this->touch();
     }
 
@@ -199,7 +201,7 @@ final class ProjectCostExtra
      */
     public function formattedCost(): string
     {
-        return number_format($this->cost, 2, ',', '.');
+        return number_format($this->cost->value(), 2, ',', '.');
     }
 
     /**
@@ -221,7 +223,8 @@ final class ProjectCostExtra
             'idParent' => $this->idParent->value(),
             'type' => $this->type,
             'name' => $this->name->value(),
-            'cost' => $this->cost,
+            'cost' => $this->cost->value(),
+            'global' => $this->global,
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt
         ];

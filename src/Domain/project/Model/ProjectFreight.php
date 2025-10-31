@@ -133,7 +133,8 @@ final class ProjectFreight
      * @param Amount $costFreight
      * @return self
      */
-    public static function create(
+    public static function register(
+        ?int        $id,
         ?Id         $idParent,
         Description $description,
         ?string     $originCity,
@@ -201,7 +202,7 @@ final class ProjectFreight
         $now = date('Y-m-d H:i:s');
 
         return new self(
-            null, // id será definido pelo banco
+            $id ?? null,
             $idParent,
             $description,
             $originCity,
@@ -357,15 +358,6 @@ final class ProjectFreight
     public function costFreight(): Amount
     {
         return $this->costFreight;
-    }
-
-    /**
-     * Método para compatibilidade com cálculos que esperam cost()
-     * Retorna o valor do custo do frete como float
-     */
-    public function cost(): float
-    {
-        return $this->costFreight->value();
     }
 
     /**

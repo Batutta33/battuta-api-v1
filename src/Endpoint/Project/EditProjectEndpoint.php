@@ -65,10 +65,10 @@ final class EditProjectEndpoint
         }
 
         // Editar projeto usando o ProjectService com componentes
-        $result = $this->projectService->editProject($uuid, $name, $description, $status, $idCustomer, $kits, $handlings, $logistics, $bvsOvers, $resales);
+        $idProject = $this->projectService->editProject($uuid, $name, $description, $status, $idCustomer, $kits, $handlings, $logistics, $bvsOvers, $resales);
 
         // Buscar projeto completo com coleções hidratadas
-        $projectWithCollections = $this->projectService->findProject($result->uuid);
+        $projectWithCollections = $this->projectService->findProject($idProject);
 
         $this->audit->info('Projeto editado com sucesso', 'Projeto atualizado no sistema', null, null, __FILE__, __LINE__, ['phase' => 'post-edit', 'status' => 'success', 'project' => $projectWithCollections, 'endpoint' => self::class]);
 

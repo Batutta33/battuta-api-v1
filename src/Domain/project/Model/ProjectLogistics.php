@@ -16,7 +16,7 @@ final class ProjectLogistics
     /** Descrição da logística. */
     private Description $description;
 
-    /** @var ProjectFreight[] $freights Custo do frete. */
+    /** @var ProjectFreight[] $freights Fretes. */
     private array $freights;
     /** Valor de venda do frete. */
     private Amount $sellingFreight;
@@ -35,12 +35,12 @@ final class ProjectLogistics
     /** Data de atualização. */
     private string $updatedAt;
 
-    /** @param ProjectFreight[]|null $listFreight */
+    /** @param ProjectFreight[]|null $freights */
     private function __construct(
         ?int        $id,
         Id          $idParent,
         Description $description,
-        ?array      $listFreight,
+        array       $freights,
         Amount      $sellingFreight,
         Amount      $markupPercent,
         Amount      $resultUnitary,
@@ -54,7 +54,7 @@ final class ProjectLogistics
         $this->id = $id;
         $this->idParent = $idParent;
         $this->description = $description;
-        $this->freights = $listFreight;
+        $this->freights = $freights;
         $this->sellingFreight = $sellingFreight;
         $this->markupPercent = $markupPercent;
         $this->resultUnitary = $resultUnitary;
@@ -71,15 +71,16 @@ final class ProjectLogistics
      *
      * @param Id $idParent
      * @param Description $description
-     * @param array $listFreight
+     * @param array $freights
      * @param Amount $sellingFreight
      * @param Amount $markupPercent
      * @return self
      */
-    public static function create(
+    public static function register(
+        ?int         $id,
         Id          $idParent,
         Description $description,
-        array       $listFreight,
+        array       $freights,
         Amount      $sellingFreight,
         Amount      $markupPercent
     ): self
@@ -88,10 +89,10 @@ final class ProjectLogistics
         $status = Status::fromString('PENDING');
 
         $instance = new self(
-            null,
+            $id ?? null,
             $idParent,
             $description,
-            $listFreight,
+            $freights,
             $sellingFreight,
             $markupPercent,
             Amount::fromOptional(null),
@@ -113,7 +114,7 @@ final class ProjectLogistics
      * @param int|null $id
      * @param Id $idParent
      * @param Description $description
-     * @param array $listFreight
+     * @param array $freights
      * @param Amount $sellingFreight
      * @param Amount $markupPercent
      * @param Amount $resultUnitary
@@ -128,7 +129,7 @@ final class ProjectLogistics
         ?int        $id,
         Id          $idParent,
         Description $description,
-        array       $listFreight,
+        array       $freights,
         Amount      $sellingFreight,
         Amount      $markupPercent,
         Amount      $resultUnitary,
@@ -143,7 +144,7 @@ final class ProjectLogistics
             $id,
             $idParent,
             $description,
-            $listFreight,
+            $freights,
             $sellingFreight,
             $markupPercent,
             $resultUnitary,
@@ -168,7 +169,7 @@ final class ProjectLogistics
     /**
      * Retorna o ID do kit se esta logística estiver associada a um kit.
      * Retorna null se estiver associada diretamente ao projeto.
-     * 
+     *
      * @return int|null
      */
     public function idKit(): ?int
@@ -181,14 +182,14 @@ final class ProjectLogistics
         return $this->description;
     }
 
-    public function freights(): ?array
+    public function freights(): array
     {
         return $this->freights;
     }
 
     public function totalFreight()
     {
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->cost(), $this->freights())));
+        return !empty($this->freights) ? Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->cost(), $this->freights()))) : Amount::fromOptional(null);
     }
 
     public function sellingFreight(): Amount
@@ -300,7 +301,7 @@ final class ProjectLogistics
             'id' => $this->id,
             'idParent' => $this->idParent->value(),
             'description' => $this->description->value(),
-            'listFreight' => array_map(fn(ProjectFreight $freight) => $freight->toArray(), $this->freights()),
+            'freights' => !empty($this->freights) ? array_map(fn(ProjectFreight $freight) => $freight->toArray(), $this->freights) : [],
             'sellingFreight' => $this->sellingFreight->value(),
             'markupPercent' => $this->markupPercent->value(),
             'resultUnitary' => $this->resultUnitary->value(),

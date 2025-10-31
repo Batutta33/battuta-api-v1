@@ -131,6 +131,7 @@ final class ProjectHandling
      * @return self
      */
     public static function register(
+        ?int        $id,
         Id          $idParent,
         Description $description,
         Quantity    $quantity,
@@ -144,7 +145,7 @@ final class ProjectHandling
         $status = Status::fromString(Status::PENDING);
 
         $instance = new self(
-            null,
+            $id ?? null,
             $idParent,
             $description,
             $quantity,
@@ -241,7 +242,7 @@ final class ProjectHandling
     /**
      * Retorna o ID do kit se este handling estiver associado a um kit.
      * Retorna null se estiver associado diretamente ao projeto.
-     * 
+     *
      * @return int|null
      */
     public function idKit(): ?int
@@ -450,10 +451,10 @@ final class ProjectHandling
      */
     private function calculateMargin(): void
     {
-        if ($this->costTotal->value() > 0) {
+        if ($this->costTotal->value() > 0 && $this->resultUnitary->value() > 0) {
             $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
         } else {
-            $this->resultCm = Amount::fromSelling(0);
+            $this->resultCm = Amount::fromoptional(null);
         }
     }
 
@@ -477,7 +478,7 @@ final class ProjectHandling
             'quantity' => $this->quantity->value(),
             'costLabour' => $this->costLabour->value(),
             'costUnitary' => $this->costUnitary->value(),
-            'extraCosts' => array_map(fn(ProjectCostExtra $extraCost) => $extraCost->toArray(), $this->extraCosts),
+            'extraCosts' => !empty($this->extraCosts) ? array_map(fn(ProjectCostExtra $extraCost) => $extraCost->toArray(), $this->extraCosts) : [],
             'costTotal' => $this->costTotal->value(),
             'sellingUnitary' => $this->sellingUnitary->value(),
             'sellingTotal' => $this->sellingTotal->value(),

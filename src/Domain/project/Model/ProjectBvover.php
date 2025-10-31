@@ -87,7 +87,8 @@ final class ProjectBvover
      * @param Amount $sellingRetentionPercent
      * @return self
      */
-    public static function create(
+    public static function register(
+        ?int      $id,
         Id       $idParent,
         Name     $productName,
         ?string  $productDetails,
@@ -103,7 +104,7 @@ final class ProjectBvover
         $status = Status::fromString(Status::PENDING);
 
         $instance = new self(
-            null,
+            $id ?? null,
             $idParent,
             $productName,
             $productDetails,
@@ -207,7 +208,7 @@ final class ProjectBvover
     /**
      * Retorna o ID do kit se este bvover estiver associado a um kit.
      * Retorna null se estiver associado diretamente ao projeto.
-     * 
+     *
      * @return int|null
      */
     public function idKit(): ?int
@@ -387,15 +388,15 @@ final class ProjectBvover
         $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value());
         $this->resultTotal = Amount::fromSelling($this->sellingTotal->value() - $this->costTotal->value());
 
-        $this->recalculateMargin();
+        $this->calculateMargin();
     }
 
-    private function recalculateMargin(): void
+    private function calculateMargin(): void
     {
-        if ($this->sellingTotal->value() > 0) {
-            $this->resultCm = Amount::fromSelling(($this->sellingTotal->value() - $this->costTotal->value()) / $this->sellingTotal->value() * 100);
+        if ($this->costTotal->value() > 0 && $this->resultUnitary->value() > 0) {
+            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
         } else {
-            $this->resultCm = Amount::fromSelling(0);
+            $this->resultCm = Amount::fromoptional(null);
         }
     }
 
@@ -408,21 +409,21 @@ final class ProjectBvover
     {
         return [
             'id' => $this->id,
-            'idParent' => $this->idParent,
-            'productName' => $this->productName,
+            'idParent' => $this->idParent()->value(),
+            'productName' => $this->productName()->value(),
             'productDetails' => $this->productDetails,
-            'quantity' => $this->quantity,
-            'costUnitary' => $this->costUnitary,
-            'costBvPercent' => $this->costBvPercent,
-            'costTotal' => $this->costTotal,
-            'sellingOver' => $this->sellingOver,
-            'sellingUnitary' => $this->sellingUnitary,
-            'sellingRetentionPercent' => $this->sellingRetentionPercent,
-            'sellingTotal' => $this->sellingTotal,
-            'resultUnitary' => $this->resultUnitary,
-            'resultTotal' => $this->resultTotal,
-            'resultCm' => $this->resultCm,
-            'status' => $this->status,
+            'quantity' => $this->quantity()->value(),
+            'costUnitary' => $this->costUnitary()->value(),
+            'costBvPercent' => $this->costBvPercent()->value(),
+            'costTotal' => $this->costTotal()->value(),
+            'sellingOver' => $this->sellingOver()->value(),
+            'sellingUnitary' => $this->sellingUnitary()->value(),
+            'sellingRetentionPercent' => $this->sellingRetentionPercent()->value(),
+            'sellingTotal' => $this->sellingTotal()->value(),
+            'resultUnitary' => $this->resultUnitary()->value(),
+            'resultTotal' => $this->resultTotal()->value(),
+            'resultCm' => $this->resultCm()->value(),
+            'status' => $this->status()->value(),
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt
         ];

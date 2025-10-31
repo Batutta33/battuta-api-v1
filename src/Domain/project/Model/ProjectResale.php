@@ -75,7 +75,7 @@ final class ProjectResale
     private string $updatedAt;
 
     private function __construct(
-        ?Id      $id,
+        ?int      $id,
         Id       $idParent,
         Quantity $quantity,
         Quantity $quantityExtra,
@@ -133,7 +133,8 @@ final class ProjectResale
      * @param Amount $sellingTaxes
      * @return self
      */
-    public static function create(
+    public static function register(
+        ?int      $id,
         Id       $idParent,
         Quantity $quantity,
         Quantity $quantityExtra,
@@ -150,7 +151,7 @@ final class ProjectResale
         $status = Status::fromString(Status::PENDING);
 
         $instance = new self(
-            null,
+            $id ?? null,
             $idParent,
             $quantity,
             $quantityExtra,
@@ -295,22 +296,22 @@ final class ProjectResale
 
     public function extraCostTotalUnit(): Amount
     {
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts())));
+        return !empty($this->extraCosts) ? Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()))) : Amount::fromOptional(null);
     }
 
     public function extraCostTotalGlobal(): Amount
     {
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts())));
+        return !empty($this->extraCosts()) ? Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()))) : Amount::fromOptional(null);
     }
 
     public function totalEntryFreight()
     {
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->entry() ? $freight->cost() : 0, $this->freights())));
+        return !empty($this->freights) ? Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->entry() ? $freight->costFreight() : 0, $this->freights()))) : Amount::fromOptional(null);
     }
 
     public function totalExitFreight()
     {
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => !$freight->entry() ? $freight->cost() : 0, $this->freights())));
+        return !empty($this->freights) ? Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => !$freight->entry() ? $freight->costFreight() : 0, $this->freights()))) : Amount::fromOptional(null);
     }
 
     public function costTotal(): Amount
@@ -486,7 +487,11 @@ final class ProjectResale
      */
     private function calculateMargin(): void
     {
-        $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
+        if ($this->costTotal->value() > 0 && $this->resultUnitary->value() > 0) {
+            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
+        } else {
+            $this->resultCm = Amount::fromoptional(null);
+        }
     }
 
     /**
@@ -509,8 +514,8 @@ final class ProjectResale
             'quantityExtra' => $this->quantityExtra->value(),
             'costUnitary' => $this->costUnitary->value(),
             'costTaxes' => $this->costTaxes->value(),
-            'freights' => array_map(fn(ProjectFreight $freight) => $freight->toArray(), $this->freights),
-            'extraCosts' => array_map(fn(ProjectCostExtra $extraCost) => $extraCost->toArray(), $this->extraCosts),
+            'freights' => !empty($this->freights) ? array_map(fn(ProjectFreight $freight) => $freight->toArray(), $this->freights) : [],
+            'extraCosts' => !empty($this->extraCosts) ? array_map(fn(ProjectCostExtra $extraCost) => $extraCost->toArray(), $this->extraCosts) : [],
             'costTotal' => $this->costTotal->value(),
             'sellingUnitary' => $this->sellingUnitary->value(),
             'sellingTaxes' => $this->sellingTaxes->value(),
