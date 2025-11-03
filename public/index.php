@@ -33,6 +33,7 @@ use Battuta\Api\Endpoint\Role\ListRolesEndpoint;
 use Battuta\Api\Endpoint\Project\CreateProjectEndpoint;
 use Battuta\Api\Endpoint\Project\ListProjectsEndpoint;
 use Battuta\Api\Endpoint\Project\EditProjectEndpoint;
+use Battuta\Api\Endpoint\Project\FindProjectById;
 
 use Battuta\Api\Infra\Http\HttpServer\Parsers\RequestContextParser;
 
@@ -65,7 +66,7 @@ $routes = [
     new Route('/v1/projects', CreateProjectEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],]),
     new Route('/v1/projects/list/:filters', ListProjectsEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:READ'], 'methods' => ['GET'],]),
     new Route('/v1/projects/:id', EditProjectEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],]),
-    // new Route('/v1/projects/:id', FindProjectById::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['GET'],])
+     new Route('/v1/projects/:id', FindProjectById::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['GET'],])
 ];
 
 //instancia roteador simples (casamento por path; método validado no Guard)
