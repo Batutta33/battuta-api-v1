@@ -296,22 +296,22 @@ final class ProjectResale
 
     public function extraCostTotalUnit(): Amount
     {
-        return !empty($this->extraCosts) ? Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()))) : Amount::fromOptional(null);
+        return !empty($this->extraCosts) ? Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->costType()->isTotal() ? $extraCost->cost()->value() : 0, $this->extraCosts()))) : Amount::fromOptional(null);
     }
 
     public function extraCostTotalGlobal(): Amount
     {
-        return !empty($this->extraCosts()) ? Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $this->extraCosts()))) : Amount::fromOptional(null);
+        return !empty($this->extraCosts()) ? Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->costType()->isTotal() ? $extraCost->cost()->value() : 0, $this->extraCosts()))) : Amount::fromOptional(null);
     }
 
     public function totalEntryFreight()
     {
-        return !empty($this->freights) ? Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->entry() ? $freight->costFreight() : 0, $this->freights()))) : Amount::fromOptional(null);
+        return !empty($this->freights) ? Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->entry() ? $freight->costFreight()->value() : 0, $this->freights()))) : Amount::fromOptional(null);
     }
 
     public function totalExitFreight()
     {
-        return !empty($this->freights) ? Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => !$freight->entry() ? $freight->costFreight() : 0, $this->freights()))) : Amount::fromOptional(null);
+        return !empty($this->freights) ? Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => !$freight->entry() ? $freight->costFreight()->value() : 0, $this->freights()))) : Amount::fromOptional(null);
     }
 
     public function costTotal(): Amount

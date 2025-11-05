@@ -593,6 +593,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $this->col($r, 'cargo_depth'),
                 $this->col($r, 'cargo_weight'),
                 Amount::fromCost($this->col($r, 'cost_freight')),
+                \Battuta\Api\Domain\Project\VO\FreightCategory::fromString($this->col($r, 'category') ?? 'ENTRADA'),
                 $this->col($r, 'registered_at'),
                 $this->col($r, 'updated_at')
             );
@@ -616,10 +617,11 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         $out = [];
 
         foreach ($rows as $r) {
+            $costType = $this->col($r, 'cost_type');
             $out[] = ProjectCostExtra::rehydrate(
                 $this->col($r, 'id'),
                 Id::fromString($this->col($r, $column)),
-                $this->col($r, 'global'),
+                $costType ?? 'UNIT',
                 $this->col($r, 'type'),
                 Name::fromString($this->col($r, 'name')),
                 Amount::fromCost($this->col($r, 'cost')),
@@ -1064,14 +1066,14 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($id === null) {
                 // Insert novo custo extra
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_cost_extra ($column, type, name, cost, global, registered_at, updated_at)
-                     VALUES (:id_parent, :type, :name, :cost, :global, :registered_at, :updated_at) "
+                    "INSERT INTO project_cost_extra ($column, type, name, cost, cost_type, registered_at, updated_at)
+                     VALUES (:id_parent, :type, :name, :cost, :cost_type, :registered_at, :updated_at) "
                 );
                 $st->bindValue(':id_parent', $idParent, PDO::PARAM_INT);
                 $st->bindValue(':type', $extraCost->type(), PDO::PARAM_STR);
                 $st->bindValue(':name', $extraCost->name()->value(), PDO::PARAM_STR);
                 $st->bindValue(':cost', $extraCost->cost()->value(), PDO::PARAM_STR);
-                $st->bindValue(':global', $extraCost->global() ? 1 : 0, PDO::PARAM_INT);
+                $st->bindValue(':cost_type', $extraCost->costType()->value(), PDO::PARAM_STR);
                 $st->bindValue(':registered_at', $extraCost->registeredAt(), PDO::PARAM_STR);
                 $st->bindValue(':updated_at', $extraCost->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
@@ -1079,14 +1081,14 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             } else {
                 // Update custo extra existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_cost_extra SET type = :type, name = :name, cost = :cost, global = :global, updated_at = :updated_at
+                    "UPDATE project_cost_extra SET type = :type, name = :name, cost = :cost, cost_type = :cost_type, updated_at = :updated_at
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $id, PDO::PARAM_INT);
                 $st->bindValue(':type', $extraCost->type(), PDO::PARAM_STR);
                 $st->bindValue(':name', $extraCost->name()->value(), PDO::PARAM_STR);
                 $st->bindValue(':cost', $extraCost->cost()->value(), PDO::PARAM_STR);
-                $st->bindValue(':global', $extraCost->global() ? 1 : 0, PDO::PARAM_INT);
+                $st->bindValue(':cost_type', $extraCost->costType()->value(), PDO::PARAM_STR);
                 $st->bindValue(':updated_at', $extraCost->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
             }
@@ -1108,11 +1110,12 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($freight->id() === null) {
                 // Insert novo freight
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_freight ($column, description, origin_city, origin_state, origin_zip, destination_city, destination_state, destination_zip, cargo_description, cargo_height, cargo_width, cargo_depth, cargo_weight, cost_freight, registered_at, updated_at)
-                     VALUES (:id_parent, :description, :origin_city, :origin_state, :origin_zip, :destination_city, :destination_state, :destination_zip, :cargo_description, :cargo_height, :cargo_width, :cargo_depth, :cargo_weight, :cost_freight, :registered_at, :updated_at)"
+                    "INSERT INTO project_freight ($column, description, category, origin_city, origin_state, origin_zip, destination_city, destination_state, destination_zip, cargo_description, cargo_height, cargo_width, cargo_depth, cargo_weight, cost_freight, registered_at, updated_at)
+                     VALUES (:id_parent, :description, :category, :origin_city, :origin_state, :origin_zip, :destination_city, :destination_state, :destination_zip, :cargo_description, :cargo_height, :cargo_width, :cargo_depth, :cargo_weight, :cost_freight, :registered_at, :updated_at)"
                 );
                 $st->bindValue(':id_parent', $idParent, PDO::PARAM_INT);
                 $st->bindValue(':description', $freight->description()->value(), PDO::PARAM_STR);
+                $st->bindValue(':category', $freight->category()->value(), PDO::PARAM_STR);
                 $st->bindValue(':origin_city', $freight->originCity(), PDO::PARAM_STR);
                 $st->bindValue(':origin_state', $freight->originState(), PDO::PARAM_STR);
                 $st->bindValue(':origin_zip', $freight->originZip(), PDO::PARAM_STR);
@@ -1131,11 +1134,12 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             } else {
                 // Update freight existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_freight SET description = :description, origin_city = :origin_city, origin_state = :origin_state, origin_zip = :origin_zip, destination_city = :destination_city, destination_state = :destination_state, destination_zip = :destination_zip, cargo_description = :cargo_description, cargo_height = :cargo_height, cargo_width = :cargo_width, cargo_depth = :cargo_depth, cargo_weight = :cargo_weight, cost_freight = :cost_freight, updated_at = :updated_at
+                    "UPDATE project_freight SET description = :description, category = :category, origin_city = :origin_city, origin_state = :origin_state, origin_zip = :origin_zip, destination_city = :destination_city, destination_state = :destination_state, destination_zip = :destination_zip, cargo_description = :cargo_description, cargo_height = :cargo_height, cargo_width = :cargo_width, cargo_depth = :cargo_depth, cargo_weight = :cargo_weight, cost_freight = :cost_freight, updated_at = :updated_at
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $freight->id(), PDO::PARAM_INT);
                 $st->bindValue(':description', $freight->description()->value(), PDO::PARAM_STR);
+                $st->bindValue(':category', $freight->category()->value(), PDO::PARAM_STR);
                 $st->bindValue(':origin_city', $freight->originCity(), PDO::PARAM_STR);
                 $st->bindValue(':origin_state', $freight->originState(), PDO::PARAM_STR);
                 $st->bindValue(':origin_zip', $freight->originZip(), PDO::PARAM_STR);

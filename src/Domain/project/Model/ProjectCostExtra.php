@@ -6,6 +6,7 @@ use AllowDynamicProperties;
 use Battuta\Api\Domain\Project\VO\Amount;
 use Battuta\Api\Domain\Project\VO\Id;
 use Battuta\Api\Domain\Project\VO\Name;
+use Battuta\Api\Domain\Project\VO\ExtraCostType;
 
 #[AllowDynamicProperties]
 final class ProjectCostExtra
@@ -14,13 +15,13 @@ final class ProjectCostExtra
     private ?int $id;
     /** @var Id Identificador da Resale, Handling ou Kit */
     private ?Id $idParent;
-    /** @var bool (enum: UNITARY, GLOBAL) */
-    private bool $global;
+    /** @var ExtraCostType Tipo do custo extra (UNIT/TOTAL) */
+    private ExtraCostType $costType;
     /** @var string Tipo do custo extra */
     private string $type;
     /** @var Name Nome do custo extra */
     private Name $name;
-    /** @var float Valor do custo extra */
+    /** @var Amount Valor do custo extra */
     private Amount $cost;
     /** @var string Data/hora de registro da entidade */
     private string $registeredAt;
@@ -33,7 +34,7 @@ final class ProjectCostExtra
     private function __construct(
         ?int    $id,
         ?Id     $idParent,
-        bool    $global,
+        ExtraCostType $costType,
         string $type,
         Name    $name,
         Amount   $cost,
@@ -43,7 +44,7 @@ final class ProjectCostExtra
     {
         $this->id = $id;
         $this->idParent = $idParent;
-        $this->global = $global;
+        $this->costType = $costType;
         $this->type = $type;
         $this->name = $name;
         $this->cost = $cost;
@@ -57,7 +58,7 @@ final class ProjectCostExtra
     public static function register(
         ?int   $id,
         ?Id    $idParent,
-        ?bool  $global,
+        ?string  $costType,
         string $type,
         Name   $name,
         Amount  $cost
@@ -68,7 +69,7 @@ final class ProjectCostExtra
         return new self(
             $id ?? null,
             $idParent,
-            $global ?? false,
+            ExtraCostType::fromString($costType ?? 'UNIT'),
             $type,
             $name,
             $cost,
@@ -83,7 +84,7 @@ final class ProjectCostExtra
     public static function rehydrate(
         ?int    $id,
         Id      $idParent,
-        bool    $global,
+        string  $costType,
         string  $type,
         Name    $name,
         Amount   $cost,
@@ -94,7 +95,7 @@ final class ProjectCostExtra
         return new self(
             $id,
             $idParent,
-            $global,
+            ExtraCostType::fromString($costType),
             $type,
             $name,
             $cost,
@@ -117,9 +118,9 @@ final class ProjectCostExtra
         return $this->idParent;
     }
 
-    public function global(): bool
+    public function costType(): ExtraCostType
     {
-        return $this->global;
+        return $this->costType;
     }
 
     public function type(): string
@@ -224,7 +225,7 @@ final class ProjectCostExtra
             'type' => $this->type,
             'name' => $this->name->value(),
             'cost' => $this->cost->value(),
-            'global' => $this->global,
+            'costType' => $this->costType->value(),
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt
         ];

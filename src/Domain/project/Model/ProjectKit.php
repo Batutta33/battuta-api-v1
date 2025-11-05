@@ -217,13 +217,13 @@ final class ProjectKit
     public function extraCostTotalUnit(): Amount
     {
         $extraCosts = $this->extraCosts() ?? [];
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->global() ? $extraCost->cost() : 0, $extraCosts)));
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => !$extraCost->costType()->isTotal() ? $extraCost->cost()->value() : 0, $extraCosts)));
     }
 
     public function extraCostTotalGlobal(): Amount
     {
         $extraCosts = $this->extraCosts() ?? [];
-        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->global() ? $extraCost->cost() : 0, $extraCosts)));
+        return Amount::fromOptional(array_sum(array_map(fn(ProjectCostExtra $extraCost) => $extraCost->costType()->isTotal() ? $extraCost->cost()->value() : 0, $extraCosts)));
     }
 
     public function costTotal(): Amount

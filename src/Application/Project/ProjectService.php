@@ -294,7 +294,8 @@ final class ProjectService
                 $freight['cargoWidth'] ?? null,
                 $freight['cargoDepth'] ?? null,
                 $freight['cargoWeight'] ?? null,
-                Amount::fromCost($freight['costFreight'], 'Custo')
+                Amount::fromCost($freight['costFreight'], 'Custo'),
+                \Battuta\Api\Domain\Project\VO\FreightCategory::fromString($freight['category'] ?? 'ENTRADA')
             );
         }
 
@@ -313,7 +314,7 @@ final class ProjectService
             $extraCostsCreated[] = ProjectCostExtra::register(
                 $currentCostExtra['id'],
                 Id::fromOptional($currentCostExtra['idParent'] ?? null),
-                $currentCostExtra['global'] ?? null,
+                $currentCostExtra['costType'] ?? 'UNIT',
                 $currentCostExtra['type'],
                 Name::fromString($currentCostExtra['name']),
                 Amount::fromCost($currentCostExtra['cost']),

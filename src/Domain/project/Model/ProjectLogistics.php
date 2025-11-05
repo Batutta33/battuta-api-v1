@@ -189,7 +189,7 @@ final class ProjectLogistics
 
     public function totalFreight()
     {
-        return !empty($this->freights) ? Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->cost(), $this->freights()))) : Amount::fromOptional(null);
+        return !empty($this->freights) ? Amount::fromOptional(array_sum(array_map(fn(ProjectFreight $freight) => $freight->costFreight()->value(), $this->freights()))) : Amount::fromOptional(null);
     }
 
     public function sellingFreight(): Amount

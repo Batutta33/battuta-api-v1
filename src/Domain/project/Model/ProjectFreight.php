@@ -6,6 +6,7 @@ use Battuta\Api\Domain\Project\VO\Description;
 use Battuta\Api\Domain\Project\VO\Id;
 use Battuta\Api\Domain\Project\VO\Amount;
 use Battuta\Api\Domain\Shared\Exception\DomainException;
+use Battuta\Api\Domain\Project\VO\FreightCategory;
 
 /**
  * Aggregate Root: ProjectFreight
@@ -70,6 +71,8 @@ final class ProjectFreight
     private ?float $cargoWeight;
     /** @var Amount Custo do frete */
     private Amount $costFreight;
+    /** @var FreightCategory Categoria do frete (ENTRADA/SAIDA/INTERNO) */
+    private FreightCategory $category;
     /** @var string Data/hora de registro da entidade */
     private string $registeredAt;
     /** @var string|null Data/hora da última atualização */
@@ -91,6 +94,7 @@ final class ProjectFreight
         ?float      $cargoDepth,
         ?float      $cargoWeight,
         Amount      $costFreight,
+        FreightCategory $category,
         string      $registeredAt,
         ?string     $updatedAt
     )
@@ -110,6 +114,7 @@ final class ProjectFreight
         $this->cargoDepth = $cargoDepth;
         $this->cargoWeight = $cargoWeight;
         $this->costFreight = $costFreight;
+        $this->category = $category;
         $this->registeredAt = $registeredAt;
         $this->updatedAt = $updatedAt;
     }
@@ -148,7 +153,8 @@ final class ProjectFreight
         ?float      $cargoWidth,
         ?float      $cargoDepth,
         ?float      $cargoWeight,
-        Amount      $costFreight
+        Amount      $costFreight,
+        FreightCategory $category
     ): self
     {
         if ($originCity !== null && strlen($originCity) > 100) {
@@ -217,6 +223,7 @@ final class ProjectFreight
             $cargoDepth,
             $cargoWeight,
             $costFreight,
+            $category,
             $now,
             $now
         );
@@ -260,6 +267,7 @@ final class ProjectFreight
         ?float      $cargoDepth,
         ?float      $cargoWeight,
         Amount      $costFreight,
+        FreightCategory $category,
         string      $registeredAt,
         string      $updatedAt
     ): self
@@ -280,6 +288,7 @@ final class ProjectFreight
             $cargoDepth,
             $cargoWeight,
             $costFreight,
+            $category,
             $registeredAt,
             $updatedAt
         );
@@ -298,6 +307,11 @@ final class ProjectFreight
     public function description(): Description
     {
         return $this->description;
+    }
+
+    public function category(): FreightCategory
+    {
+        return $this->category;
     }
 
     public function originCity(): ?string
@@ -367,9 +381,7 @@ final class ProjectFreight
      */
     public function entry(): bool
     {
-        // Por padrão, considera como frete de entrada
-        // Esta lógica pode ser alterada conforme necessário
-        return true;
+        return $this->category->isEntry();
     }
 
     public function registeredAt(): string
@@ -556,6 +568,7 @@ final class ProjectFreight
             'id' => $this->id,
             'idParent' => $this->idParent->value(),
             'description' => $this->description->value(),
+            'category' => $this->category->value(),
             'originCity' => $this->originCity,
             'originState' => $this->originState,
             'originZip' => $this->originZip,
