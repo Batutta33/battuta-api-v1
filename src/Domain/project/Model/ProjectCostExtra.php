@@ -9,6 +9,13 @@ use Battuta\Api\Domain\Project\VO\Name;
 use Battuta\Api\Domain\Project\VO\ExtraCostType;
 
 #[AllowDynamicProperties]
+/**
+ * Mapeamento de schema (tabela `project_cost_extra`):
+ *   id, id_resale | id_handling | id_kit,
+ *   type, name, cost, cost_type, registered_at, updated_at
+ *
+ * Observação: coluna antiga `global` foi substituída por `cost_type` (ENUM: UNIT, TOTAL).
+ */
 final class ProjectCostExtra
 {
     /** @var int|null Identificador técnico (auto-incremento) */

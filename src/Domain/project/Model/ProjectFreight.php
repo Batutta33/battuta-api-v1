@@ -29,7 +29,7 @@ use Battuta\Api\Domain\Project\VO\FreightCategory;
  * - CEPs devem ter formato válido quando informados.
  *
  * Mapeamento de schema (tabela `project_freight`):
- *   id, id_logistics, id_resale, description,
+ *   id, id_logistics, id_resale, description, category,
  *   origin_city, origin_state, origin_zip,
  *   destination_city, destination_state, destination_zip,
  *   cargo_description, cargo_height, cargo_width, cargo_depth, cargo_weight,
