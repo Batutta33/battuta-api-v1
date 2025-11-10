@@ -163,7 +163,7 @@ final class ProjectService
             foreach ($kits as $currentKit) {
                 $kitCreated = ProjectKit::register(
                     $currentKit['id'],
-                    Id::fromOptional($currentKit['idKit'] ?? null),
+                    Id::fromOptional($currentKit['idParent'] ?? null),
                     Name::fromString($currentKit['name']),
                     Quantity::fromNumber($currentKit['quantity'], 'Quantity'),
                     $this->loadListCostExtra($currentKit['extraCosts']),
@@ -180,7 +180,7 @@ final class ProjectService
                     foreach ($currentKit['handlings'] as $currentHandling) {
                         $handlingCreated = ProjectHandling::register(
                             $currentHandling['id'],
-                            Id::fromOptional($currentHandling['idKit'] ?? null),
+                            Id::fromOptional($currentHandling['idParent'] ?? null),
                             Description::fromString($currentHandling['description']),
                             Quantity::fromNumber($currentHandling['quantity'], 'Quantity de Handling'),
                             Amount::fromOptional($currentHandling['costLabour'], 'Cost Labour de Handling'),
@@ -200,7 +200,7 @@ final class ProjectService
                     foreach ($currentKit['logistics'] as $currentLogistic) {
                         $logisticCreated = ProjectLogistics::register(
                             $currentLogistic['id'],
-                            Id::fromOptional($currentLogistic['idKit'] ?? null),
+                            Id::fromOptional($currentLogistic['idParent'] ?? null),
                             Description::fromString($currentLogistic['description']),
                             $this->loadListFreight($currentLogistic['freights']),
                             Amount::fromSelling($currentLogistic['sellingFreight'], 'Selling de Freight'),
@@ -219,7 +219,7 @@ final class ProjectService
                     foreach ($currentKit['bvsOvers'] as $currentBvOver) {
                         $bvOverCreated = ProjectBvover::register(
                             $currentBvOver['id'],
-                            Id::fromOptional($currentBvOver['idKit'] ?? null),
+                            Id::fromOptional($currentBvOver['idParent'] ?? null),
                             Name::fromString($currentBvOver['productName']),
                             $currentBvOver['productDetails'],
                             Quantity::fromNumber($currentBvOver['quantity'], 'Quantity de BV & Over'),
@@ -242,7 +242,7 @@ final class ProjectService
                     foreach ($currentKit['resales'] as $currentResale) {
                         $resaleCreated = ProjectResale::register(
                             $currentResale['id'],
-                            Id::fromOptional($currentResale['idKit'] ?? null),
+                            Id::fromOptional($currentResale['idParent'] ?? null),
                             Quantity::fromNumber($currentResale['quantity'], 'Quantity de Resale'),
                             Quantity::fromNumber($currentResale['quantityExtra'], 'Quantity Extra de Resale'),
                             Amount::fromOptional($currentResale['costPurchase'], 'Cost Purchase de Resale'),
@@ -270,7 +270,7 @@ final class ProjectService
             foreach ($handlings as $currentHandling) {
                 $handlingCreated = ProjectHandling::register(
                     $currentHandling['id'],
-                    Id::fromOptional($currentHandling['idKit'] ?? null),
+                    Id::fromOptional($currentHandling['idParent'] ?? null),
                     Description::fromString($currentHandling['description']),
                     Quantity::fromNumber($currentHandling['quantity'], 'Quantity de Handling'),
                     Amount::fromOptional($currentHandling['costLabour'], 'Cost Labour de Handling'),
@@ -291,7 +291,7 @@ final class ProjectService
             foreach ($logistics as $currentLogistic) {
                 $logisticCreated = ProjectLogistics::register(
                     $currentLogistic['id'],
-                    Id::fromOptional($currentLogistic['idKit'] ?? null),
+                    Id::fromOptional($currentLogistic['idParent'] ?? null),
                     Description::fromString($currentLogistic['description']),
                     $this->loadListFreight($currentLogistic['freights']),
                     Amount::fromSelling($currentLogistic['sellingFreight'], 'Selling de Freight'),
@@ -311,7 +311,7 @@ final class ProjectService
             foreach ($bvsOvers as $currentBvOver) {
                 $bvOverCreated = ProjectBvover::register(
                     $currentBvOver['id'],
-                    Id::fromOptional($currentBvOver['idKit'] ?? null),
+                    Id::fromOptional($currentBvOver['idParent'] ?? null),
                     Name::fromString($currentBvOver['productName']),
                     $currentBvOver['productDetails'],
                     Quantity::fromNumber($currentBvOver['quantity'], 'Quantity de BV & Over'),
@@ -335,7 +335,7 @@ final class ProjectService
             foreach ($resales as $currentResale) {
                 $resaleCreated = ProjectResale::register(
                     $currentResale['id'],
-                    Id::fromOptional($currentResale['idKit'] ?? null),
+                    Id::fromOptional($currentResale['idParent'] ?? null),
                     Quantity::fromNumber($currentResale['quantity'], 'Quantity de Resale'),
                     Quantity::fromNumber($currentResale['quantityExtra'], 'Quantity Extra de Resale'),
                     Amount::fromOptional($currentResale['costPurchase'], 'Cost Purchase de Resale'),
