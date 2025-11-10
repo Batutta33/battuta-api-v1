@@ -443,8 +443,8 @@ final class ProjectKit
         // Derivados obrigatórios para persistência
         $this->sellingTotal = Amount::fromSelling($this->sellingUnitary->value() * $this->quantity->value(), 'Selling Total de KIT');
 
-        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value(), 'Result Unitary de KIT');
-        $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value(), 'Result Total de KIT');
+        // $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value(), 'Result Unitary de KIT');
+        // $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value(), 'Result Total de KIT');
 
         $this->calculateMargin();
         $this->touch();
