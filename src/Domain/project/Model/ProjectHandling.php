@@ -125,7 +125,6 @@ final class ProjectHandling
      * @param Description $description
      * @param Quantity $quantity
      * @param Amount $costLabour
-     * @param Amount $costUnitary
      * @param array $extraCosts
      * @param Amount $sellingUnitary
      * @return self
@@ -136,7 +135,6 @@ final class ProjectHandling
         Description $description,
         Quantity    $quantity,
         Amount      $costLabour,
-        Amount      $costUnitary,
         array       $extraCosts,
         Amount      $sellingUnitary,
     ): self
@@ -150,7 +148,7 @@ final class ProjectHandling
             $description,
             $quantity,
             $costLabour,
-            $costUnitary,
+            Amount::fromOptional(null),
             $extraCosts,
             Amount::fromOptional(null),
             $sellingUnitary,
@@ -428,13 +426,13 @@ final class ProjectHandling
      */
     private function calculate(): void
     {
-        $this->costUnitary = Amount::fromCost($this->costLabour->value() + $this->extraCostTotalUnit()->value());
-        $this->costTotal = Amount::fromCost(($this->costUnitary->value() * $this->quantity->value()) + $this->extraCostTotalGlobal()->value());
+        $this->costUnitary = Amount::fromCost($this->costLabour->value() + $this->extraCostTotalUnit()->value(), 'Cost Unitary de Handling');
+        $this->costTotal = Amount::fromCost(($this->costUnitary->value() * $this->quantity->value()) + $this->extraCostTotalGlobal()->value(), 'Cost Total de Handling');
 
-        $this->sellingTotal = Amount::fromSelling($this->sellingUnitary->value() * $this->quantity->value());
+        $this->sellingTotal = Amount::fromSelling($this->sellingUnitary->value() * $this->quantity->value(), 'Selling Total de Handling');
 
-        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value());
-        $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value());
+        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value(), 'Result Unitary de Handling');
+        $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value(), 'Result Total de Handling');
 
         // Recalcula automaticamente a margem de contribuição
         $this->calculateMargin();
@@ -452,7 +450,7 @@ final class ProjectHandling
     private function calculateMargin(): void
     {
         if ($this->costTotal->value() > 0 && $this->resultUnitary->value() > 0) {
-            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
+            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100, 'Result Cm de Handling');
         } else {
             $this->resultCm = Amount::fromoptional(null);
         }

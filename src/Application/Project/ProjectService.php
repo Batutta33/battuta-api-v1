@@ -163,15 +163,101 @@ final class ProjectService
             foreach ($kits as $currentKit) {
                 $kitCreated = ProjectKit::register(
                     $currentKit['id'],
-                    Id::fromString($currentKit['idKit'] ?? $idProject),
+                    Id::fromOptional($currentKit['idKit'] ?? null),
                     Name::fromString($currentKit['name']),
-                    Quantity::fromNumber($currentKit['quantity']),
+                    Quantity::fromNumber($currentKit['quantity'], 'Quantity'),
                     $this->loadListCostExtra($currentKit['extraCosts']),
-                    Amount::fromSelling($currentKit['sellingUnitary'])
+                    Amount::fromSelling($currentKit['sellingUnitary'], 'Selling Unitary de KIT')
                 );
 
                 if (!empty(trim($currentKit['status'] ?? ''))) {
                     $kitCreated->changeStatus(Status::fromString($currentKit['status']));
+                }
+
+                // Componentes internos do KIT
+                if (!empty($currentKit['handlings'])) {
+                    $kitHandlings = [];
+                    foreach ($currentKit['handlings'] as $currentHandling) {
+                        $handlingCreated = ProjectHandling::register(
+                            $currentHandling['id'],
+                            Id::fromOptional($currentHandling['idKit'] ?? null),
+                            Description::fromString($currentHandling['description']),
+                            Quantity::fromNumber($currentHandling['quantity'], 'Quantity de Handling'),
+                            Amount::fromOptional($currentHandling['costLabour'], 'Cost Labour de Handling'),
+                            $this->loadListCostExtra($currentHandling['extraCosts']),
+                            Amount::fromSelling($currentHandling['sellingUnitary'], 'Selling Unitary de Handling')
+                        );
+                        if (!empty(trim($currentHandling['status'] ?? ''))) {
+                            $handlingCreated->changeStatus(Status::fromString($currentHandling['status']));
+                        }
+                        $kitHandlings[] = $handlingCreated;
+                    }
+                    $kitCreated->setHandlings($kitHandlings);
+                }
+
+                if (!empty($currentKit['logistics'])) {
+                    $kitLogistics = [];
+                    foreach ($currentKit['logistics'] as $currentLogistic) {
+                        $logisticCreated = ProjectLogistics::register(
+                            $currentLogistic['id'],
+                            Id::fromOptional($currentLogistic['idKit'] ?? null),
+                            Description::fromString($currentLogistic['description']),
+                            $this->loadListFreight($currentLogistic['freights']),
+                            Amount::fromSelling($currentLogistic['sellingFreight'], 'Selling de Freight'),
+                            Amount::fromPercentage($currentLogistic['markupPercent'], 'Markup Percentage de Freight')
+                        );
+                        if (!empty(trim($currentLogistic['status'] ?? ''))) {
+                            $logisticCreated->changeStatus(Status::fromString($currentLogistic['status']));
+                        }
+                        $kitLogistics[] = $logisticCreated;
+                    }
+                    $kitCreated->setLogistics($kitLogistics);
+                }
+
+                if (!empty($currentKit['bvsOvers'])) {
+                    $kitBvovers = [];
+                    foreach ($currentKit['bvsOvers'] as $currentBvOver) {
+                        $bvOverCreated = ProjectBvover::register(
+                            $currentBvOver['id'],
+                            Id::fromOptional($currentBvOver['idKit'] ?? null),
+                            Name::fromString($currentBvOver['productName']),
+                            $currentBvOver['productDetails'],
+                            Quantity::fromNumber($currentBvOver['quantity'], 'Quantity de BV & Over'),
+                            Amount::fromSelling($currentBvOver['costUnitary'], 'Cust Unitary de BV & Over'),
+                            Amount::fromSelling($currentBvOver['costBvPercent'], 'Cust BV Percentage de BV & Over'),
+                            Amount::fromOptional($currentBvOver['sellingOver'], 'Selling Over de BV & Over'),
+                            Amount::fromSelling($currentBvOver['sellingUnitary'], 'Selling Unitary de BV & Over'),
+                            Amount::fromOptional($currentBvOver['sellingRetentionPercent'], 'Selling Retention Percentage de BV & Over')
+                        );
+                        if (!empty(trim($currentBvOver['status'] ?? ''))) {
+                            $bvOverCreated->changeStatus(Status::fromString($currentBvOver['status']));
+                        }
+                        $kitBvovers[] = $bvOverCreated;
+                    }
+                    $kitCreated->setBvsOvers($kitBvovers);
+                }
+
+                if (!empty($currentKit['resales'])) {
+                    $kitResales = [];
+                    foreach ($currentKit['resales'] as $currentResale) {
+                        $resaleCreated = ProjectResale::register(
+                            $currentResale['id'],
+                            Id::fromOptional($currentResale['idKit'] ?? null),
+                            Quantity::fromNumber($currentResale['quantity'], 'Quantity de Resale'),
+                            Quantity::fromNumber($currentResale['quantityExtra'], 'Quantity Extra de Resale'),
+                            Amount::fromOptional($currentResale['costPurchase'], 'Cost Purchase de Resale'),
+                            Amount::fromPercentage($currentResale['costTaxes'], 'Cost Taxes de Resale'),
+                            $this->loadListFreight($currentResale['freights']) ?? [],
+                            $this->loadListCostExtra($currentResale['extraCosts']) ?? [],
+                            Amount::fromSelling($currentResale['sellingUnitary'], 'Selling Unitary de Resale'),
+                            Amount::fromPercentage($currentResale['sellingTaxes'], 'Selling Taxes de Resale'),
+                        );
+                        if (!empty(trim($currentResale['status'] ?? ''))) {
+                            $resaleCreated->changeStatus(Status::fromString($currentResale['status']));
+                        }
+                        $kitResales[] = $resaleCreated;
+                    }
+                    $kitCreated->setResales($kitResales);
                 }
                 $kitsCreated[] = $kitCreated;
             }
@@ -184,13 +270,12 @@ final class ProjectService
             foreach ($handlings as $currentHandling) {
                 $handlingCreated = ProjectHandling::register(
                     $currentHandling['id'],
-                    Id::fromString($currentHandling['idKit'] ?? $idProject),
+                    Id::fromOptional($currentHandling['idKit'] ?? null),
                     Description::fromString($currentHandling['description']),
-                    Quantity::fromNumber($currentHandling['quantity']),
-                    Amount::fromOptional($currentHandling['costLabour'], 'Custo de Mão de Obra'),
-                    Amount::fromOptional($currentHandling['costUnitary']),
+                    Quantity::fromNumber($currentHandling['quantity'], 'Quantity de Handling'),
+                    Amount::fromOptional($currentHandling['costLabour'], 'Cost Labour de Handling'),
                     $this->loadListCostExtra($currentHandling['extraCosts']),
-                    Amount::fromSelling($currentHandling['sellingUnitary'])
+                    Amount::fromSelling($currentHandling['sellingUnitary'], 'Selling Unitary de Handling')
                 );
                 if (!empty(trim($currentHandling['status'] ?? ''))) {
                     $handlingCreated->changeStatus(Status::fromString($currentHandling['status']));
@@ -206,11 +291,11 @@ final class ProjectService
             foreach ($logistics as $currentLogistic) {
                 $logisticCreated = ProjectLogistics::register(
                     $currentLogistic['id'],
-                    Id::fromString($currentLogistic['idKit'] ?? $idProject),
+                    Id::fromOptional($currentLogistic['idKit'] ?? null),
                     Description::fromString($currentLogistic['description']),
                     $this->loadListFreight($currentLogistic['freights']),
-                    Amount::fromSelling($currentLogistic['sellingFreight']),
-                    Amount::fromPercentage($currentLogistic['markupPercent'])
+                    Amount::fromSelling($currentLogistic['sellingFreight'], 'Selling de Freight'),
+                    Amount::fromPercentage($currentLogistic['markupPercent'], 'Markup Percentage de Freight')
                 );
                 if (!empty(trim($currentLogistic['status'] ?? ''))) {
                     $logisticCreated->changeStatus(Status::fromString($currentLogistic['status']));
@@ -226,15 +311,15 @@ final class ProjectService
             foreach ($bvsOvers as $currentBvOver) {
                 $bvOverCreated = ProjectBvover::register(
                     $currentBvOver['id'],
-                    Id::fromString($currentBvOver['idKit'] ?? $idProject),
+                    Id::fromOptional($currentBvOver['idKit'] ?? null),
                     Name::fromString($currentBvOver['productName']),
                     $currentBvOver['productDetails'],
-                    Quantity::fromNumber($currentBvOver['quantity']),
-                    Amount::fromSelling($currentBvOver['costUnitary']),
-                    Amount::fromSelling($currentBvOver['costBvPercent']),
-                    Amount::fromOptional($currentBvOver['sellingOver']),
-                    Amount::fromSelling($currentBvOver['sellingUnitary']),
-                    Amount::fromOptional($currentBvOver['sellingRetentionPercent'])
+                    Quantity::fromNumber($currentBvOver['quantity'], 'Quantity de BV & Over'),
+                    Amount::fromSelling($currentBvOver['costUnitary'], 'Cust Unitary de BV & Over'),
+                    Amount::fromSelling($currentBvOver['costBvPercent'], 'Cust BV Percentage de BV & Over'),
+                    Amount::fromOptional($currentBvOver['sellingOver'], 'Selling Over de BV & Over'),
+                    Amount::fromSelling($currentBvOver['sellingUnitary'], 'Selling Unitary de BV & Over'),
+                    Amount::fromOptional($currentBvOver['sellingRetentionPercent'], 'Selling Retention Percentage de BV & Over')
                 );
                 if (!empty(trim($currentBvOver['status'] ?? ''))) {
                     $bvOverCreated->changeStatus(Status::fromString($currentBvOver['status']));
@@ -250,16 +335,15 @@ final class ProjectService
             foreach ($resales as $currentResale) {
                 $resaleCreated = ProjectResale::register(
                     $currentResale['id'],
-                    Id::fromString($currentResale['idKit'] ?? $idProject),
-                    Quantity::fromNumber($currentResale['quantity']),
-                    Quantity::fromNumber($currentResale['quantityExtra']),
-                    Amount::fromOptional($currentResale['costSelling']),
-                    Amount::fromOptional($currentResale['costUnitary']),
-                    Amount::fromPercentage($currentResale['costTaxes']),
+                    Id::fromOptional($currentResale['idKit'] ?? null),
+                    Quantity::fromNumber($currentResale['quantity'], 'Quantity de Resale'),
+                    Quantity::fromNumber($currentResale['quantityExtra'], 'Quantity Extra de Resale'),
+                    Amount::fromOptional($currentResale['costPurchase'], 'Cost Purchase de Resale'),
+                    Amount::fromPercentage($currentResale['costTaxes'], 'Cost Taxes de Resale'),
                     $this->loadListFreight($currentResale['freights']) ?? [],
                     $this->loadListCostExtra($currentResale['extraCosts']) ?? [],
-                    Amount::fromSelling($currentResale['sellingUnitary']),
-                    Amount::fromPercentage($currentResale['sellingTaxes'])
+                    Amount::fromSelling($currentResale['sellingUnitary'], 'Selling Unitary de Resale'),
+                    Amount::fromPercentage($currentResale['sellingTaxes'], 'Selling Taxes de Resale'),
                 );
                 if (!empty(trim($currentResale['status'] ?? ''))) {
                     $resaleCreated->changeStatus(Status::fromString($currentResale['status']));
@@ -294,7 +378,7 @@ final class ProjectService
                 $freight['cargoWidth'] ?? null,
                 $freight['cargoDepth'] ?? null,
                 $freight['cargoWeight'] ?? null,
-                Amount::fromCost($freight['costFreight'], 'Custo'),
+                Amount::fromCost($freight['costFreight'], 'Cost de Freight'),
                 \Battuta\Api\Domain\Project\VO\FreightCategory::fromString($freight['category'] ?? 'ENTRADA')
             );
         }
@@ -317,7 +401,7 @@ final class ProjectService
                 $currentCostExtra['costType'] ?? 'UNIT',
                 $currentCostExtra['type'],
                 Name::fromString($currentCostExtra['name']),
-                Amount::fromCost($currentCostExtra['cost']),
+                Amount::fromCost($currentCostExtra['cost'], 'Cost de Extra Cost'),
             );
         }
 

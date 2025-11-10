@@ -69,7 +69,7 @@ final class CreateProjectEndpoint
         // Buscar projeto completo com coleções hidratadas
          $projectWithCollections = $this->projectService->findProject($idProject);
 
-        $this->audit->info('Projeto criado com sucesso', 'Novo projeto registrado no sistema', null, null, __FILE__, __LINE__, ['phase' => 'post-creation', 'status' => 'success', 'project_uuid' => $idProject->id, 'endpoint' => self::class]);
+        $this->audit->info('Projeto criado com sucesso', 'Novo projeto registrado no sistema', null, null, __FILE__, __LINE__, ['phase' => 'post-creation', 'status' => 'success', 'project_id' => $idProject, 'endpoint' => self::class]);
 
         // Resposta com dados completos do projeto criado (incluindo coleções)
         ApiResponse::json(201, [

@@ -40,6 +40,16 @@ final class ProjectKit
     private string $registeredAt;
     /** @var string Data/hora da última atualização */
     private string $updatedAt;
+    /** @var ProjectKit[] Subkits do KIT (futuro) */
+    private array $kits = [];
+    /** @var ProjectHandling[] Manuseios associados ao KIT */
+    private array $handlings = [];
+    /** @var ProjectLogistics[] Logísticas associadas ao KIT */
+    private array $logistics = [];
+    /** @var ProjectBvover[] BV & Overs associados ao KIT */
+    private array $bvsOvers = [];
+    /** @var ProjectResale[] Revendas associadas ao KIT */
+    private array $resales = [];
 
     /** Construtor */
     private function __construct(
@@ -75,6 +85,12 @@ final class ProjectKit
         $this->status = $status;
         $this->registeredAt = $registeredAt;
         $this->updatedAt = $updatedAt;
+        // inicializa coleções internas vazias
+        $this->kits = [];
+        $this->handlings = [];
+        $this->logistics = [];
+        $this->bvsOvers = [];
+        $this->resales = [];
     }
 
     /**
@@ -271,6 +287,32 @@ final class ProjectKit
         return $this->updatedAt;
     }
 
+    /** Coleções internas do KIT */
+    public function kits(): array
+    {
+        return $this->kits;
+    }
+
+    public function handlings(): array
+    {
+        return $this->handlings;
+    }
+
+    public function logistics(): array
+    {
+        return $this->logistics;
+    }
+
+    public function bvsOvers(): array
+    {
+        return $this->bvsOvers;
+    }
+
+    public function resales(): array
+    {
+        return $this->resales;
+    }
+
     /**
      * Atualiza o nome do kit.
      *
@@ -356,6 +398,39 @@ final class ProjectKit
     }
 
     /**
+     * Seta coleções internas do KIT
+     */
+    public function setKits(array $kits): void
+    {
+        $this->kits = $kits;
+        $this->touch();
+    }
+
+    public function setHandlings(array $handlings): void
+    {
+        $this->handlings = $handlings;
+        $this->touch();
+    }
+
+    public function setLogistics(array $logistics): void
+    {
+        $this->logistics = $logistics;
+        $this->touch();
+    }
+
+    public function setBvsOvers(array $bvsOvers): void
+    {
+        $this->bvsOvers = $bvsOvers;
+        $this->touch();
+    }
+
+    public function setResales(array $resales): void
+    {
+        $this->resales = $resales;
+        $this->touch();
+    }
+
+    /**
      * Recalcula os valores derivados (totais e resultados).
      *
      * Inclui cálculo automático de costTotal, resultUnitary e resultTotal.
@@ -364,12 +439,12 @@ final class ProjectKit
     private function calculate(): void
     {
         $this->costUnitary = $this->extraCostTotalUnit();
-        $this->costTotal = Amount::fromOptional(($this->costUnitary->value() * $this->quantity->value()) + $this->extraCostTotalGlobal()->value());
+        $this->costTotal = Amount::fromOptional(($this->costUnitary->value() * $this->quantity->value()) + $this->extraCostTotalGlobal()->value(), 'Cost Total de KIT');
+        // Derivados obrigatórios para persistência
+        $this->sellingTotal = Amount::fromSelling($this->sellingUnitary->value() * $this->quantity->value(), 'Selling Total de KIT');
 
-        $this->sellingTotal = Amount::fromSelling($this->sellingUnitary->value() * $this->quantity->value());
-
-        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value());
-        $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value());
+        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value(), 'Result Unitary de KIT');
+        $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value(), 'Result Total de KIT');
 
         $this->calculateMargin();
         $this->touch();
@@ -385,9 +460,9 @@ final class ProjectKit
     private function calculateMargin(): void
     {
         if ($this->costTotal->value() > 0 && $this->resultUnitary->value() > 0) {
-            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
+            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100, 'Result CM de KIT');
         } else {
-            $this->resultCm = Amount::fromoptional(null);
+            $this->resultCm = Amount::fromOptional(null);
         }
     }
 
@@ -415,7 +490,13 @@ final class ProjectKit
             'resultCm' => $this->resultCm()->value(),
             'status' => $this->status()->value(),
             'registeredAt' => $this->registeredAt,
-            'updatedAt' => $this->updatedAt
+            'updatedAt' => $this->updatedAt,
+            // coleções internas
+            'kits' => !empty($this->kits) ? array_map(fn(ProjectKit $kit) => $kit->toArray(), $this->kits) : [],
+            'handlings' => !empty($this->handlings) ? array_map(fn(ProjectHandling $handling) => $handling->toArray(), $this->handlings) : [],
+            'logistics' => !empty($this->logistics) ? array_map(fn(ProjectLogistics $logistics) => $logistics->toArray(), $this->logistics) : [],
+            'bvsOvers' => !empty($this->bvsOvers) ? array_map(fn(ProjectBvover $bvover) => $bvover->toArray(), $this->bvsOvers) : [],
+            'resales' => !empty($this->resales) ? array_map(fn(ProjectResale $resale) => $resale->toArray(), $this->resales) : [],
         ];
     }
 }

@@ -325,7 +325,7 @@ final class Project
             'registeredAt' => $this->registeredAt,
             'updatedAt' => $this->updatedAt,
             'kits' => !empty($this->kits) ? array_map(fn(ProjectKit $kit) => $kit->toArray(), $this->kits) : [],
-            'handligs' => !empty($this->handlings) ? array_map(fn(ProjectHandling $handling) => $handling->toArray(), $this->handlings) : [],
+            'handlings' => !empty($this->handlings) ? array_map(fn(ProjectHandling $handling) => $handling->toArray(), $this->handlings) : [],
             'logistics' => !empty($this->logistics) ? array_map(fn(ProjectLogistics $logistic) => $logistic->toArray(), $this->logistics) : [],
             'bvsOvers' => !empty($this->bvsOvers) ? array_map(fn(ProjectBvover $bvsOver) => $bvsOver->toArray(), $this->bvsOvers) : [],
             'resales' => !empty($this->resales) ? array_map(fn(ProjectResale $resale) => $resale->toArray(), $this->resales) : [],

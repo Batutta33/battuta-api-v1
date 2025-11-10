@@ -14,18 +14,33 @@ final class ListProjectsEndpoint
 {
     public function __construct(
         private ProjectService $projectService,
-        private AuditService $audit
-    ) {}
+        private AuditService   $audit
+    )
+    {
+    }
 
     public function handle(array $claims = [], array $params = []): void
     {
         $this->audit->info('Listagem de projetos', 'Iniciando listagem de projetos', null, null, __FILE__, __LINE__, ['phase' => 'start', 'endpoint' => self::class]);
 
         // Construir filtros a partir dos parâmetros
-        $filter = $this->buildFilter($params);
+        $filters = null;
+        $filterEncode = $params['filters'] ?? null;
+        if (!empty($filterEncode)) {
+            $decoded = urldecode($filterEncode);
+            $json = json_decode($decoded, true);
+            // Se vier um JSON válido em "filters", usa ele
+            if (is_array($json)) {
+                $filters = $this->buildFilter($json);
+            }
+        }
+        // Fallback: aceitar parâmetros diretos na query (sem wrapper "filters")
+        if ($filters === null && !empty($params)) {
+            $filters = $this->buildFilter($params);
+        }
 
         // Obter projetos
-        $projects = $this->projectService->listProjects($filter);
+        $projects = $this->projectService->listProjects($filters);
 
         $this->audit->info('Projetos listados com sucesso', 'Lista de projetos obtida', null, null, __FILE__, __LINE__, ['phase' => 'success', 'count' => count($projects), 'endpoint' => self::class]);
 
@@ -60,7 +75,7 @@ final class ListProjectsEndpoint
             name: $params['name'] ?? null,
             description: $params['description'] ?? null,
             status: $params['status'] ?? null,
-            statusIn: isset($params['statusIn']) ? explode(',', $params['statusIn']) : null,
+            statusIn: isset($params['statusIn']) ? (is_array($params['statusIn']) ? $params['statusIn'] : explode(',', $params['statusIn'])) : null,
             registeredFrom: $params['registeredFrom'] ?? null,
             registeredTo: $params['registeredTo'] ?? null,
             updatedFrom: $params['updatedFrom'] ?? null,
@@ -70,9 +85,15 @@ final class ListProjectsEndpoint
             limit: isset($params['limit']) ? (int)$params['limit'] : null,
             offset: isset($params['offset']) ? (int)$params['offset'] : null,
             activeOnly: isset($params['activeOnly']) ? filter_var($params['activeOnly'], FILTER_VALIDATE_BOOLEAN) : null,
-            idsIn: isset($params['idsIn']) ? array_map('intval', explode(',', $params['idsIn'])) : null,
-            uuidsIn: isset($params['uuidsIn']) ? explode(',', $params['uuidsIn']) : null,
-            customerIdsIn: isset($params['customerIdsIn']) ? array_map('intval', explode(',', $params['customerIdsIn'])) : null
+            idsIn: isset($params['idsIn'])
+                ? (is_array($params['idsIn']) ? array_map('intval', $params['idsIn']) : array_map('intval', explode(',', $params['idsIn'])))
+                : null,
+            uuidsIn: isset($params['uuidsIn'])
+                ? (is_array($params['uuidsIn']) ? $params['uuidsIn'] : explode(',', $params['uuidsIn']))
+                : null,
+            customerIdsIn: isset($params['customerIdsIn'])
+                ? (is_array($params['customerIdsIn']) ? array_map('intval', $params['customerIdsIn']) : array_map('intval', explode(',', $params['customerIdsIn'])))
+                : null
         );
     }
 }

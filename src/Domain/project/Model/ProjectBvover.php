@@ -88,7 +88,7 @@ final class ProjectBvover
      * @return self
      */
     public static function register(
-        ?int      $id,
+        ?int     $id,
         Id       $idParent,
         Name     $productName,
         ?string  $productDetails,
@@ -381,20 +381,39 @@ final class ProjectBvover
 
     private function calculate(): void
     {
-        $this->costTotal = Amount::fromCost($this->costUnitary->value() * $this->quantity->value());
+        // === CUSTO ===
+        $costUnitary = $this->costUnitary->value();
+        $quantity = $this->quantity->value();
+        $bv = $this->costBvPercent->value(); // exemplo: 0.1 para 10%
 
-        $this->sellingTotal = Amount::fromSelling($this->sellingUnitary->value() * $this->quantity->value());
+        $receiveTotalBv = ($costUnitary * $bv) * $quantity;
+        $this->costTotal = Amount::fromCost($costUnitary * $quantity, 'Cost Total de BV & Over');
 
-        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value());
-        $this->resultTotal = Amount::fromSelling($this->sellingTotal->value() - $this->costTotal->value());
+        // === VENDA ===
+        $over = $this->sellingOver->value();
+        $retentionTax = $this->sellingRetentionPercent->value(); // exemplo: 0.1 para 10%
+
+        $sellingUnitary = $costUnitary + $over;
+        $sellingTotal = $sellingUnitary * $quantity;
+        $receiveTotalOver = ($over * (1 - $retentionTax)) * $quantity;
+
+        $this->sellingTotal = Amount::fromSelling($sellingTotal, 'Selling Total de BV & Over');
+
+        // === RESULTADO OPERACIONAL ===
+        $resultUnitary = ($receiveTotalBv + $receiveTotalOver) / $quantity;
+        $resultTotal = $receiveTotalBv + $receiveTotalOver;
+
+        $this->resultUnitary = Amount::fromSelling($resultUnitary, 'Result Unitary de BV & Over');
+        $this->resultTotal = Amount::fromSelling($resultTotal, 'Result Total de BV & Over');
 
         $this->calculateMargin();
     }
 
+
     private function calculateMargin(): void
     {
-        if ($this->costTotal->value() > 0 && $this->resultUnitary->value() > 0) {
-            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
+        if ($this->costTotal->value() > 0 && $this->resultTotal->value() > 0) {
+            $this->resultCm = Amount::fromSelling($this->resultTotal->value() / $this->costTotal->value(), 'Result Cm de BV & Over');
         } else {
             $this->resultCm = Amount::fromoptional(null);
         }

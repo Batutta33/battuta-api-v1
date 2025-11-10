@@ -222,6 +222,24 @@ final class ProjectCostExtra
     }
 
     /**
+     * Valida o campo "type" para garantir consistência.
+     *
+     * @param string|null $type
+     * @return void
+     */
+    private static function validateType(?string $type): void
+    {
+        if ($type === null) {
+            throw new \InvalidArgumentException('Tipo de custo extra não pode ser nulo.');
+        }
+
+        $trimmed = trim($type);
+        if ($trimmed === '') {
+            throw new \InvalidArgumentException('Tipo de custo extra não pode ser vazio.');
+        }
+    }
+
+    /**
      * @return array
      */
     public function toArray(): array

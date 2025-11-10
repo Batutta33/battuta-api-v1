@@ -44,12 +44,12 @@ final class ProjectResale
     /** @var Quantity Quantidade extra de itens */
     private Quantity $quantityExtra;
     /** @var Amount */
-    private Amount $costSelling;
+    private Amount $costPurchase;
     /** @var Amount Custo unitário (valor de aquisição) */
     private Amount $costUnitary;
     /** @var ProjectFreight[] Fretes de revenda */
     private array $freights;
-    /** @var float|null Impostos sobre custo */
+    /** @var Amount Impostos sobre custo */
     private Amount $costTaxes;
     /** @var ProjectCostExtra[] Custos extras adicionais */
     private array $extraCosts;
@@ -75,11 +75,11 @@ final class ProjectResale
     private string $updatedAt;
 
     private function __construct(
-        ?int      $id,
+        ?int     $id,
         Id       $idParent,
         Quantity $quantity,
         Quantity $quantityExtra,
-        Amount   $costSelling,
+        Amount   $costPurchase,
         Amount   $costUnitary,
         Amount   $costTaxes,
         array    $freights,
@@ -100,7 +100,7 @@ final class ProjectResale
         $this->idParent = $idParent;
         $this->quantity = $quantity;
         $this->quantityExtra = $quantityExtra;
-        $this->costSelling = $costSelling;
+        $this->costPurchase = $costPurchase;
         $this->costUnitary = $costUnitary;
         $this->costTaxes = $costTaxes;
         $this->freights = $freights;
@@ -124,8 +124,7 @@ final class ProjectResale
      * @param Id $idParent
      * @param Quantity $quantity
      * @param Quantity $quantityExtra
-     * @param Amount $costSelling
-     * @param Amount $costUnitary
+     * @param Amount $costPurchase
      * @param Amount $costTaxes
      * @param array $freights
      * @param array $extraCosts
@@ -134,12 +133,11 @@ final class ProjectResale
      * @return self
      */
     public static function register(
-        ?int      $id,
+        ?int     $id,
         Id       $idParent,
         Quantity $quantity,
         Quantity $quantityExtra,
-        Amount   $costSelling,
-        Amount   $costUnitary,
+        Amount   $costPurchase,
         Amount   $costTaxes,
         array    $freights,
         array    $extraCosts,
@@ -155,8 +153,8 @@ final class ProjectResale
             $idParent,
             $quantity,
             $quantityExtra,
-            $costSelling,
-            $costUnitary,
+            $costPurchase,
+            Amount::fromOptional(null),
             $costTaxes,
             $freights,
             $extraCosts,
@@ -187,7 +185,7 @@ final class ProjectResale
      * @param Id $idParent
      * @param Quantity $quantity
      * @param Quantity $quantityExtra
-     * @param Amount $costSelling
+     * @param Amount $purchaseCost
      * @param Amount $costUnitary
      * @param Amount $costTaxes
      * @param array $freights
@@ -209,7 +207,7 @@ final class ProjectResale
         Id       $idParent,
         Quantity $quantity,
         Quantity $quantityExtra,
-        Amount   $costSelling,
+        Amount   $purchaseCost,
         Amount   $costUnitary,
         Amount   $costTaxes,
         array    $freights,
@@ -231,7 +229,7 @@ final class ProjectResale
             $idParent,
             $quantity,
             $quantityExtra,
-            $costSelling,
+            $purchaseCost,
             $costUnitary,
             $costTaxes,
             $freights,
@@ -269,9 +267,9 @@ final class ProjectResale
         return $this->quantityExtra;
     }
 
-    public function costSelling(): Amount
+    public function costPurchase(): Amount
     {
-        return $this->costSelling;
+        return $this->costPurchase;
     }
 
     public function costUnitary(): Amount
@@ -417,7 +415,7 @@ final class ProjectResale
      */
     public function changeCostSelling(Amount $costSelling): void
     {
-        $this->costSelling = $costSelling;
+        $this->costPurchase = $costSelling;
         $this->touch();
     }
 
@@ -465,13 +463,13 @@ final class ProjectResale
      */
     public function calculate(): void
     {
-        $this->costUnitary = Amount::fromCost($this->costSelling->value() + $this->extraCostTotalUnit()->value());
-        $this->costTotal = Amount::fromCost(($this->costUnitary->value() * $this->quantity->value()) + $this->extraCostTotalGlobal()->value() + $this->totalEntryFreight()->value());
+        $this->costUnitary = Amount::fromCost($this->costPurchase->value() + $this->extraCostTotalUnit()->value(), 'Cost Unitary de Resale');
+        $this->costTotal = Amount::fromCost(($this->costUnitary->value() * $this->quantity->value()) + $this->extraCostTotalGlobal()->value() + $this->totalEntryFreight()->value(), 'Cost Total de Resale');
 
-        $this->sellingTotal = Amount::fromSelling(($this->sellingUnitary->value() * $this->quantity->value()) + $this->totalExitFreight()->value());
+        $this->sellingTotal = Amount::fromSelling(($this->sellingUnitary->value() * $this->quantity->value()) + $this->totalExitFreight()->value(), 'Selling Total de Resale');
 
-        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value());
-        $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value());
+        $this->resultUnitary = Amount::fromSelling($this->sellingUnitary->value() - $this->costUnitary->value(), 'Result Unitary de Resale');
+        $this->resultTotal = Amount::fromSelling($this->resultUnitary->value() * $this->quantity->value(), 'Result Total de Resale');
 
         $this->calculateMargin();
         $this->touch();
@@ -488,7 +486,7 @@ final class ProjectResale
     private function calculateMargin(): void
     {
         if ($this->costTotal->value() > 0 && $this->resultUnitary->value() > 0) {
-            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100);
+            $this->resultCm = Amount::fromSelling(($this->resultUnitary->value() / $this->costTotal->value()) * 100, 'Result Cm de Resale');
         } else {
             $this->resultCm = Amount::fromoptional(null);
         }
@@ -512,6 +510,7 @@ final class ProjectResale
             'idParent' => $this->idParent->value(),
             'quantity' => $this->quantity->value(),
             'quantityExtra' => $this->quantityExtra->value(),
+            'costPurchase' => $this->costPurchase->value(),
             'costUnitary' => $this->costUnitary->value(),
             'costTaxes' => $this->costTaxes->value(),
             'freights' => !empty($this->freights) ? array_map(fn(ProjectFreight $freight) => $freight->toArray(), $this->freights) : [],
