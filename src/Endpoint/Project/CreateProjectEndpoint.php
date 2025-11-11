@@ -24,16 +24,21 @@ final class CreateProjectEndpoint
         // Campos obrigatórios para criação de projeto
         $request = JsonBodyParser::fromRequest();
         $name = $request['name'] ?? null;
+        $idCustomerRaw = $request['idCustomer'] ?? null;
 
         // Validação de campos obrigatórios
         if (!$name) {
             $this->audit->warning('Campo obrigatório ausente', 'Campo name é obrigatório', null, null, __FILE__, __LINE__, ['phase' => 'validation', 'endpoint' => self::class]);
             throw new MissingFieldException('Campo obrigatório ausente: name');
         }
+        if ($idCustomerRaw === null || trim((string)$idCustomerRaw) === '') {
+            $this->audit->warning('Campo obrigatório ausente', 'Campo idCustomer é obrigatório', null, null, __FILE__, __LINE__, ['phase' => 'validation', 'endpoint' => self::class]);
+            throw new MissingFieldException('Campo obrigatório ausente: idCustomer');
+        }
 
         // Campos opcionais
         $description = $request['description'] ?? null;
-        $idCustomer = isset($request['idCustomer']) ? (int)$request['idCustomer'] : null;
+        $idCustomer = (int)$idCustomerRaw;
         $status = $request['status'] ?? null;
 
         // Componentes opcionais

@@ -11,6 +11,7 @@ use Battuta\Api\Infra\Adapters\Clock\ClockAdapter;
 use Battuta\Api\Application\Role\RoleService;
 use Battuta\Api\Application\User\UserService;
 use Battuta\Api\Application\Project\ProjectService;
+use Battuta\Api\Application\Customer\CustomerService;
 
 use Battuta\Api\Application\Session\Contracts\SessionIdentifiersGeneratorPort;
 use Battuta\Api\Application\Session\Contracts\SessionTokensGeneratorPort;
@@ -19,6 +20,7 @@ use Battuta\Api\Infra\Uuid\Contracts\UuidGeneratorPort;
 use Battuta\Api\Infra\Uuid\UuidGeneratorAdapter;
 use Battuta\Api\Domain\User\Contracts\UserRepository;
 use Battuta\Api\Domain\Project\Contracts\ProjectRepository;
+use Battuta\Api\Domain\Customer\Contracts\CustomerRepository;
 use Battuta\Api\Infra\Adapters\Audit\PdoAuditPortAdapter;
 use Battuta\Api\Infra\Adapters\KeyValueStore\RedisKeyValueStoreAdapter;
 use Battuta\Api\Infra\Adapters\Session\KVSessionManagementAdapter;
@@ -27,6 +29,7 @@ use Battuta\Api\Infra\Adapters\Session\PdoSessionRegisterAdapter;
 use Battuta\Api\Infra\Adapters\Transaction\PdoTransactionManagerAdapter;
 use Battuta\Api\Infra\Adapters\UserRepository\PdoUserRepositoryAdapter;
 use Battuta\Api\Infra\Adapters\ProjectRepository\PdoProjectRepositoryAdapter;
+use Battuta\Api\Infra\Adapters\CustomerRepository\PdoCustomerRepositoryAdapter;
 use Battuta\Api\Domain\Role\Contracts\RoleRepository;
 use Battuta\Api\Infra\Adapters\RoleRepository\PdoRoleRepositoryAdapter;
 
@@ -93,6 +96,8 @@ return [
 
     ProjectRepository::class => create(PdoProjectRepositoryAdapter::class)
         ->constructor(get(\PDO::class)),
+    CustomerRepository::class => create(PdoCustomerRepositoryAdapter::class)
+        ->constructor(get(\PDO::class)),
 
 
     SessionRegisterPort::class => create(PdoSessionRegisterAdapter::class)
@@ -111,7 +116,9 @@ return [
     RoleService::class => create(RoleService::class)
         ->constructor(get(RoleRepository::class)),
     ProjectService::class => create(ProjectService::class)
-        ->constructor(get(ProjectRepository::class), get(ClockPort::class), get(UuidGeneratorPort::class)),
+        ->constructor(get(ProjectRepository::class), get(CustomerRepository::class), get(ClockPort::class), get(UuidGeneratorPort::class)),
+    CustomerService::class => create(CustomerService::class)
+        ->constructor(get(CustomerRepository::class), get(ClockPort::class), get(UuidGeneratorPort::class)),
     UserService::class => create(UserService::class)
         ->constructor(
             get(UserRepository::class),

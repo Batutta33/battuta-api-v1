@@ -38,7 +38,8 @@ final class EditProjectEndpoint
         $name = $request['name'] ?? null;
         $description = $request['description'] ?? null;
         $status = $request['status'] ?? null;
-        $idCustomer = isset($request['idCustomer']) ? (int)$request['idCustomer'] : null;
+        $idCustomerRaw = $request['idCustomer'] ?? null;
+        $idCustomer = ($idCustomerRaw !== null && trim((string)$idCustomerRaw) !== '') ? (int)$idCustomerRaw : null;
 
         // Extrair arrays de componentes opcionais do payload
         $kits = $request['kits'] ?? [];
@@ -59,9 +60,15 @@ final class EditProjectEndpoint
         ]);
 
         // Verificar se pelo menos um campo foi fornecido para edição
-        if (!$name && !$description && !$status && !$idCustomer && empty($kits) && empty($handlings) && empty($logistics) && empty($bvsOvers) && empty($resales) && empty($freights)) {
+        if (!$name && !$description && !$status && !$idCustomer && empty($kits) && empty($handlings) && empty($logistics) && empty($bvsOvers) && empty($resales)) {
             $this->audit->warning('Nenhum campo para edição', 'Pelo menos um campo deve ser fornecido para edição', null, null, __FILE__, __LINE__, ['phase' => 'validation', 'endpoint' => self::class]);
-            throw new MissingFieldException('Pelo menos um campo deve ser fornecido para edição: name, description, status, idCustomer ou componentes (kits, listHandling, listLogistics, bvovers, listResale, freights)');
+            throw new MissingFieldException('Pelo menos um campo deve ser fornecido para edição: name, description, status, idCustomer ou componentes (kits, handlings, logistics, bvsOvers, resales)');
+        }
+
+        // Se idCustomer vier explicitamente vazio, bloquear
+        if ($idCustomerRaw !== null && trim((string)$idCustomerRaw) === '') {
+            $this->audit->warning('idCustomer inválido', 'idCustomer não pode ser vazio ou nulo', null, null, __FILE__, __LINE__, ['phase' => 'validation', 'endpoint' => self::class]);
+            throw new MissingFieldException('idCustomer não pode ser vazio ou nulo');
         }
 
         // Editar projeto usando o ProjectService com componentes

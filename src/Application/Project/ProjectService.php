@@ -3,6 +3,7 @@
 namespace Battuta\Api\Application\Project;
 
 use Battuta\Api\Domain\Project\Contracts\ProjectRepository;
+use Battuta\Api\Domain\Customer\Contracts\CustomerRepository;
 use Battuta\Api\Domain\Project\Project;
 use Battuta\Api\Domain\Project\DTO\ProjectFilter;
 use Battuta\Api\Domain\Project\VO\Id;
@@ -34,6 +35,7 @@ final class ProjectService
 {
     public function __construct(
         private ProjectRepository $projectRepository,
+        private CustomerRepository $customerRepository,
         private ClockPort         $clock,
         private UuidGeneratorPort $uuidGenerator
     )
@@ -46,7 +48,7 @@ final class ProjectService
     public function createProject(
         string  $name,
         string  $description,
-        ?int    $idCustomer,
+        int     $idCustomer,
         ?string $status,
         ?array  $kits,
         ?array  $handlings,
@@ -55,6 +57,15 @@ final class ProjectService
         ?array  $resales,
     ): string
     {
+        // Validar existência do cliente
+        if ($idCustomer <= 0 || $this->customerRepository->findByIdentifier((string)$idCustomer) === null) {
+            throw new ApplicationException(
+                'Cliente não encontrado',
+                'O cliente especificado para o projeto não existe.',
+                'customer_not_found'
+            );
+        }
+
         $uuid = Uuid::fromString($this->uuidGenerator->v4());
         $nameVO = Name::fromString($name);
         $descriptionVO = Description::fromString($description);
@@ -116,6 +127,30 @@ final class ProjectService
         if ($name !== null) $project->changeName(Name::fromString($name));
         if ($description !== null) $project->changeDescription(Description::fromString($description));
         if ($status !== null) $project->changeStatus(Status::fromString($status));
+
+        // Regras de cliente obrigatório
+        if ($idCustomer !== null) {
+            if ($idCustomer <= 0 || $this->customerRepository->findByIdentifier((string)$idCustomer) === null) {
+                throw new ApplicationException(
+                    'Cliente não encontrado',
+                    'O cliente informado para o projeto não existe.',
+                    'customer_not_found'
+                );
+            }
+            // Atualiza vínculo do projeto com cliente
+            if (method_exists($project, 'changeCustomer')) {
+                $project->changeCustomer($idCustomer);
+            }
+        } else {
+            // Se o projeto ainda não tem cliente, impedir edição sem definir um
+            if ($project->idCustomer() === null) {
+                throw new ApplicationException(
+                    'Cliente obrigatório',
+                    'Este projeto não possui cliente vinculado. Informe idCustomer para prosseguir.',
+                    'customer_required'
+                );
+            }
+        }
 
         $this->saveComponentsToProject($project, $kits, $handlings, $logistics, $bvsOvers, $resales);
 
@@ -220,7 +255,7 @@ final class ProjectService
                         $bvOverCreated = ProjectBvover::register(
                             $currentBvOver['id'],
                             Id::fromOptional($currentBvOver['idParent'] ?? null),
-                            Name::fromString($currentBvOver['productName']),
+                            Name::fromString($this->requireString($currentBvOver, 'productName', 'BV & Over (KIT)')),
                             $currentBvOver['productDetails'],
                             Quantity::fromNumber($currentBvOver['quantity'], 'Quantity de BV & Over'),
                             Amount::fromSelling($currentBvOver['costUnitary'], 'Cust Unitary de BV & Over'),
@@ -312,7 +347,7 @@ final class ProjectService
                 $bvOverCreated = ProjectBvover::register(
                     $currentBvOver['id'],
                     Id::fromOptional($currentBvOver['idParent'] ?? null),
-                    Name::fromString($currentBvOver['productName']),
+                    Name::fromString($this->requireString($currentBvOver, 'productName', 'BV & Over')),
                     $currentBvOver['productDetails'],
                     Quantity::fromNumber($currentBvOver['quantity'], 'Quantity de BV & Over'),
                     Amount::fromSelling($currentBvOver['costUnitary'], 'Cust Unitary de BV & Over'),
@@ -406,6 +441,22 @@ final class ProjectService
         }
 
         return $extraCostsCreated;
+    }
+
+    /**
+     * Valida campo obrigatório do tipo string, lançando erro de aplicação com mensagem clara.
+     */
+    private function requireString(array $data, string $key, string $context): string
+    {
+        $value = $data[$key] ?? null;
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            throw new ApplicationException(
+                'Campo obrigatório ausente',
+                "O campo `$key` é obrigatório em $context.",
+                'missing_field'
+            );
+        }
+        return (string)$value;
     }
 
     /**

@@ -208,6 +208,18 @@ final class Project
         return $this->idCustomer;
     }
 
+    /**
+     * Altera o cliente vinculado ao projeto (não pode ser nulo) e atualiza timestamp.
+     */
+    public function changeCustomer(int $idCustomer): void
+    {
+        if ($idCustomer <= 0) {
+            throw new DomainException('ID de cliente inválido para vínculo de projeto');
+        }
+        $this->idCustomer = $idCustomer;
+        $this->touch();
+    }
+
     public function name(): Name
     {
         return $this->name;

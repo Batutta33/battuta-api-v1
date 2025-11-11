@@ -34,6 +34,10 @@ use Battuta\Api\Endpoint\Project\CreateProjectEndpoint;
 use Battuta\Api\Endpoint\Project\ListProjectsEndpoint;
 use Battuta\Api\Endpoint\Project\EditProjectEndpoint;
 use Battuta\Api\Endpoint\Project\FindProjectById;
+use Battuta\Api\Endpoint\Customer\CreateCustomerEndpoint;
+use Battuta\Api\Endpoint\Customer\ListCustomersEndpoint;
+use Battuta\Api\Endpoint\Customer\FindCustomerByIdEndpoint;
+use Battuta\Api\Endpoint\Customer\EditCustomerEndpoint;
 
 use Battuta\Api\Infra\Http\HttpServer\Parsers\RequestContextParser;
 
@@ -66,7 +70,14 @@ $routes = [
     new Route('/v1/projects', CreateProjectEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],]),
     new Route('/v1/projects/list/:filters', ListProjectsEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:READ'], 'methods' => ['GET'],]),
     new Route('/v1/projects/:id', EditProjectEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],]),
-     new Route('/v1/projects/:id', FindProjectById::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['GET'],])
+    new Route('/v1/projects/:id', FindProjectById::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['GET'],])
+    ,
+
+    // Rotas de Cliente
+    new Route('/v1/customers', CreateCustomerEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],]),
+    new Route('/v1/customers/:id', EditCustomerEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:WRITE'], 'methods' => ['POST'],]),
+    new Route('/v1/customers/list/:status', ListCustomersEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:READ'], 'methods' => ['GET'],]),
+    new Route('/v1/customers/:id', FindCustomerByIdEndpoint::class, ['authorization' => true, 'device_control' => true, 'roles' => ['USER:ROOT', 'PROJECT:READ'], 'methods' => ['GET'],])
 ];
 
 //instancia roteador simples (casamento por path; método validado no Guard)
