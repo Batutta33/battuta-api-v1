@@ -103,7 +103,7 @@ final class ProjectService
                 $customer = $this->customerRepository->findByIdentifier((string)$idCustomer);
                 $data['customer'] = $customer ? [
                     'uuid' => $customer->uuid()->value(),
-                    'brandName' => $customer->name()->value(),
+                    'brandName' => $customer->brandName()?->value(),
                     'cnpj' => $customer->cnpj()->value(),
                     'idCustomer' => $idCustomer,
                 ] : null;
@@ -192,7 +192,7 @@ final class ProjectService
             if ($customer) {
                 $data['customer'] = [
                     'uuid' => $customer->uuid()->value(),
-                    'brandName' => $customer->name()->value(),
+                    'brandName' => $customer->brandName()?->value(),
                     'cnpj' => $customer->cnpj()->value(),
                     'idCustomer' => $idCustomer,
                 ];
