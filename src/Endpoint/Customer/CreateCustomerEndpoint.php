@@ -43,11 +43,11 @@ final class CreateCustomerEndpoint
         }
 
         // Campos opcionais
-        $brandName = $req['brand_name'] ?? null;
-        $repName = $req['representative_name'] ?? null;
-        $repPhone = $req['representative_phone'] ?? null;
-        $repEmail = $req['representative_email'] ?? null;
-        $repDept = $req['representative_department'] ?? null;
+        $brandName = $req['brandName'] ?? null;
+        $repName = $req['representativeName'] ?? null;
+        $repPhone = $req['representativePhone'] ?? null;
+        $repEmail = $req['representativeEmail'] ?? null;
+        $repDept = $req['representativeDepartment'] ?? null;
 
         // Chamada ao serviço de aplicação
         $result = $this->customers->createCustomer($cnpj, $name, $brandName, $repName, $repPhone, $repEmail, $repDept);

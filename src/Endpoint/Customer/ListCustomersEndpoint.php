@@ -54,14 +54,14 @@ final class ListCustomersEndpoint
                 'uuid' => $c->uuid()->value(),
                 'cnpj' => $c->cnpj()->value(),
                 'name' => $c->name()->value(),
-                'brand_name' => $c->brandName()?->value(),
-                'representative_name' => $c->representativeName()?->value(),
-                'representative_phone' => $c->representativePhone()?->value(),
-                'representative_email' => $c->representativeEmail()?->value(),
-                'representative_department' => $c->representativeDepartment()?->value(),
+                'brandName' => $c->brandName()?->value(),
+                'representativeName' => $c->representativeName()?->value(),
+                'representativePhone' => $c->representativePhone()?->value(),
+                'representativeEmail' => $c->representativeEmail()?->value(),
+                'representativeDepartment' => $c->representativeDepartment()?->value(),
                 'status' => $c->status(),
-                'created_at' => $c->registeredAt(),
-                'updated_at' => $c->updatedAt()
+                'registeredAt' => $c->registeredAt(),
+                'updatedAt' => $c->updatedAt()
             ];
         }
 

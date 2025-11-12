@@ -21,7 +21,7 @@ use Battuta\Api\Domain\User\VO\Fullname;
  * - não conhece infraestrutura (sem PDO/HTTP), apenas VOs e tipos do domínio
  *
  * // mapeamento com o schema
- * - tabela `users` (id, uuid, name, email, mobile, password, status, updated_at, registered_at)
+ * - tabela `users` (id, uuid, name, email, mobile, password, status, updatedAt, registered_at)
  * - relação N:N com `roles` via `users_roles` (lista de papéis do usuário)
  * - relação 1:N com `auth`/`auth_events` por `sub = users.uuid` (tokens e eventos de autenticação)
  *   essas relações informam o design mas não são navegadas aqui para não acoplar a outras agregações
@@ -67,7 +67,7 @@ final class User
         array $roles
     ) {
         // validação de status segundo o enum do schema
-        if (!in_array($status, ['ACTIVE','INACTIVE'], true)) {
+        if (!in_array($status, ['ACTIVE', 'INACTIVE'], true)) {
             throw new DomainException(
                 'Status de usuário inválido.',
                 'Status deve ser ACTIVE ou INACTIVE.',
@@ -210,7 +210,9 @@ final class User
     public function hasRole(Role $role): bool
     {
         foreach ($this->roles as $r) {
-            if ($r->equals($role)) { return true; }
+            if ($r->equals($role)) {
+                return true;
+            }
         }
         return false;
     }
@@ -237,15 +239,45 @@ final class User
     }
 
     // getters necessários para Application/Adapters
-    public function id(): ?int { return $this->id; }
-    public function uuid(): Uuid { return $this->uuid; }
-    public function name(): Fullname { return $this->name; }
-    public function email(): Email { return $this->email; }
-    public function mobile(): Phone { return $this->mobile; }
-    public function password(): PasswordHash { return $this->password; }
-    public function status(): string { return $this->status; }
-    public function registeredAt(): string { return $this->registeredAt; }
-    public function updatedAt(): ?string { return $this->updatedAt; }
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+    public function uuid(): Uuid
+    {
+        return $this->uuid;
+    }
+    public function name(): Fullname
+    {
+        return $this->name;
+    }
+    public function email(): Email
+    {
+        return $this->email;
+    }
+    public function mobile(): Phone
+    {
+        return $this->mobile;
+    }
+    public function password(): PasswordHash
+    {
+        return $this->password;
+    }
+    public function status(): string
+    {
+        return $this->status;
+    }
+    public function registeredAt(): string
+    {
+        return $this->registeredAt;
+    }
+    public function updatedAt(): ?string
+    {
+        return $this->updatedAt;
+    }
     /** @return Role[] */
-    public function roles(): array { return $this->roles; }
+    public function roles(): array
+    {
+        return $this->roles;
+    }
 }

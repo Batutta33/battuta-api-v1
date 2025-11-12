@@ -35,7 +35,7 @@ use Battuta\Api\Domain\Project\VO\Status;
  *   cost_labour, cost_unitary, cost_extra, cost_total,
  *   selling_unitary, selling_total,
  *   result_unitary, result_total, result_cm,
- *   status, updated_at, registered_at
+ *   status, updatedAt, registered_at
  *
  * Observação: não conhece infraestrutura (sem SQL, ORM, etc.).
  */
@@ -91,8 +91,7 @@ final class ProjectHandling
         Status      $status,
         string      $registeredAt,
         string      $updatedAt
-    )
-    {
+    ) {
         $this->id = $id;
         $this->idParent = $idParent;
         $this->description = $description;
@@ -137,8 +136,7 @@ final class ProjectHandling
         Amount      $costLabour,
         array       $extraCosts,
         Amount      $sellingUnitary,
-    ): self
-    {
+    ): self {
         $now = date('Y-m-d H:i:s');
         $status = Status::fromString(Status::PENDING);
 
@@ -205,8 +203,7 @@ final class ProjectHandling
         Status      $status,
         string      $registeredAt,
         string      $updatedAt
-    ): self
-    {
+    ): self {
         return new self(
             $id,
             $idParent,

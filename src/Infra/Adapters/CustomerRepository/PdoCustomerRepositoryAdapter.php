@@ -22,15 +22,13 @@ final class PdoCustomerRepositoryAdapter implements CustomerRepository
 {
     private array $snapshots = [];
 
-    public function __construct(private PDO $pdo)
-    {
-    }
+    public function __construct(private PDO $pdo) {}
 
     public function findAll(): array
     {
         // Seleciona todos os campos necessários para reidratar o agregado
         $st = $this->pdo->prepare(
-            "SELECT id, uuid, cnpj, name, brand_name, representative_name, representative_phone, representative_email, representative_department, status, registered_at, ` updated_at` AS updated_at FROM customers"
+            "SELECT id, uuid, cnpj, name, brandName, representativeName, representativePhone, representativeEmail, representativeDepartment, status, registered_at, ` updatedAt` AS updatedAt FROM customers"
         );
         $st->execute();
         $rows = $st->fetchAll(PDO::FETCH_ASSOC);
@@ -45,7 +43,7 @@ final class PdoCustomerRepositoryAdapter implements CustomerRepository
     {
         // Usa filtro flexível: id OU uuid
         $st = $this->pdo->prepare(
-            "SELECT id, uuid, cnpj, name, brand_name, representative_name, representative_phone, representative_email, representative_department, status, registered_at, ` updated_at` AS updated_at
+            "SELECT id, uuid, cnpj, name, brandName, representativeName, representativePhone, representativeEmail, representativeDepartment, status, registered_at, ` updatedAt` AS updatedAt
              FROM customers
              WHERE (id = :identifier_id OR uuid = :identifier_uuid)
              LIMIT 1"
@@ -61,7 +59,7 @@ final class PdoCustomerRepositoryAdapter implements CustomerRepository
     public function findByStatus(string $status): array
     {
         $st = $this->pdo->prepare(
-            "SELECT id, uuid, cnpj, name, brand_name, representative_name, representative_phone, representative_email, representative_department, status, registered_at, ` updated_at` AS updated_at
+            "SELECT id, uuid, cnpj, name, brandName, representativeName, representativePhone, representativeEmail, representativeDepartment, status, registered_at, ` updatedAt` AS updatedAt
              FROM customers
              WHERE status = :status"
         );
@@ -79,14 +77,14 @@ final class PdoCustomerRepositoryAdapter implements CustomerRepository
         $uuid = Uuid::fromString($row['uuid']);
         $cnpj = Cnpj::fromString($row['cnpj']);
         $name = Name::fromString($row['name']);
-        $brand = !empty($row['brand_name']) ? Name::fromString($row['brand_name']) : null;
-        $repName = !empty($row['representative_name']) ? Name::fromString($row['representative_name']) : null;
-        $repPhone = !empty($row['representative_phone']) ? Phone::fromString($row['representative_phone']) : null;
-        $repEmail = !empty($row['representative_email']) ? Email::fromString($row['representative_email']) : null;
-        $repDept = !empty($row['representative_department']) ? Name::fromString($row['representative_department']) : null;
+        $brand = !empty($row['brandName']) ? Name::fromString($row['brandName']) : null;
+        $repName = !empty($row['representativeName']) ? Name::fromString($row['representativeName']) : null;
+        $repPhone = !empty($row['representativePhone']) ? Phone::fromString($row['representativePhone']) : null;
+        $repEmail = !empty($row['representativeEmail']) ? Email::fromString($row['representativeEmail']) : null;
+        $repDept = !empty($row['representativeDepartment']) ? Name::fromString($row['representativeDepartment']) : null;
 
         $registeredAt = $row['registered_at'];
-        $updatedAt = !empty($row['updated_at']) ? $row['updated_at'] : null;
+        $updatedAt = !empty($row['updatedAt']) ? $row['updatedAt'] : null;
 
         $customer = Customer::rehydrate(
             $uuid,
@@ -118,14 +116,14 @@ final class PdoCustomerRepositoryAdapter implements CustomerRepository
             'uuid' => $c->uuid()->value(),
             'cnpj' => $c->cnpj()->value(),
             'name' => $c->name()->value(),
-            'brand_name' => $c->brandName()?->value(),
-            'representative_name' => $c->representativeName()?->value(),
-            'representative_phone' => $c->representativePhone()?->value(),
-            'representative_email' => $c->representativeEmail()?->value(),
-            'representative_department' => $c->representativeDepartment()?->value(),
+            'brandName' => $c->brandName()?->value(),
+            'representativeName' => $c->representativeName()?->value(),
+            'representativePhone' => $c->representativePhone()?->value(),
+            'representativeEmail' => $c->representativeEmail()?->value(),
+            'representativeDepartment' => $c->representativeDepartment()?->value(),
             'status' => $c->status(),
             'registered_at' => $c->registeredAt(),
-            'updated_at' => $c->updatedAt(),
+            'updatedAt' => $c->updatedAt(),
         ];
         $this->snapshots[$key] = $snapshot;
         // Mantém também chave por uuid para updates sem id
@@ -143,21 +141,21 @@ final class PdoCustomerRepositoryAdapter implements CustomerRepository
     {
         // Insert inicial com todos os campos; nulls tratados via bind correto
         $st = $this->pdo->prepare(
-            "INSERT INTO customers (uuid, cnpj, name, brand_name, representative_name, representative_phone, representative_email, representative_department, status, registered_at, ` updated_at`)
-             VALUES (:uuid, :cnpj, :name, :brand_name, :representative_name, :representative_phone, :representative_email, :representative_department, :status, :registered_at, :updated_at)"
+            "INSERT INTO customers (uuid, cnpj, name, brandName, representativeName, representativePhone, representativeEmail, representativeDepartment, status, registered_at, ` updatedAt`)
+             VALUES (:uuid, :cnpj, :name, :brandName, :representativeName, :representativePhone, :representativeEmail, :representativeDepartment, :status, :registered_at, :updatedAt)"
         );
         $now = date('Y-m-d H:i:s');
         $st->bindValue(':uuid', $c->uuid()->value(), PDO::PARAM_STR);
         $st->bindValue(':cnpj', $c->cnpj()->value(), PDO::PARAM_STR);
         $st->bindValue(':name', $c->name()->value(), PDO::PARAM_STR);
-        $st->bindValue(':brand_name', $c->brandName()?->value(), $c->brandName()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
-        $st->bindValue(':representative_name', $c->representativeName()?->value(), $c->representativeName()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
-        $st->bindValue(':representative_phone', $c->representativePhone()?->value(), $c->representativePhone()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
-        $st->bindValue(':representative_email', $c->representativeEmail()?->value(), $c->representativeEmail()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
-        $st->bindValue(':representative_department', $c->representativeDepartment()?->value(), $c->representativeDepartment()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $st->bindValue(':brandName', $c->brandName()?->value(), $c->brandName()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $st->bindValue(':representativeName', $c->representativeName()?->value(), $c->representativeName()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $st->bindValue(':representativePhone', $c->representativePhone()?->value(), $c->representativePhone()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $st->bindValue(':representativeEmail', $c->representativeEmail()?->value(), $c->representativeEmail()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $st->bindValue(':representativeDepartment', $c->representativeDepartment()?->value(), $c->representativeDepartment()?->value() === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $st->bindValue(':status', $c->status(), PDO::PARAM_STR);
         $st->bindValue(':registered_at', $c->registeredAt(), PDO::PARAM_STR);
-        $st->bindValue(':updated_at', $now, PDO::PARAM_STR);
+        $st->bindValue(':updatedAt', $now, PDO::PARAM_STR);
         $st->execute();
 
         $id = (int)$this->pdo->lastInsertId();
@@ -173,11 +171,11 @@ final class PdoCustomerRepositoryAdapter implements CustomerRepository
         $current = [
             'cnpj' => $c->cnpj()->value(),
             'name' => $c->name()->value(),
-            'brand_name' => $c->brandName()?->value(),
-            'representative_name' => $c->representativeName()?->value(),
-            'representative_phone' => $c->representativePhone()?->value(),
-            'representative_email' => $c->representativeEmail()?->value(),
-            'representative_department' => $c->representativeDepartment()?->value(),
+            'brandName' => $c->brandName()?->value(),
+            'representativeName' => $c->representativeName()?->value(),
+            'representativePhone' => $c->representativePhone()?->value(),
+            'representativeEmail' => $c->representativeEmail()?->value(),
+            'representativeDepartment' => $c->representativeDepartment()?->value(),
             'status' => $c->status(),
         ];
 
@@ -198,11 +196,11 @@ final class PdoCustomerRepositoryAdapter implements CustomerRepository
                 $sets[] = "$field = :$field";
                 $params[":$field"] = $current[$field];
             }
-            $params[':updated_at'] = date('Y-m-d H:i:s');
-            $sql = 'UPDATE customers SET ' . implode(', ', $sets) . ', ` updated_at` = :updated_at WHERE uuid = :uuid';
+            $params[':updatedAt'] = date('Y-m-d H:i:s');
+            $sql = 'UPDATE customers SET ' . implode(', ', $sets) . ', ` updatedAt` = :updatedAt WHERE uuid = :uuid';
             $st = $this->pdo->prepare($sql);
             foreach ($params as $k => $v) {
-                if (in_array($k, [':brand_name', ':representative_name', ':representative_phone', ':representative_email', ':representative_department'], true) && $v === null) {
+                if (in_array($k, [':brandName', ':representativeName', ':representativePhone', ':representativeEmail', ':representativeDepartment'], true) && $v === null) {
                     $st->bindValue($k, null, PDO::PARAM_NULL);
                 } else {
                     $st->bindValue($k, $v, PDO::PARAM_STR);

@@ -36,9 +36,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
 {
     private array $snapshots = [];
 
-    public function __construct(private PDO $pdo)
-    {
-    }
+    public function __construct(private PDO $pdo) {}
 
     /**
      * Reidrata Project a partir de linha do banco.
@@ -71,7 +69,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             $resales,
             $status,
             $r['registered_at'],
-            $r['updated_at'],
+            $r['updatedAt'],
         );
 
         $this->storeSnapshot($aggregate);
@@ -85,7 +83,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
      */
     public function list(?ProjectFilter $filter = null): array
     {
-        $sql = "SELECT p.id, p.uuid, p.id_customer, p.name, p.description, p.status, p.registered_at, p.updated_at FROM projects p";
+        $sql = "SELECT p.id, p.uuid, p.id_customer, p.name, p.description, p.status, p.registered_at, p.updatedAt FROM projects p";
         $params = [];
         $conditions = [];
 
@@ -143,11 +141,11 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $params[':registered_to'] = $filter->registeredTo;
             }
             if ($filter->updatedFrom !== null) {
-                $conditions[] = "p.updated_at >= :updated_from";
+                $conditions[] = "p.updatedAt >= :updated_from";
                 $params[':updated_from'] = $filter->updatedFrom;
             }
             if ($filter->updatedTo !== null) {
-                $conditions[] = "p.updated_at <= :updated_to";
+                $conditions[] = "p.updatedAt <= :updated_to";
                 $params[':updated_to'] = $filter->updatedTo;
             }
 
@@ -221,10 +219,11 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     public function findByIdentifier(string $identifier): ?Project
     {
         $st = $this->pdo->prepare(
-            'SELECT p.id, p.uuid, p.id_customer, p.name, p.description, p.status, p.registered_at, p.updated_at
+            'SELECT p.id, p.uuid, p.id_customer, p.name, p.description, p.status, p.registered_at, p.updatedAt
                     FROM projects p
                     WHERE (p.id = :identifier_id OR p.uuid = :identifier_uuid)
-                    LIMIT 1');
+                    LIMIT 1'
+        );
         $st->bindValue(':identifier_id', $identifier, PDO::PARAM_STR);
         $st->bindValue(':identifier_uuid', $identifier, PDO::PARAM_STR);
         $st->execute();
@@ -319,7 +318,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     /** Sanitiza ORDER BY para evitar injection; permite apenas colunas conhecidas e direções ASC/DESC. */
     private function sanitizeOrderBy(string $orderBy): string
     {
-        $allowedColumns = ['id', 'uuid', 'id_customer', 'name', 'status', 'registered_at', 'updated_at'];
+        $allowedColumns = ['id', 'uuid', 'id_customer', 'name', 'status', 'registered_at', 'updatedAt'];
         $parts = preg_split('/\s+/', trim($orderBy));
         $col = $parts[0] ?? 'registered_at';
         $dir = strtoupper($parts[1] ?? 'DESC');
@@ -385,7 +384,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 Amount::fromSelling($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updatedAt')
             );
             // Atribui coleções internas reidratadas
             if (!empty($kits)) {
@@ -446,7 +445,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 Amount::fromSelling($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updatedAt')
             );
         }
         return $out;
@@ -484,7 +483,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 Amount::fromSelling($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updatedAt')
             );
         }
         return $out;
@@ -525,7 +524,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 Amount::fromSelling($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updatedAt')
             );
         }
         return $out;
@@ -573,7 +572,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 Amount::fromSelling($this->col($r, 'result_cm')),
                 Status::fromString($this->col($r, 'status')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updatedAt')
             );
         }
         return $out;
@@ -612,7 +611,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 Amount::fromCost($this->col($r, 'cost_freight')),
                 \Battuta\Api\Domain\Project\VO\FreightCategory::fromString($this->col($r, 'category') ?? 'ENTRADA'),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updatedAt')
             );
         }
         return $out;
@@ -643,7 +642,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 Name::fromString($this->col($r, 'name')),
                 Amount::fromCost($this->col($r, 'cost')),
                 $this->col($r, 'registered_at'),
-                $this->col($r, 'updated_at')
+                $this->col($r, 'updatedAt')
             );
         }
         return $out;
@@ -653,8 +652,8 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
     private function create(Project $p): void
     {
         $st = $this->pdo->prepare(
-            "INSERT INTO projects (uuid, id_customer, name, description, status, registered_at, updated_at)
-             VALUES (:uuid, :id_customer, :name, :description, :status, :registered_at, :updated_at)"
+            "INSERT INTO projects (uuid, id_customer, name, description, status, registered_at, updatedAt)
+             VALUES (:uuid, :id_customer, :name, :description, :status, :registered_at, :updatedAt)"
         );
         $st->bindValue(':uuid', $p->uuid()->value(), PDO::PARAM_STR);
         if ($p->idCustomer() === null) {
@@ -671,7 +670,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         }
         $st->bindValue(':status', $p->status()->value(), PDO::PARAM_STR);
         $st->bindValue(':registered_at', $p->registeredAt(), PDO::PARAM_STR);
-        $st->bindValue(':updated_at', null, PDO::PARAM_NULL);
+        $st->bindValue(':updatedAt', null, PDO::PARAM_NULL);
         $st->execute();
 
         $id = $this->pdo->lastInsertId();
@@ -697,7 +696,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                     name = :name, 
                     description = :description, 
                     status = :status, 
-                    updated_at = :updated_at 
+                    updatedAt = :updatedAt 
                 WHERE id = :id';
 
         $st = $this->pdo->prepare($sql);
@@ -719,7 +718,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         }
 
         $st->bindValue(':status', $p->status()->value(), PDO::PARAM_STR);
-        $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
+        $st->bindValue(':updatedAt', date('Y-m-d H:i:s'), PDO::PARAM_STR);
         $st->bindValue(':id', $id, PDO::PARAM_INT);
 
         $st->execute();
@@ -771,8 +770,8 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($id === null) {
                 // Insert novo kit
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_kit ($column, name, quantity, cost_unitary, cost_total, selling_unitary, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
-                     VALUES (:id_parent, :name, :quantity, :cost_unitary, :cost_total, :selling_unitary, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updated_at)"
+                    "INSERT INTO project_kit ($column, name, quantity, cost_unitary, cost_total, selling_unitary, selling_total, result_unitary, result_total, result_cm, status, registered_at, updatedAt)
+                     VALUES (:id_parent, :name, :quantity, :cost_unitary, :cost_total, :selling_unitary, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updatedAt)"
                 );
                 $st->bindValue(':id_parent', $idParent, PDO::PARAM_INT);
                 $st->bindValue(':name', $kit->name()->value(), PDO::PARAM_STR);
@@ -786,13 +785,13 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_cm', $kit->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $kit->status()->value(), PDO::PARAM_STR);
                 $st->bindValue(':registered_at', $kit->registeredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $kit->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', $kit->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
                 $id = $this->pdo->lastInsertId();
             } else {
                 // Update kit existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_kit SET name = :name, quantity = :quantity, cost_unitary = :cost_unitary, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
+                    "UPDATE project_kit SET name = :name, quantity = :quantity, cost_unitary = :cost_unitary, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updatedAt = :updatedAt
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $id, PDO::PARAM_INT);
@@ -806,7 +805,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_total', $kit->resultTotal()->value(), PDO::PARAM_STR);
                 $st->bindValue(':result_cm', $kit->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $kit->status()->value(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', date('Y-m-d H:i:s'), PDO::PARAM_STR);
                 $st->execute();
             }
 
@@ -849,8 +848,8 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($id === null) {
                 // Insert novo handling
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_handling ($column, description, quantity, cost_labour, cost_unitary, cost_total, selling_unitary, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
-                     VALUES (:id_parent, :description, :quantity, :cost_labour, :cost_unitary, :cost_total, :selling_unitary, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updated_at)"
+                    "INSERT INTO project_handling ($column, description, quantity, cost_labour, cost_unitary, cost_total, selling_unitary, selling_total, result_unitary, result_total, result_cm, status, registered_at, updatedAt)
+                     VALUES (:id_parent, :description, :quantity, :cost_labour, :cost_unitary, :cost_total, :selling_unitary, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updatedAt)"
                 );
                 $st->bindValue(':id_parent', $id_parent, PDO::PARAM_INT);
                 $st->bindValue(':description', $handling->description()->value(), PDO::PARAM_STR);
@@ -865,13 +864,13 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_cm', $handling->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $handling->status()->value(), PDO::PARAM_STR);
                 $st->bindValue(':registered_at', $handling->registeredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $handling->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', $handling->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
                 $id = $this->pdo->lastInsertId();
             } else {
                 // Update handling existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_handling SET description = :description, quantity = :quantity, cost_labour = :cost_labour, cost_unitary = :cost_unitary, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
+                    "UPDATE project_handling SET description = :description, quantity = :quantity, cost_labour = :cost_labour, cost_unitary = :cost_unitary, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updatedAt = :updatedAt
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $handling->id(), PDO::PARAM_INT);
@@ -886,7 +885,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_total', $handling->resultTotal()->value(), PDO::PARAM_STR);
                 $st->bindValue(':result_cm', $handling->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $handling->status()->value(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', date('Y-m-d H:i:s'), PDO::PARAM_STR);
                 $st->execute();
             }
 
@@ -912,8 +911,8 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($id === null) {
                 // Insert nova logística
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_logistics ($column, description, selling_freight, markup_percent, selling_unitary, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
-                     VALUES (:id_parent, :description, :selling_freight, :markup_percent, :selling_unitary, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updated_at)"
+                    "INSERT INTO project_logistics ($column, description, selling_freight, markup_percent, selling_unitary, selling_total, result_unitary, result_total, result_cm, status, registered_at, updatedAt)
+                     VALUES (:id_parent, :description, :selling_freight, :markup_percent, :selling_unitary, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updatedAt)"
                 );
                 $st->bindValue(':id_parent', $id_parent, PDO::PARAM_INT);
                 $st->bindValue(':description', $logistics->description()->value(), PDO::PARAM_STR);
@@ -926,13 +925,13 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_cm', $logistics->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $logistics->status()->value(), PDO::PARAM_STR);
                 $st->bindValue(':registered_at', $logistics->registeredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $logistics->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', $logistics->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
                 $id = $this->pdo->lastInsertId();
             } else {
                 // Update logística existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_logistics SET description = :description, selling_freight = :selling_freight, markup_percent = :markup_percent, selling_unitary = :selling_unitary, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
+                    "UPDATE project_logistics SET description = :description, selling_freight = :selling_freight, markup_percent = :markup_percent, selling_unitary = :selling_unitary, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updatedAt = :updatedAt
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $logistics->id(), PDO::PARAM_INT);
@@ -945,7 +944,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_total', $logistics->resultTotal()->value(), PDO::PARAM_STR);
                 $st->bindValue(':result_cm', $logistics->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $logistics->status()->value(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', date('Y-m-d H:i:s'), PDO::PARAM_STR);
                 $st->execute();
             }
 
@@ -970,8 +969,8 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($bvover->id() === null) {
                 // Insert novo bvover
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_bvover ($column, product_name, product_details, quantity, cost_unitary, cost_bv_percent, cost_total, selling_over, selling_unitary, selling_retention_percent, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
-                     VALUES (:id_parent, :product_name, :product_details, :quantity, :cost_unitary, :cost_bv_percent, :cost_total, :selling_over, :selling_unitary, :selling_retention_percent, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updated_at)"
+                    "INSERT INTO project_bvover ($column, product_name, product_details, quantity, cost_unitary, cost_bv_percent, cost_total, selling_over, selling_unitary, selling_retention_percent, selling_total, result_unitary, result_total, result_cm, status, registered_at, updatedAt)
+                     VALUES (:id_parent, :product_name, :product_details, :quantity, :cost_unitary, :cost_bv_percent, :cost_total, :selling_over, :selling_unitary, :selling_retention_percent, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updatedAt)"
                 );
                 $st->bindValue(':id_parent', $id_parent, PDO::PARAM_INT);
                 $st->bindValue(':product_name', $bvover->productName()->value(), PDO::PARAM_STR);
@@ -989,12 +988,12 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_cm', $bvover->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $bvover->status()->value(), PDO::PARAM_STR);
                 $st->bindValue(':registered_at', $bvover->registeredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $bvover->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', $bvover->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
             } else {
                 // Update bvover existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_bvover SET product_name = :product_name, product_details = :product_details, quantity = :quantity, cost_unitary = :cost_unitary, cost_bv_percent = :cost_bv_percent, cost_total = :cost_total, selling_over = :selling_over, selling_unitary = :selling_unitary, selling_retention_percent = :selling_retention_percent, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
+                    "UPDATE project_bvover SET product_name = :product_name, product_details = :product_details, quantity = :quantity, cost_unitary = :cost_unitary, cost_bv_percent = :cost_bv_percent, cost_total = :cost_total, selling_over = :selling_over, selling_unitary = :selling_unitary, selling_retention_percent = :selling_retention_percent, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updatedAt = :updatedAt
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $bvover->id(), PDO::PARAM_INT);
@@ -1012,7 +1011,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_total', $bvover->resultTotal()->value(), PDO::PARAM_STR);
                 $st->bindValue(':result_cm', $bvover->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $bvover->status()->value(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', date('Y-m-d H:i:s'), PDO::PARAM_STR);
                 $st->execute();
             }
         }
@@ -1035,8 +1034,8 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($id === null) {
                 // Insert nova resale
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_resale ($column, quantity, quantity_extra, cost_unitary, cost_taxes, cost_total, selling_unitary, selling_taxes, selling_total, result_unitary, result_total, result_cm, status, registered_at, updated_at)
-                     VALUES (:id_parent, :quantity, :quantity_extra, :cost_unitary, :cost_taxes, :cost_total, :selling_unitary, :selling_taxes, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updated_at)"
+                    "INSERT INTO project_resale ($column, quantity, quantity_extra, cost_unitary, cost_taxes, cost_total, selling_unitary, selling_taxes, selling_total, result_unitary, result_total, result_cm, status, registered_at, updatedAt)
+                     VALUES (:id_parent, :quantity, :quantity_extra, :cost_unitary, :cost_taxes, :cost_total, :selling_unitary, :selling_taxes, :selling_total, :result_unitary, :result_total, :result_cm, :status, :registered_at, :updatedAt)"
                 );
                 $st->bindValue(':id_parent', $id_parent, PDO::PARAM_INT);
                 $st->bindValue(':quantity', $resale->quantity()->value(), PDO::PARAM_INT);
@@ -1052,13 +1051,13 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_cm', $resale->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $resale->status()->value(), PDO::PARAM_STR);
                 $st->bindValue(':registered_at', $resale->registeredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $resale->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', $resale->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
                 $id = $this->pdo->lastInsertId();
             } else {
                 // Update resale existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_resale SET quantity = :quantity, quantity_extra = :quantity_extra, cost_unitary = :cost_unitary, cost_taxes = :cost_taxes, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_taxes = :selling_taxes, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updated_at = :updated_at
+                    "UPDATE project_resale SET quantity = :quantity, quantity_extra = :quantity_extra, cost_unitary = :cost_unitary, cost_taxes = :cost_taxes, cost_total = :cost_total, selling_unitary = :selling_unitary, selling_taxes = :selling_taxes, selling_total = :selling_total, result_unitary = :result_unitary, result_total = :result_total, result_cm = :result_cm, status = :status, updatedAt = :updatedAt
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $resale->id(), PDO::PARAM_INT);
@@ -1074,7 +1073,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':result_total', $resale->resultTotal()->value(), PDO::PARAM_STR);
                 $st->bindValue(':result_cm', $resale->resultCm()->value(), PDO::PARAM_STR);
                 $st->bindValue(':status', $resale->status()->value(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $resale->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', $resale->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
             }
 
@@ -1104,8 +1103,8 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($id === null) {
                 // Insert novo custo extra
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_cost_extra ($column, type, name, cost, cost_type, registered_at, updated_at)
-                     VALUES (:id_parent, :type, :name, :cost, :cost_type, :registered_at, :updated_at) "
+                    "INSERT INTO project_cost_extra ($column, type, name, cost, cost_type, registered_at, updatedAt)
+                     VALUES (:id_parent, :type, :name, :cost, :cost_type, :registered_at, :updatedAt) "
                 );
                 $st->bindValue(':id_parent', $idParent, PDO::PARAM_INT);
                 $st->bindValue(':type', $extraCost->type(), PDO::PARAM_STR);
@@ -1113,13 +1112,13 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':cost', $extraCost->cost()->value(), PDO::PARAM_STR);
                 $st->bindValue(':cost_type', $extraCost->costType()->value(), PDO::PARAM_STR);
                 $st->bindValue(':registered_at', $extraCost->registeredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $extraCost->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', $extraCost->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
                 $id = $this->pdo->lastInsertId();
             } else {
                 // Update custo extra existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_cost_extra SET type = :type, name = :name, cost = :cost, cost_type = :cost_type, updated_at = :updated_at
+                    "UPDATE project_cost_extra SET type = :type, name = :name, cost = :cost, cost_type = :cost_type, updatedAt = :updatedAt
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $id, PDO::PARAM_INT);
@@ -1127,7 +1126,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':name', $extraCost->name()->value(), PDO::PARAM_STR);
                 $st->bindValue(':cost', $extraCost->cost()->value(), PDO::PARAM_STR);
                 $st->bindValue(':cost_type', $extraCost->costType()->value(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $extraCost->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', $extraCost->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
             }
         }
@@ -1148,8 +1147,8 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
             if ($freight->id() === null) {
                 // Insert novo freight
                 $st = $this->pdo->prepare(
-                    "INSERT INTO project_freight ($column, description, category, origin_city, origin_state, origin_zip, destination_city, destination_state, destination_zip, cargo_description, cargo_height, cargo_width, cargo_depth, cargo_weight, cost_freight, registered_at, updated_at)
-                     VALUES (:id_parent, :description, :category, :origin_city, :origin_state, :origin_zip, :destination_city, :destination_state, :destination_zip, :cargo_description, :cargo_height, :cargo_width, :cargo_depth, :cargo_weight, :cost_freight, :registered_at, :updated_at)"
+                    "INSERT INTO project_freight ($column, description, category, origin_city, origin_state, origin_zip, destination_city, destination_state, destination_zip, cargo_description, cargo_height, cargo_width, cargo_depth, cargo_weight, cost_freight, registered_at, updatedAt)
+                     VALUES (:id_parent, :description, :category, :origin_city, :origin_state, :origin_zip, :destination_city, :destination_state, :destination_zip, :cargo_description, :cargo_height, :cargo_width, :cargo_depth, :cargo_weight, :cost_freight, :registered_at, :updatedAt)"
                 );
                 $st->bindValue(':id_parent', $idParent, PDO::PARAM_INT);
                 $st->bindValue(':description', $freight->description()->value(), PDO::PARAM_STR);
@@ -1167,12 +1166,12 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':cargo_weight', $freight->cargoWeight(), PDO::PARAM_STR);
                 $st->bindValue(':cost_freight', $freight->costFreight()->value(), PDO::PARAM_STR);
                 $st->bindValue(':registered_at', $freight->registeredAt(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', $freight->updatedAt(), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', $freight->updatedAt(), PDO::PARAM_STR);
                 $st->execute();
             } else {
                 // Update freight existente
                 $st = $this->pdo->prepare(
-                    "UPDATE project_freight SET description = :description, category = :category, origin_city = :origin_city, origin_state = :origin_state, origin_zip = :origin_zip, destination_city = :destination_city, destination_state = :destination_state, destination_zip = :destination_zip, cargo_description = :cargo_description, cargo_height = :cargo_height, cargo_width = :cargo_width, cargo_depth = :cargo_depth, cargo_weight = :cargo_weight, cost_freight = :cost_freight, updated_at = :updated_at
+                    "UPDATE project_freight SET description = :description, category = :category, origin_city = :origin_city, origin_state = :origin_state, origin_zip = :origin_zip, destination_city = :destination_city, destination_state = :destination_state, destination_zip = :destination_zip, cargo_description = :cargo_description, cargo_height = :cargo_height, cargo_width = :cargo_width, cargo_depth = :cargo_depth, cargo_weight = :cargo_weight, cost_freight = :cost_freight, updatedAt = :updatedAt
                      WHERE id = :id"
                 );
                 $st->bindValue(':id', $freight->id(), PDO::PARAM_INT);
@@ -1190,7 +1189,7 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
                 $st->bindValue(':cargo_depth', $freight->cargoDepth(), PDO::PARAM_STR);
                 $st->bindValue(':cargo_weight', $freight->cargoWeight(), PDO::PARAM_STR);
                 $st->bindValue(':cost_freight', $freight->costFreight()->value(), PDO::PARAM_STR);
-                $st->bindValue(':updated_at', date('Y-m-d H:i:s'), PDO::PARAM_STR);
+                $st->bindValue(':updatedAt', date('Y-m-d H:i:s'), PDO::PARAM_STR);
                 $st->execute();
             }
         }
@@ -1233,10 +1232,3 @@ final class PdoProjectRepositoryAdapter implements ProjectRepository
         return [];
     }
 }
-
-
-
-
-
-
-

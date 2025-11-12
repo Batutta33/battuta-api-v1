@@ -3,7 +3,7 @@
 //
 // - Representa o projeto como agregado principal do contexto de projetos
 // - Mantém invariantes locais (nome válido, status do enum, timestamps)
-// - Mapeia para a tabela `Projects` (id, uuid, id_customer, name, description, status, registered_at, updated_at)
+// - Mapeia para a tabela `Projects` (id, uuid, id_customer, name, description, status, registered_at, updatedAt)
 // - Não conhece infraestrutura; apenas VOs e tipos do domínio
 namespace Battuta\Api\Domain\Project;
 
@@ -22,7 +22,7 @@ use Battuta\Api\Domain\Project\Model\ProjectResale;
  * Aggregate root Project
  *
  * Mapeamento com schema:
- * - Tabela `Projects`: id, uuid, id_customer, name, description, status, registered_at, updated_at
+ * - Tabela `Projects`: id, uuid, id_customer, name, description, status, registered_at, updatedAt
  * - `status` segue enum apresentado (VO Status)
  * - `id_customer` é FK opcional de cliente associado
  * - `listKit`, `listHandling`, `listLogistic`, `listBvOver`, `listResale`
@@ -71,8 +71,7 @@ final class Project
         Status      $status,
         string      $registeredAt,
         ?string     $updatedAt,
-    )
-    {
+    ) {
         $this->id = $id;
         $this->uuid = $uuid;
         $this->idCustomer = $idCustomer;
@@ -151,8 +150,7 @@ final class Project
         Status      $status,
         string      $registeredAt,
         ?string     $updatedAt,
-    ): self
-    {
+    ): self {
         return new self($id, $uuid, $idCustomer, $name, $description, $kits, $handlings, $logistics, $bvsOvers, $resales, $status, $registeredAt, $updatedAt);
     }
 

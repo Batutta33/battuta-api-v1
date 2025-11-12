@@ -12,7 +12,7 @@ use Battuta\Api\Domain\Project\VO\ExtraCostType;
 /**
  * Mapeamento de schema (tabela `project_cost_extra`):
  *   id, id_resale | id_handling | id_kit,
- *   type, name, cost, cost_type, registered_at, updated_at
+ *   type, name, cost, cost_type, registered_at, updatedAt
  *
  * Observação: coluna antiga `global` foi substituída por `cost_type` (ENUM: UNIT, TOTAL).
  */
@@ -47,8 +47,7 @@ final class ProjectCostExtra
         Amount   $cost,
         string  $registeredAt,
         ?string $updatedAt
-    )
-    {
+    ) {
         $this->id = $id;
         $this->idParent = $idParent;
         $this->costType = $costType;
@@ -69,8 +68,7 @@ final class ProjectCostExtra
         string $type,
         Name   $name,
         Amount  $cost
-    ): self
-    {
+    ): self {
         $now = date('Y-m-d H:i:s');
 
         return new self(
@@ -97,8 +95,7 @@ final class ProjectCostExtra
         Amount   $cost,
         string  $registeredAt,
         ?string $updatedAt
-    ): self
-    {
+    ): self {
         return new self(
             $id,
             $idParent,

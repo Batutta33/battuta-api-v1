@@ -34,17 +34,17 @@ final class EditCustomerEndpoint
         // Campos opcionais
         $cnpj = $req['cnpj'] ?? null;
         $name = $req['name'] ?? null;
-        $brandName = array_key_exists('brand_name', $req) ? $req['brand_name'] : null;
-        $repName = array_key_exists('representative_name', $req) ? $req['representative_name'] : null;
-        $repPhone = array_key_exists('representative_phone', $req) ? $req['representative_phone'] : null;
-        $repEmail = array_key_exists('representative_email', $req) ? $req['representative_email'] : null;
-        $repDept = array_key_exists('representative_department', $req) ? $req['representative_department'] : null;
+        $brandName = array_key_exists('brandName', $req) ? $req['brandName'] : null;
+        $repName = array_key_exists('representativeName', $req) ? $req['representativeName'] : null;
+        $repPhone = array_key_exists('representativePhone', $req) ? $req['representativePhone'] : null;
+        $repEmail = array_key_exists('representativeEmail', $req) ? $req['representativeEmail'] : null;
+        $repDept = array_key_exists('representativeDepartment', $req) ? $req['representativeDepartment'] : null;
         $status = array_key_exists('status', $req) ? $req['status'] : null;
 
         // Verifica se pelo menos um campo foi fornecido
         if ($cnpj === null && $name === null && $brandName === null && $repName === null && $repPhone === null && $repEmail === null && $repDept === null && $status === null) {
             $this->audit->warning('Nenhum campo para edição', 'Pelo menos um campo deve ser fornecido para edição', null, null, __FILE__, __LINE__, ['phase' => 'validation', 'endpoint' => self::class]);
-            throw new MissingFieldException('Pelo menos um campo deve ser fornecido para edição: cnpj, name, brand_name, representative_name, representative_phone, representative_email, representative_department ou status');
+            throw new MissingFieldException('Pelo menos um campo deve ser fornecido para edição: cnpj, name, brandName, representativeName, representativePhone, representativeEmail, representativeDepartment ou status');
         }
 
         // Aplica edição via serviço (parcial)
@@ -57,14 +57,14 @@ final class EditCustomerEndpoint
             'uuid' => $updated->uuid()->value(),
             'cnpj' => $updated->cnpj()->value(),
             'name' => $updated->name()->value(),
-            'brand_name' => $updated->brandName()?->value(),
-            'representative_name' => $updated->representativeName()?->value(),
-            'representative_phone' => $updated->representativePhone()?->value(),
-            'representative_email' => $updated->representativeEmail()?->value(),
-            'representative_department' => $updated->representativeDepartment()?->value(),
+            'brandName' => $updated->brandName()?->value(),
+            'representativeName' => $updated->representativeName()?->value(),
+            'representativePhone' => $updated->representativePhone()?->value(),
+            'representativeEmail' => $updated->representativeEmail()?->value(),
+            'representativeDepartment' => $updated->representativeDepartment()?->value(),
             'status' => $updated->status(),
-            'created_at' => $updated->registeredAt(),
-            'updated_at' => $updated->updatedAt()
+            'registeredAt' => $updated->registeredAt(),
+            'updatedAt' => $updated->updatedAt()
         ];
 
         ApiResponse::json(200, [

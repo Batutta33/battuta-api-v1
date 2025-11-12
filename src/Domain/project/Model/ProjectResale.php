@@ -31,7 +31,7 @@ use Battuta\Api\Domain\Project\VO\Status;
  *     cost_unitary, cost_total,
  *     setting_unitary, setting_total,
  *     result_unitary, result_total,
- *     registered_at, updated_at
+ *     registered_at, updatedAt
  */
 final class ProjectResale
 {
@@ -94,8 +94,7 @@ final class ProjectResale
         Status   $status,
         string   $registeredAt,
         string   $updatedAt
-    )
-    {
+    ) {
         $this->id = $id;
         $this->idParent = $idParent;
         $this->quantity = $quantity;
@@ -143,8 +142,7 @@ final class ProjectResale
         array    $extraCosts,
         Amount   $sellingUnitary,
         Amount   $sellingTaxes,
-    ): self
-    {
+    ): self {
         $now = date('Y-m-d H:i:s');
         $status = Status::fromString(Status::PENDING);
 
@@ -222,8 +220,7 @@ final class ProjectResale
         Status   $status,
         string   $registeredAt,
         string   $updatedAt
-    ): self
-    {
+    ): self {
         return new self(
             $id,
             $idParent,

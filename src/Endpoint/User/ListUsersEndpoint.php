@@ -52,8 +52,8 @@ final class ListUsersEndpoint
                 'phone' => $user->mobile()->value(),
                 'status' => $user->status(),
                 'roles' => array_map(fn($role) => $role->code(), $user->roles()),
-                'created_at' => $user->registeredAt(),
-                'updated_at' => $user->updatedAt()
+                'registeredAt' => $user->registeredAt(),
+                'updatedAt' => $user->updatedAt()
             ];
         }
 

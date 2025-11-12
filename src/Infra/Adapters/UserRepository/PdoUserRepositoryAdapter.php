@@ -17,15 +17,13 @@ final class PdoUserRepositoryAdapter implements UserRepository
     //snapshot in-memory para diferenciar update x insert e atualizar apenas campos alterados
     private array $snapshots = [];
 
-    public function __construct(private PDO $pdo)
-    {
-    }
+    public function __construct(private PDO $pdo) {}
 
     public function findAll(): array
     {
         // Buscar dados do usuário por ID ou UUID
         $st = $this->pdo->prepare(
-            "SELECT u.id, u.uuid, u.name, u.status, u.email, u.mobile, u.password, u.registered_at, u.updated_at
+            "SELECT u.id, u.uuid, u.name, u.status, u.email, u.mobile, u.password, u.registered_at, u.updatedAt
              FROM users u"
         );
         $st->execute();
@@ -43,7 +41,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
     {
         // Buscar dados do usuário por email ou telefone
         $st = $this->pdo->prepare(
-            "SELECT u.id, u.uuid, u.name, u.status, u.email, u.mobile, u.password, u.registered_at, u.updated_at
+            "SELECT u.id, u.uuid, u.name, u.status, u.email, u.mobile, u.password, u.registered_at, u.updatedAt
              FROM users u
              WHERE (u.email = :identifier_email OR u.mobile = :identifier_mobile)
              LIMIT 1"
@@ -64,7 +62,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
     {
         // Buscar dados do usuário por ID ou UUID
         $st = $this->pdo->prepare(
-            "SELECT u.id, u.uuid, u.name, u.status, u.email, u.mobile, u.password, u.registered_at, u.updated_at
+            "SELECT u.id, u.uuid, u.name, u.status, u.email, u.mobile, u.password, u.registered_at, u.updatedAt
              FROM users u
              WHERE (u.id = :identifier_id OR u.uuid = :identifier_uuid)
              LIMIT 1"
@@ -85,7 +83,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
     {
         // Buscar usuários por status
         $st = $this->pdo->prepare(
-            "SELECT u.id, u.uuid, u.name, u.status, u.email, u.mobile, u.password, u.registered_at, u.updated_at
+            "SELECT u.id, u.uuid, u.name, u.status, u.email, u.mobile, u.password, u.registered_at, u.updatedAt
              FROM users u
              WHERE u.status = :status
              ORDER BY u.name ASC"
@@ -124,7 +122,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
         $password = PasswordHash::fromHash($user['password']);
 
         $registeredAt = $user['registered_at'];
-        $updatedAt = !empty($user['updated_at']) ? $user['updated_at'] : null;
+        $updatedAt = !empty($user['updatedAt']) ? $user['updatedAt'] : null;
         // Buscar roles do usuário
         $roles = $this->getUserRoles($user['id']);
 
@@ -196,7 +194,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
             'password' => $user->password()->value(),
             'status' => $user->status(),
             'registered_at' => $user->registeredAt(),
-            'updated_at' => $user->updatedAt(),
+            'updatedAt' => $user->updatedAt(),
             'roles' => array_map(fn($r) => $r->code(), $user->roles()),
         ];
     }
@@ -218,8 +216,8 @@ final class PdoUserRepositoryAdapter implements UserRepository
     {
         //insert novo cadastro
         $st = $this->pdo->prepare(
-            "INSERT INTO users (uuid, name, status, email, mobile, password, registered_at, updated_at)
-                 VALUES (:uuid, :name, :status, :email, :mobile, :password, :registered_at, :updated_at)"
+            "INSERT INTO users (uuid, name, status, email, mobile, password, registered_at, updatedAt)
+                 VALUES (:uuid, :name, :status, :email, :mobile, :password, :registered_at, :updatedAt)"
         );
         $now = date('Y-m-d H:i:s');
         $uuid = $user->uuid()->value();
@@ -238,7 +236,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
         $st->bindParam(':mobile', $mobile, $mobile === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $st->bindParam(':password', $password, PDO::PARAM_STR);
         $st->bindParam(':registered_at', $registeredAt, PDO::PARAM_STR);
-        $st->bindParam(':updated_at', $updatedAt, PDO::PARAM_STR);
+        $st->bindParam(':updatedAt', $updatedAt, PDO::PARAM_STR);
         $st->execute();
 
         $userId = (int)$this->pdo->lastInsertId();
@@ -256,7 +254,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
             'password' => $password,
             'status' => $status,
             'registered_at' => $registeredAt,
-            'updated_at' => $updatedAt,
+            'updatedAt' => $updatedAt,
             'roles' => array_map(fn($r) => $r->code(), $user->roles()),
         ];
     }
@@ -293,8 +291,8 @@ final class PdoUserRepositoryAdapter implements UserRepository
                 $sets[] = "$field = :$field";
                 $params[":$field"] = $current[$field];
             }
-            $params[':updated_at'] = date('Y-m-d H:i:s');
-            $sql = 'UPDATE users SET ' . implode(', ', $sets) . ', updated_at = :updated_at WHERE id = :id';
+            $params[':updatedAt'] = date('Y-m-d H:i:s');
+            $sql = 'UPDATE users SET ' . implode(', ', $sets) . ', updatedAt = :updatedAt WHERE id = :id';
             $st = $this->pdo->prepare($sql);
             foreach ($params as $k => $v) {
                 if ($k === ':mobile' && $v === null) {
@@ -315,7 +313,7 @@ final class PdoUserRepositoryAdapter implements UserRepository
         $this->snapshots['id:' . $userId] = array_merge($snapshot ?? [], $current, [
             'id' => $userId,
             'uuid' => $user->uuid()->value(),
-            'updated_at' => date('Y-m-d H:i:s'),
+            'updatedAt' => date('Y-m-d H:i:s'),
             'roles' => $newRoles,
         ]);
     }

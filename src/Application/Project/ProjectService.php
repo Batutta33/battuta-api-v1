@@ -96,7 +96,23 @@ final class ProjectService
     public function listProjects(?ProjectFilter $filter): array
     {
         $projects = $this->projectRepository->list($filter);
-        return array_map(fn($p) => $p->toArray(), $projects);
+        return array_map(function($p) {
+            $data = $p->toArray();
+            $idCustomer = $p->idCustomer();
+            if ($idCustomer !== null) {
+                $customer = $this->customerRepository->findByIdentifier((string)$idCustomer);
+                $data['customer'] = $customer ? [
+                    'uuid' => $customer->uuid()->value(),
+                    'name' => $customer->name()->value(),
+                    'CNPJ' => $customer->cnpj()->value(),
+                    'idCustomer' => $idCustomer,
+                ] : null;
+            } else {
+                $data['customer'] = null;
+            }
+            unset($data['idCustomer']);
+            return $data;
+        }, $projects);
     }
 
     /**
@@ -167,7 +183,31 @@ final class ProjectService
         $project = $this->projectRepository->findByIdentifier($identifier);
         if (!$project) return null;
 
-        return $project->toArray();
+        $data = $project->toArray();
+
+        // Enriquecer com dados do cliente (uuid, name, cnpj) sob a chave 'customer'
+        $idCustomer = $project->idCustomer();
+        if ($idCustomer !== null) {
+            $customer = $this->customerRepository->findByIdentifier((string)$idCustomer);
+            if ($customer) {
+                $data['customer'] = [
+                    'uuid' => $customer->uuid()->value(),
+                    'name' => $customer->name()->value(),
+                    'CNPJ' => $customer->cnpj()->value(),
+                    'idCustomer' => $idCustomer,
+                ];
+            } else {
+                // Caso o vínculo esteja inconsistente
+                $data['customer'] = null;
+            }
+        } else {
+            $data['customer'] = null;
+        }
+
+        // Remover idCustomer para não duplicar a informação
+        unset($data['idCustomer']);
+
+        return $data;
     }
 
     /**

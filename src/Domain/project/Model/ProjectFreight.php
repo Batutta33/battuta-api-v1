@@ -33,7 +33,7 @@ use Battuta\Api\Domain\Project\VO\FreightCategory;
  *   origin_city, origin_state, origin_zip,
  *   destination_city, destination_state, destination_zip,
  *   cargo_description, cargo_height, cargo_width, cargo_depth, cargo_weight,
- *   cost_freight, updated_at, registered_at
+ *   cost_freight, updatedAt, registered_at
  */
 final class ProjectFreight
 {
@@ -97,8 +97,7 @@ final class ProjectFreight
         FreightCategory $category,
         string      $registeredAt,
         ?string     $updatedAt
-    )
-    {
+    ) {
         $this->id = $id;
         $this->idParent = $idParent;
         $this->description = $description;
@@ -155,8 +154,7 @@ final class ProjectFreight
         ?float      $cargoWeight,
         Amount      $costFreight,
         FreightCategory $category
-    ): self
-    {
+    ): self {
         if ($originCity !== null && strlen($originCity) > 100) {
             throw new DomainException(
                 'Cidade de origem não pode exceder 100 caracteres.',
@@ -270,8 +268,7 @@ final class ProjectFreight
         FreightCategory $category,
         string      $registeredAt,
         string      $updatedAt
-    ): self
-    {
+    ): self {
         return new self(
             $id,
             $idParent,
@@ -488,8 +485,7 @@ final class ProjectFreight
         ?float  $width,
         ?float  $depth,
         ?float  $weight
-    ): void
-    {
+    ): void {
         if ($description !== null && strlen($description) > 1048) {
             throw new DomainException(
                 'Descrição da carga não pode exceder 1048 caracteres.',
