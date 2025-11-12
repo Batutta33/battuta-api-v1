@@ -12,9 +12,7 @@ final class FindUserByIdEndpoint
     public function __construct(
         private UserService  $userService,
         private AuditService $audit
-    )
-    {
-    }
+    ) {}
 
     public function handle(array $claims = [], array $params = []): void
     {
@@ -40,8 +38,8 @@ final class FindUserByIdEndpoint
             'phone' => $user->mobile()->value(),
             'status' => $user->status(),
             'roles' => array_map(fn($role) => $role->code(), $user->roles()),
-            'created_at' => $user->registeredAt(),
-            'updated_at' => $user->updatedAt()
+            'registeredAt' => $user->registeredAt(),
+            'updatedAt' => $user->updatedAt()
         ];
 
 

@@ -20,6 +20,7 @@ use Battuta\Api\Domain\User\VO\Uuid;
 use Battuta\Api\Domain\User\VO\Role;
 use Battuta\Api\Domain\User\VO\Phone;
 use Battuta\Api\Infra\Adapters\PasswordGenerator\AlphanumericPasswordGeneratorAdapter;
+use Battuta\Api\Infra\Uuid\Contracts\UuidGeneratorPort;
 use Battuta\Api\Domain\User\User;
 use Battuta\Api\Application\User\DTO\CreateUserOK;
 
@@ -38,7 +39,8 @@ final class UserService
         private SessionTokensGeneratorPort           $sessionTokens,
         private SessionSettingsPort                  $sessionSettings,
         private ClockPort                            $clock,
-        private AlphanumericPasswordGeneratorAdapter $passwordGenerator
+        private AlphanumericPasswordGeneratorAdapter $passwordGenerator,
+        private UuidGeneratorPort                    $uuidGenerator
     )
     {
     }
@@ -299,7 +301,7 @@ final class UserService
         $password = $this->passwordGenerator->generateUserPassword();
 
         // Cria VOs
-        $userId = Uuid::generate();
+        $userId = Uuid::fromString($this->uuidGenerator->v4());
         $emailVO = Email::fromString($email);
         $fullnameVO = Fullname::fromString($fullname);
         $passwordHashVO = PasswordHash::fromHash($this->passwordHasher->hash($password));
