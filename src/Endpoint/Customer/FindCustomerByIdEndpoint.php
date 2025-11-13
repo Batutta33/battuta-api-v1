@@ -61,7 +61,7 @@ final class FindCustomerByIdEndpoint
         // Resposta
         ApiResponse::json(200, [
             'message' => 'Cliente encontrado com sucesso',
-            'data' => $data,
+            'payload' => $data,
         ]);
     }
 }

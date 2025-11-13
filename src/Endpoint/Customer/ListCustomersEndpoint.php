@@ -71,7 +71,7 @@ final class ListCustomersEndpoint
         // Resposta
         ApiResponse::json(200, [
             'message' => $successMessage,
-            'data' => $data,
+            'payload' => $data,
             'total' => count($data)
         ]);
     }
