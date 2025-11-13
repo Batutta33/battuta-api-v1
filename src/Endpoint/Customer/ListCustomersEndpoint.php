@@ -73,6 +73,6 @@ final class ListCustomersEndpoint
             'message' => $successMessage,
             'payload' => $data,
             'total' => count($data)
-        ]);
+        ], false);
     }
 }

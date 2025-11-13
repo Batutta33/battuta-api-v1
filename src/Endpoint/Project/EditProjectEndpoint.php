@@ -35,9 +35,9 @@ final class EditProjectEndpoint
         }
 
         // Campos opcionais para edição
-        $name = $request['name'] ?? null;
-        $description = $request['description'] ?? null;
-        $status = $request['status'] ?? null;
+        $name = array_key_exists('name', $request) ? (isset($request['name']) ? (string)$request['name'] : null) : null;
+        $description = array_key_exists('description', $request) ? (isset($request['description']) ? (string)$request['description'] : null) : null;
+        $status = array_key_exists('status', $request) ? (isset($request['status']) ? (string)$request['status'] : null) : null;
         $idCustomerRaw = $request['idCustomer'] ?? null;
         $idCustomer = ($idCustomerRaw !== null && trim((string)$idCustomerRaw) !== '') ? (int)$idCustomerRaw : null;
 
@@ -84,6 +84,6 @@ final class EditProjectEndpoint
             'message' => 'Projeto editado com sucesso',
             'details' => 'Projeto atualizado no sistema',
             'payload' => $projectWithCollections
-        ]);
+        ], false);
     }
 }

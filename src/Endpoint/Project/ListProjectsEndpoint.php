@@ -50,7 +50,7 @@ final class ListProjectsEndpoint
             'details' => 'Lista de projetos obtida com sucesso',
             'payload' => $projects,
             'total' => count($projects)
-        ]);
+        ], false);
     }
 
     /**

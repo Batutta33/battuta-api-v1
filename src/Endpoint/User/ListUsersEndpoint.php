@@ -64,6 +64,6 @@ final class ListUsersEndpoint
             'message' => $successMessage,
             'payload' => $usersData,
             'total' => count($usersData)
-        ]);
+        ], false);
     }
 }

@@ -41,13 +41,13 @@ final class CreateUserEndpoint
         }
 
         // Campos opcionais
-        $phone = $request['phone'] ?? null;
+        $phone = array_key_exists('phone', $request) ? (isset($request['phone']) ? (string)$request['phone'] : null) : null;
 
         $rc = RequestContextParser::parse();
         $ctx = new ContextData($rc['ip'] ?? null, $rc['ua'] ?? null, $rc['device'] ?? null, $rc);
 
         // Criar usuário usando o UserService
-         $result = $this->userService->createUser($email, null, $name, $phone, $roles, $ctx);
+         $result = $this->userService->createUser((string)$email, null, (string)$name, $phone, $roles, $ctx);
 
          $this->audit->info('Usuário criado com sucesso', 'Novo usuário registrado no sistema com senha gerada automaticamente', null, null, __FILE__, __LINE__, ['phase' => 'post-creation', 'status' => 'success', 'email' => $result->email, 'user_id' => $result->uuid, 'endpoint' => self::class]);
 
@@ -56,6 +56,6 @@ final class CreateUserEndpoint
             'message' => 'Usuário criado com sucesso',
             'details' => 'Usuário registrado no sistema com senha gerada automaticamente',
             'payload' => $result
-        ]);
+        ], false);
     }
 }

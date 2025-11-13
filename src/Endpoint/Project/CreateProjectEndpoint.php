@@ -37,9 +37,9 @@ final class CreateProjectEndpoint
         }
 
         // Campos opcionais
-        $description = $request['description'] ?? null;
+        $description = array_key_exists('description', $request) ? (isset($request['description']) ? (string)$request['description'] : null) : null;
         $idCustomer = (int)$idCustomerRaw;
-        $status = $request['status'] ?? null;
+        $status = array_key_exists('status', $request) ? (isset($request['status']) ? (string)$request['status'] : null) : null;
 
         // Componentes opcionais
         $kits = $request['kits'] ?? [];
@@ -60,7 +60,7 @@ final class CreateProjectEndpoint
 
         // Criar projeto usando o ProjectService com componentes
         $idProject = $this->projectService->createProject(
-            $name,
+            (string)$name,
             $description,
             $idCustomer,
             $status,
@@ -81,6 +81,6 @@ final class CreateProjectEndpoint
             'message' => 'Projeto criado com sucesso',
             'details' => 'Projeto registrado no sistema',
             'payload' => $projectWithCollections
-        ]);
+        ], false);
     }
 }
