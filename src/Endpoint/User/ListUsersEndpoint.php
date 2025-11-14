@@ -62,8 +62,8 @@ final class ListUsersEndpoint
         // Resposta de sucesso
         ApiResponse::json(200, [
             'message' => $successMessage,
-            'data' => $usersData,
+            'payload' => $usersData,
             'total' => count($usersData)
-        ]);
+        ], false);
     }
 }

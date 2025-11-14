@@ -48,11 +48,9 @@ final class ListProjectsEndpoint
         ApiResponse::json(200, [
             'message' => 'Projetos listados com sucesso',
             'details' => 'Lista de projetos obtida com sucesso',
-            'payload' => [
-                'projects' => $projects,
-                'total' => count($projects)
-            ]
-        ]);
+            'payload' => $projects,
+            'total' => count($projects)
+        ], false);
     }
 
     /**

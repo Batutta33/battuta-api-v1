@@ -45,6 +45,6 @@ final class FindProjectById
             'message' => 'Projeto encontrado com sucesso',
             'details' => 'Dados completos do projeto',
             'payload' => $project,
-        ]);
+        ], false);
     }
 }

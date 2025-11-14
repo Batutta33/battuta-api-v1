@@ -43,14 +43,14 @@ final class CreateCustomerEndpoint
         }
 
         // Campos opcionais
-        $brandName = $req['brandName'] ?? null;
-        $repName = $req['representativeName'] ?? null;
-        $repPhone = $req['representativePhone'] ?? null;
-        $repEmail = $req['representativeEmail'] ?? null;
-        $repDept = $req['representativeDepartment'] ?? null;
+        $brandName = array_key_exists('brandName', $req) ? (isset($req['brandName']) ? (string)$req['brandName'] : null) : null;
+        $repName = array_key_exists('representativeName', $req) ? (isset($req['representativeName']) ? (string)$req['representativeName'] : null) : null;
+        $repPhone = array_key_exists('representativePhone', $req) ? (isset($req['representativePhone']) ? (string)$req['representativePhone'] : null) : null;
+        $repEmail = array_key_exists('representativeEmail', $req) ? (isset($req['representativeEmail']) ? (string)$req['representativeEmail'] : null) : null;
+        $repDept = array_key_exists('representativeDepartment', $req) ? (isset($req['representativeDepartment']) ? (string)$req['representativeDepartment'] : null) : null;
 
         // Chamada ao serviço de aplicação
-        $result = $this->customers->createCustomer($cnpj, $name, $brandName, $repName, $repPhone, $repEmail, $repDept);
+        $result = $this->customers->createCustomer((string)$cnpj, (string)$name, $brandName, $repName, $repPhone, $repEmail, $repDept);
 
         // Auditoria de sucesso
         $this->audit->info('Cliente criado com sucesso', 'Novo cliente registrado', null, null, __FILE__, __LINE__, ['phase' => 'post-creation', 'status' => 'success', 'uuid' => $result->uuid, 'endpoint' => self::class]);
@@ -59,6 +59,6 @@ final class CreateCustomerEndpoint
         ApiResponse::json(201, [
             'message' => 'Cliente criado com sucesso',
             'payload' => $result
-        ]);
+        ], false);
     }
 }

@@ -48,7 +48,7 @@ final class FindUserByIdEndpoint
         // Resposta de sucesso
         ApiResponse::json(200, [
             'message' => 'Usuário encontrado com sucesso',
-            'data' => $userData,
-        ]);
+            'payload' => $userData,
+        ], false);
     }
 }

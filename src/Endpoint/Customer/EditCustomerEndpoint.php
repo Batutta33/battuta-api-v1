@@ -32,14 +32,14 @@ final class EditCustomerEndpoint
         }
 
         // Campos opcionais
-        $cnpj = $req['cnpj'] ?? null;
-        $name = $req['name'] ?? null;
-        $brandName = array_key_exists('brandName', $req) ? $req['brandName'] : null;
-        $repName = array_key_exists('representativeName', $req) ? $req['representativeName'] : null;
-        $repPhone = array_key_exists('representativePhone', $req) ? $req['representativePhone'] : null;
-        $repEmail = array_key_exists('representativeEmail', $req) ? $req['representativeEmail'] : null;
-        $repDept = array_key_exists('representativeDepartment', $req) ? $req['representativeDepartment'] : null;
-        $status = array_key_exists('status', $req) ? $req['status'] : null;
+        $cnpj = array_key_exists('cnpj', $req) ? (isset($req['cnpj']) ? (string)$req['cnpj'] : null) : null;
+        $name = array_key_exists('name', $req) ? (isset($req['name']) ? (string)$req['name'] : null) : null;
+        $brandName = array_key_exists('brandName', $req) ? (isset($req['brandName']) ? (string)$req['brandName'] : null) : null;
+        $repName = array_key_exists('representativeName', $req) ? (isset($req['representativeName']) ? (string)$req['representativeName'] : null) : null;
+        $repPhone = array_key_exists('representativePhone', $req) ? (isset($req['representativePhone']) ? (string)$req['representativePhone'] : null) : null;
+        $repEmail = array_key_exists('representativeEmail', $req) ? (isset($req['representativeEmail']) ? (string)$req['representativeEmail'] : null) : null;
+        $repDept = array_key_exists('representativeDepartment', $req) ? (isset($req['representativeDepartment']) ? (string)$req['representativeDepartment'] : null) : null;
+        $status = array_key_exists('status', $req) ? (isset($req['status']) ? (string)$req['status'] : null) : null;
 
         // Verifica se pelo menos um campo foi fornecido
         if ($cnpj === null && $name === null && $brandName === null && $repName === null && $repPhone === null && $repEmail === null && $repDept === null && $status === null) {
@@ -70,6 +70,6 @@ final class EditCustomerEndpoint
         ApiResponse::json(200, [
             'message' => 'Cliente editado com sucesso',
             'payload' => $data
-        ]);
+        ], false);
     }
 }
